@@ -142,29 +142,29 @@ export default function Home() {
             <div className="hidden flex-[0_0_240px] flex-col gap-1 border-r border-line p-4 text-[13px] md:flex">
               <div className="px-2 py-1.5 text-[11px] uppercase tracking-[.08em] text-faint">Projects</div>
               <div className="flex items-center gap-2 rounded-lg bg-raised px-2.5 py-2">
-                <Folder size={14} className="text-faint" aria-hidden="true" /> AutoStand
+                <Folder size={14} className="text-faint" aria-hidden="true" /> acme-store
               </div>
               <div className="flex items-center gap-2 px-2.5 py-2 text-muted">
-                <Folder size={14} className="text-faint" aria-hidden="true" /> GregoPlay
+                <Folder size={14} className="text-faint" aria-hidden="true" /> pixel-blog
               </div>
               <div className="flex items-center gap-2 px-2.5 py-2 text-muted">
-                <Folder size={14} className="text-faint" aria-hidden="true" /> Noravis CRM
+                <Folder size={14} className="text-faint" aria-hidden="true" /> weather-api
               </div>
               <div className="px-2 pb-1.5 pt-3.5 text-[11px] uppercase tracking-[.08em] text-faint">Running</div>
               <div className="flex items-center gap-2 px-2.5 py-2 text-muted">
                 <span className="h-2 w-2 rounded-full bg-ok" />
-                OLX API integration
+                Coupon codes at checkout
               </div>
             </div>
             <div className="flex flex-[999_1_320px] flex-col gap-4 p-6 text-left text-sm leading-relaxed">
               <div className="max-w-[80%] self-end rounded-xl bg-raised px-4 py-3">
-                Wire the OLX key into the dashboard and test the listings import.
+                Add coupon codes to the checkout. Percent discounts only for now.
               </div>
-              <div className="max-w-[85%] text-[#c9cbcf]">I&apos;ll add the variable to .env, create the import endpoint and run the tests.</div>
+              <div className="max-w-[85%] text-[#c9cbcf]">I&apos;ll apply the discount to every line item and run the tests.</div>
               <div className="rounded-[10px] border border-line bg-card px-3.5 py-3 font-mono text-xs leading-[1.8] text-muted">
-                <span className="text-ok">✓ Edit</span> src/integrations/olx.ts <span className="text-ok">+42</span> <span className="text-bad">−3</span>
+                <span className="text-ok">✓ Edit</span> src/lib/payments.ts <span className="text-ok">+18</span> <span className="text-bad">−1</span>
                 <br />
-                <span className="text-ok">✓ Bash</span> pnpm test olx — 12 passed
+                <span className="text-ok">✓ Bash</span> pnpm test — 8 passed
               </div>
               <div className="mt-auto flex flex-wrap justify-between gap-2 rounded-xl border border-line-strong px-3.5 py-3 text-faint">
                 <span>Ask Claude… / for commands, @ for files</span>
