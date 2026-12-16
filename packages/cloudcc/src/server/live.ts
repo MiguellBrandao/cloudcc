@@ -1,0 +1,352 @@
+import crypto from 'node:crypto';
+import os from 'node:os';
+import path from 'node:path';
+import { query, type Query, type SDKUserMessage, type PermissionResult, type PermissionUpdate } from '@anthropic-ai/claude-agent-sdk';
+import type WebSocket from 'ws';
+import type {
+  Attachment,
+  ChatClientMessage,
+  ChatEvent,
+  ChatMessage,
+  ChatServerMessage,
+  EffortLevel,
+  PermissionMode,
+} from '../shared/api.js';
+import { appLive, invalidateOverview, profileById, profileIdFor } from './indexer.js';
+import { blocksFrom } from './transcript.js';
+import { awakeHold, awakeRelease } from './system.js';
+
+/** A push-based async iterable used as the streaming input of query(). */
+class Pushable<T> implements AsyncIterable<T> {
+  private queue: T[] = [];
+  private waiters: ((r: IteratorResult<T>) => void)[] = [];
+  private done = false;
+  push(v: T) {
+    const w = this.waiters.shift();
+    if (w) w({ value: v, done: false });
+    else this.queue.push(v);
+  }
+  end() {
+    this.done = true;
+    for (const w of this.waiters.splice(0)) w({ value: undefined as never, done: true });
+  }
+  [Symbol.asyncIterator](): AsyncIterator<T> {
+    return {
+      next: () => {
+        if (this.queue.length) return Promise.resolve({ value: this.queue.shift()!, done: false });
+        if (this.done) return Promise.resolve({ value: undefined as never, done: true });
+        return new Promise((r) => this.waiters.push(r));
+      },
+    };
+  }
+}
+
+const IDLE_CLOSE_MS = 45 * 60 * 1000;
+
+interface PendingPermission {
+  resolve: (r: PermissionResult) => void;
+  input: Record<string, unknown>;
+  suggestions?: PermissionUpdate[];
+  event: Extract<ChatEvent, { kind: 'permission_request' }>;
+}
+
+function contentFor(text: string, attachments: Attachment[] = []) {
+  const parts: any[] = [];
+  for (const a of attachments) {
+    if (a.mediaType.startsWith('image/')) {
+      parts.push({ type: 'image', source: { type: 'base64', media_type: a.mediaType, data: a.dataBase64 } });
+    } else if (a.mediaType === 'application/pdf') {
+      parts.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: a.dataBase64 }, title: a.name });
+    } else {
+      const body = Buffer.from(a.dataBase64, 'base64').toString('utf8');
+      parts.push({ type: 'text', text: `Attached file: ${a.name}\n\n\`\`\`\n${body}\n\`\`\`` });
+    }
+  }
+  if (text) parts.push({ type: 'text', text });
+  return parts;
+}
+
+export class LiveSession {
+  readonly liveId = crypto.randomBytes(8).toString('hex');
+  sessionId?: string;
+  state: 'running' | 'idle' | 'stopped' | 'error' = 'running';
+  private input = new Pushable<SDKUserMessage>();
+  private q: Query;
+  private subscribers = new Set<WebSocket>();
+  private messages = new Map<string, ChatMessage>(); // in-memory copy for re-attach
+  private order: string[] = [];
+  private pending = new Map<string, PendingPermission>();
+  private idleTimer?: NodeJS.Timeout;
+  private lastUsage?: Extract<ChatEvent, { kind: 'usage' }>;
+  private initEvent?: Extract<ChatEvent, { kind: 'init' }>;
+
+  constructor(
+    readonly profileId: string,
+    readonly cwd: string,
+    public model: string,
+    readonly effort: EffortLevel,
+    public mode: PermissionMode,
+    resume?: string,
+  ) {
+    const prof = profileById(profileId);
+    const env: Record<string, string | undefined> = { ...process.env };
+    const defaultDir = path.join(os.homedir(), '.claude');
+    if (prof && path.resolve(prof.dir) !== defaultDir) env.CLAUDE_CONFIG_DIR = prof.dir;
+    else delete env.CLAUDE_CONFIG_DIR;
+    env.CLAUDE_CODE_ENTRYPOINT = 'sdk-ts';
+    if (resume) this.sessionId = resume;
+    this.q = query({
+      prompt: this.input,
+      options: {
+        cwd,
+        model,
+        effort,
+        permissionMode: mode,
+        resume,
+        includePartialMessages: true,
+        env,
+        systemPrompt: { type: 'preset', preset: 'claude_code' },
+        canUseTool: (toolName, input, opts) => this.askPermission(toolName, input, opts),
+        stderr: (d) => {
+          if (process.env.CLOUDCC_DEBUG) process.stderr.write(`[claude] ${d}`);
+        },
+      },
+    });
+    awakeHold();
+    void this.pump();
+  }
+
+  private key() {
+    return this.sessionId ? `${this.profileId}:${this.sessionId}` : undefined;
+  }
+
+  private register() {
+    const k = this.key();
+    if (k) appLive.set(k, { liveId: this.liveId, profileId: this.profileId, state: this.state, waiting: this.pending.size > 0 });
+    invalidateOverview();
+  }
+
+  private emit(event: ChatEvent) {
+    if (event.kind === 'message') {
+      if (!this.messages.has(event.message.id)) this.order.push(event.message.id);
+      this.messages.set(event.message.id, event.message);
+    }
+    const payload: ChatServerMessage = { type: 'event', liveId: this.liveId, event };
+    const raw = JSON.stringify(payload);
+    for (const ws of this.subscribers) if (ws.readyState === 1) ws.send(raw);
+  }
+
+  private setState(state: LiveSession['state'], error?: string) {
+    this.state = state;
+    this.register();
+    this.emit({ kind: 'state', state, error });
+    clearTimeout(this.idleTimer);
+    if (state === 'idle') this.idleTimer = setTimeout(() => this.stop(), IDLE_CLOSE_MS);
+  }
+
+  subscribe(ws: WebSocket) {
+    this.subscribers.add(ws);
+    ws.on('close', () => this.subscribers.delete(ws));
+    const send = (event: ChatEvent) => ws.send(JSON.stringify({ type: 'event', liveId: this.liveId, event } satisfies ChatServerMessage));
+    if (this.initEvent) send(this.initEvent);
+    for (const id of this.order) send({ kind: 'message', message: this.messages.get(id)! });
+    for (const p of this.pending.values()) send(p.event);
+    if (this.lastUsage) send(this.lastUsage);
+    send({ kind: 'state', state: this.state });
+  }
+
+  send(text: string, attachments?: Attachment[]) {
+    if (this.state === 'stopped') throw new Error('This live session has ended. Start it again from the transcript.');
+    const uuid = crypto.randomUUID() as `${string}-${string}-${string}-${string}-${string}`;
+    const content = contentFor(text, attachments);
+    this.emit({ kind: 'message', message: { id: uuid, role: 'user', blocks: blocksFrom(content, 'user'), ts: Date.now() } });
+    this.input.push({ type: 'user', message: { role: 'user', content }, parent_tool_use_id: null, uuid });
+    this.setState('running');
+  }
+
+  async interrupt() {
+    for (const [id, p] of this.pending) {
+      p.resolve({ behavior: 'deny', message: 'Interrupted by the user.', interrupt: true });
+      this.pending.delete(id);
+    }
+    await this.q.interrupt().catch(() => {});
+  }
+
+  async setMode(mode: PermissionMode) {
+    this.mode = mode;
+    await this.q.setPermissionMode(mode).catch(() => {});
+  }
+
+  async setModel(model: string) {
+    this.model = model;
+    await this.q.setModel(model).catch(() => {});
+  }
+
+  resolvePermission(requestId: string, decision: 'allow' | 'allow_always' | 'deny', message?: string) {
+    const p = this.pending.get(requestId);
+    if (!p) return;
+    this.pending.delete(requestId);
+    if (decision === 'deny') p.resolve({ behavior: 'deny', message: message || 'The user denied this action.' });
+    else p.resolve({ behavior: 'allow', updatedInput: p.input, updatedPermissions: decision === 'allow_always' ? p.suggestions : undefined });
+    this.emit({ kind: 'permission_resolved', requestId, decision });
+    this.register();
+  }
+
+  stop() {
+    if (this.state === 'stopped') return;
+    for (const p of this.pending.values()) p.resolve({ behavior: 'deny', message: 'Session stopped.' });
+    this.pending.clear();
+    this.input.end();
+    try {
+      this.q.close();
+    } catch {
+      /* already closed */
+    }
+    this.setState('stopped');
+    const k = this.key();
+    if (k) appLive.delete(k);
+    sessions.delete(this.liveId);
+    awakeRelease();
+    invalidateOverview();
+  }
+
+  private askPermission(
+    toolName: string,
+    input: Record<string, unknown>,
+    opts: { signal: AbortSignal; suggestions?: PermissionUpdate[]; decisionReason?: string },
+  ): Promise<PermissionResult> {
+    return new Promise((resolve) => {
+      const requestId = crypto.randomBytes(6).toString('hex');
+      const event: Extract<ChatEvent, { kind: 'permission_request' }> = { kind: 'permission_request', requestId, toolName, input, reason: opts.decisionReason };
+      this.pending.set(requestId, { resolve, input, suggestions: opts.suggestions, event });
+      opts.signal.addEventListener('abort', () => {
+        if (this.pending.delete(requestId)) resolve({ behavior: 'deny', message: 'Cancelled.' });
+      });
+      this.emit(event);
+      this.register();
+    });
+  }
+
+  private async pump() {
+    const assistantBlocks = new Map<string, ChatMessage>();
+    let currentId = '';
+    try {
+      for await (const m of this.q) {
+        switch (m.type) {
+          case 'system':
+            if (m.subtype === 'init') {
+              this.sessionId = m.session_id;
+              this.initEvent = { kind: 'init', sessionId: m.session_id, model: m.model, permissionMode: m.permissionMode as PermissionMode, commands: m.slash_commands };
+              this.emit(this.initEvent);
+              this.register();
+            }
+            break;
+          case 'stream_event': {
+            const ev = m.event as any;
+            if (ev.type === 'message_start') currentId = ev.message?.id ?? currentId;
+            else if (ev.type === 'content_block_delta') {
+              if (ev.delta?.type === 'text_delta') this.emit({ kind: 'text_delta', messageId: currentId, text: ev.delta.text });
+              else if (ev.delta?.type === 'thinking_delta') this.emit({ kind: 'thinking_delta', messageId: currentId, text: ev.delta.thinking });
+            }
+            break;
+          }
+          case 'assistant': {
+            if (m.parent_tool_use_id) break; // sub-agent chatter stays inside its Task card
+            const apiId = (m.message as any).id ?? m.uuid;
+            let msg = assistantBlocks.get(apiId);
+            if (!msg) {
+              msg = { id: apiId, role: 'assistant', blocks: [], ts: Date.now(), model: (m.message as any).model };
+              assistantBlocks.set(apiId, msg);
+            }
+            msg.blocks.push(...blocksFrom((m.message as any).content, 'assistant'));
+            if (msg.blocks.length) this.emit({ kind: 'message', message: { ...msg, blocks: [...msg.blocks] } });
+            break;
+          }
+          case 'user': {
+            if (m.parent_tool_use_id) break;
+            const blocks = blocksFrom((m.message as any).content, 'user').filter((b) => b.type === 'tool_result');
+            if (blocks.length) this.emit({ kind: 'message', message: { id: m.uuid ?? crypto.randomUUID(), role: 'user', blocks, ts: Date.now() } });
+            break;
+          }
+          case 'result': {
+            const usage = await this.q.getContextUsage().catch(() => undefined);
+            this.lastUsage = { kind: 'usage', contextTokens: usage?.totalTokens ?? 0, contextWindow: usage?.maxTokens ?? 0, costUsd: (m as any).total_cost_usd };
+            this.emit(this.lastUsage);
+            if (m.subtype !== 'success' && (m as any).is_error) this.setState('idle', (m as any).errors?.join?.('\n'));
+            else this.setState('idle');
+            break;
+          }
+        }
+      }
+      if (this.state !== 'stopped') this.stop();
+    } catch (e) {
+      this.setState('error', (e as Error).message);
+      this.stop();
+    }
+  }
+}
+
+export const sessions = new Map<string, LiveSession>();
+
+export function liveForSession(profileId: string, sessionId: string) {
+  for (const s of sessions.values()) if (s.profileId === profileId && s.sessionId === sessionId && s.state !== 'stopped') return s;
+  return undefined;
+}
+
+/** Handles one /ws/chat connection. */
+export function handleChatSocket(ws: WebSocket) {
+  const fail = (message: string, liveId?: string) => ws.send(JSON.stringify({ type: 'error', liveId, message } satisfies ChatServerMessage));
+  ws.on('message', async (raw) => {
+    let msg: ChatClientMessage;
+    try {
+      msg = JSON.parse(String(raw));
+    } catch {
+      return fail('Bad message');
+    }
+    try {
+      if (msg.type === 'start') {
+        if (!profileById(msg.profileId)) return fail('Unknown profile');
+        const existing = msg.resume ? liveForSession(msg.profileId, msg.resume) : undefined;
+        const live = existing ?? new LiveSession(msg.profileId, msg.cwd, msg.model, msg.effort, msg.permissionMode, msg.resume);
+        if (!existing) sessions.set(live.liveId, live);
+        ws.send(JSON.stringify({ type: 'started', clientRef: msg.clientRef, liveId: live.liveId } satisfies ChatServerMessage));
+        live.subscribe(ws);
+        if (msg.text || msg.attachments?.length) live.send(msg.text, msg.attachments);
+        return;
+      }
+      const live = sessions.get(msg.liveId);
+      if (!live) return fail('That live session is no longer running.', msg.liveId);
+      switch (msg.type) {
+        case 'subscribe':
+          live.subscribe(ws);
+          break;
+        case 'send':
+          live.send(msg.text, msg.attachments);
+          break;
+        case 'interrupt':
+          await live.interrupt();
+          break;
+        case 'stop':
+          live.stop();
+          break;
+        case 'set_mode':
+          await live.setMode(msg.mode);
+          break;
+        case 'set_model':
+          await live.setModel(msg.model);
+          break;
+        case 'permission':
+          live.resolvePermission(msg.requestId, msg.decision, msg.message);
+          break;
+      }
+    } catch (e) {
+      fail((e as Error).message, 'liveId' in msg ? (msg as { liveId?: string }).liveId : undefined);
+    }
+  });
+}
+
+export function stopAllLive() {
+  for (const s of sessions.values()) s.stop();
+}
+
+export { profileIdFor };

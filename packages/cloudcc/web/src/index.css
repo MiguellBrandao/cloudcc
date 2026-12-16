@@ -1,0 +1,52 @@
+@import "tailwindcss";
+@import "@xterm/xterm/css/xterm.css";
+
+@theme {
+  --color-bg: #0C0D0F;
+  --color-panel: #111316;
+  --color-surface: #15171A;
+  --color-raised: #1D2024;
+  --color-hover: #1A1D21;
+  --color-line: #26292E;
+  --color-line2: #2A2E33;
+  --color-line3: #33373D;
+  --color-fg: #ECEAE4;
+  --color-soft: #B9BBC0;
+  --color-muted: #9A9DA3;
+  --color-dim: #8A8D93;
+  --color-accent: #F0883E;
+  --color-accent-bg: #1A1510;
+  --color-ok: #3FB97A;
+  --color-ok-bg: #12261B;
+  --color-info: #6CB6FF;
+  --color-danger: #E5534B;
+  --color-danger-bg: #2A1517;
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-display: "Space Grotesk", Inter, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+html, body, #root { height: 100%; }
+body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+* { scrollbar-width: thin; scrollbar-color: #33373D transparent; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .55; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.md p { margin: 0 0 .6em; }
+.md p:last-child { margin-bottom: 0; }
+.md ul, .md ol { margin: 0 0 .6em; padding-left: 1.3em; }
+.md ul { list-style: disc; } .md ol { list-style: decimal; }
+.md li::marker { color: var(--color-muted, #9A9DA3); }
+.md li { margin: .15em 0; }
+.md h1, .md h2, .md h3, .md h4 { font-family: var(--font-display); margin: .8em 0 .4em; line-height: 1.25; }
+.md h1 { font-size: 1.35em; } .md h2 { font-size: 1.2em; } .md h3, .md h4 { font-size: 1.05em; }
+.md a { color: var(--color-accent); }
+.md code { font-family: var(--font-mono); font-size: .88em; background: var(--color-surface); padding: 1px 5px; border-radius: 4px; }
+.md pre { background: #0F1113; border: 1px solid var(--color-line); border-radius: 10px; padding: 12px 14px; overflow-x: auto; margin: 0 0 .6em; }
+.md pre code { background: none; padding: 0; font-size: 12.5px; line-height: 1.6; }
+.md blockquote { border-left: 2px solid var(--color-line3); margin: 0 0 .6em; padding-left: 12px; color: var(--color-soft); }
+.md table { border-collapse: collapse; margin: 0 0 .6em; font-size: .92em; display: block; overflow-x: auto; }
+.md th, .md td { border: 1px solid var(--color-line); padding: 5px 9px; }
+.xterm { padding: 8px; height: 100%; }
+.cm-editor { height: 100%; font-size: 13px; }
+.cm-editor .cm-scroller { font-family: var(--font-mono); }

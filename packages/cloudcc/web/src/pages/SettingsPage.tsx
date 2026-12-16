@@ -1,0 +1,476 @@
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router';
+import {
+  Check, ExternalLink, Fingerprint, FolderPlus, GitBranch, GitPullRequest, Globe, KeyRound, Laptop, LogOut, Monitor, Power, RefreshCw, Server,
+  Settings, ShieldCheck, Smartphone, Terminal, Users, Wifi,
+} from 'lucide-react';
+import type {
+  Device, GitAccountResponse, Profile, SystemResponse, TotpStartResponse, TotpVerifyResponse,
+} from '@shared/api';
+import { api, errMsg, qs } from '../lib/api';
+import { useApp } from '../lib/appContext';
+import { getDefaultView, setDefaultView, type DefaultView } from '../lib/prefs';
+import { timeAgo, plural } from '../lib/format';
+import { Badge, Button, Card, cx, ErrorNote, Loading, Modal, Notice, Spinner, Switch, TextInput, Toast, useDialog } from '../components/ui';
+
+const SECTIONS = [
+  { k: 'remote', label: 'Remote access', icon: <Globe size={16} /> },
+  { k: 'security', label: 'Security', icon: <ShieldCheck size={16} /> },
+  { k: 'profiles', label: 'Claude profiles', icon: <Users size={16} /> },
+  { k: 'git', label: 'Git accounts', icon: <GitBranch size={16} /> },
+  { k: 'service', label: 'Background service', icon: <Server size={16} /> },
+  { k: 'appearance', label: 'Appearance', icon: <Monitor size={16} /> },
+] as const;
+
+export function SettingsPage() {
+  const { section = 'remote' } = useParams();
+  const [toast, setToast] = useState<string | null>(null);
+  return (
+    <main className="px-4 py-6 min-[900px]:px-10 min-[900px]:py-8 flex flex-col gap-6 w-full box-border">
+      <Toast message={toast} onDone={() => setToast(null)} />
+      <h1 className="m-0 flex items-center gap-3 font-display text-[clamp(24px,3vw,30px)] tracking-tight"><Settings size={26} className="text-muted" />Settings</h1>
+      <div className="flex flex-wrap gap-6 min-[900px]:gap-8">
+        <nav aria-label="Settings sections" className="flex min-[900px]:flex-col gap-0.5 basis-full min-[900px]:basis-[220px] overflow-x-auto shrink-0">
+          {SECTIONS.map((s) => (
+            <Link key={s.k} to={`/settings/${s.k}`} className={cx('shrink-0 no-underline flex items-center gap-2.5 px-3 min-h-10 rounded-lg text-[14px] whitespace-nowrap', section === s.k ? 'bg-raised text-fg' : 'text-soft hover:bg-hover')}>{s.icon}{s.label}</Link>
+          ))}
+        </nav>
+        <div className="flex-[999_1_440px] min-w-0 max-w-[780px] flex flex-col gap-4">
+          {section === 'remote' && <RemoteSection toast={setToast} />}
+          {section === 'security' && <SecuritySection toast={setToast} />}
+          {section === 'profiles' && <ProfilesSection toast={setToast} />}
+          {section === 'git' && <GitSection />}
+          {section === 'service' && <ServiceSection toast={setToast} />}
+          {section === 'appearance' && <AppearanceSection toast={setToast} />}
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function useSystem() {
+  const [sys, setSys] = useState<SystemResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const reload = async () => { try { setSys(await api.get<SystemResponse>('/api/system')); } catch (e) { setError(errMsg(e)); } };
+  useEffect(() => { void reload(); }, []);
+  return { sys, setSys, error, setError, reload };
+}
+
+function useQr(url?: string) {
+  const [qr, setQr] = useState<string | null>(null);
+  useEffect(() => {
+    if (!url) { setQr(null); return; }
+    api.get<{ dataUrl: string }>('/api/system/qr' + qs({ url })).then((r) => setQr(r.dataUrl)).catch(() => setQr(null));
+  }, [url]);
+  return qr;
+}
+
+// ---------------- Remote ----------------
+
+function RemoteSection({ toast }: { toast: (m: string) => void }) {
+  const { sys, setSys, error, setError, reload } = useSystem();
+  const [path, setPath] = useState<'cloudflare' | 'tailscale' | 'manual' | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const lanQr = useQr(sys?.lan.enabled ? sys.lan.urls[0] : undefined);
+  const pubQr = useQr(sys?.remote.status === 'connected' ? sys.remote.publicUrl : undefined);
+
+  useEffect(() => {
+    if (sys?.remote.status !== 'starting') return;
+    const t = setInterval(() => void reload(), 2500);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sys?.remote.status]);
+
+  if (!sys) return error ? <ErrorNote>{error}</ErrorNote> : <Loading />;
+  const run = async (name: string, fn: () => Promise<SystemResponse>, ok?: string) => {
+    setBusy(name); setError(null);
+    try { setSys(await fn()); if (ok) toast(ok); } catch (e) { setError(errMsg(e)); } finally { setBusy(null); }
+  };
+  const r = sys.remote;
+  const statusTone = r.status === 'connected' ? 'ok' : r.status === 'error' ? 'danger' : r.status === 'starting' ? 'accent' : 'neutral';
+  const modeLabel = { none: 'Not set up', cloudflare: 'Cloudflare Tunnel', tailscale: 'Tailscale', manual: 'Your own setup' }[r.mode];
+
+  return (
+    <>
+      <Card className="p-5 flex flex-wrap gap-4 items-center">
+        <Globe size={22} className={r.status === 'connected' ? 'text-ok' : 'text-soft'} />
+        <div className="flex-[1_1_220px] min-w-0">
+          <div className="font-semibold">Access from anywhere · {modeLabel}</div>
+          <div className="text-[13px] text-muted mt-0.5 break-all">{r.publicUrl ? <a href={r.publicUrl} target="_blank" rel="noreferrer" className="text-soft font-mono">{r.publicUrl}</a> : 'Only this computer and your local network can open CloudCC.'}</div>
+          {r.message && <div className="text-[12px] text-dim mt-1">{r.message}</div>}
+        </div>
+        {pubQr && <img src={pubQr} alt="QR code for the public address" className="w-[72px] h-[72px] rounded-lg bg-white p-1" />}
+        <Badge tone={statusTone}>{r.status === 'off' ? 'Off' : r.status === 'starting' ? 'Starting…' : r.status === 'connected' ? 'Connected' : 'Error'}</Badge>
+        {r.mode !== 'none' && <Button variant="ghost" size="sm" loading={busy === 'disable'} onClick={() => run('disable', () => api.post<SystemResponse>('/api/remote/disable'), 'Remote access turned off')}>Turn off</Button>}
+      </Card>
+
+      <div className="text-[13px] text-muted uppercase tracking-[.08em] mt-2">Choose how to reach this computer</div>
+      <PathCard icon={<Globe size={22} className="text-accent" />} title="Guided — Cloudflare Tunnel" tag="recommended" active={path === 'cloudflare'} accent
+        desc="Your own domain with automatic HTTPS. No open ports on your router." onClick={() => setPath(path === 'cloudflare' ? null : 'cloudflare')}>
+        <CloudflareWizard sys={sys} onDone={(s) => { setSys(s); toast('Tunnel connected'); }} />
+      </PathCard>
+      <PathCard icon={<ShieldCheck size={22} className="text-soft" />} title="Tailscale" active={path === 'tailscale'}
+        desc="A private network between your own devices. No domain needed." onClick={() => setPath(path === 'tailscale' ? null : 'tailscale')}>
+        <div className="flex flex-col gap-3">
+          {!sys.tools.tailscale && <Notice icon={<Terminal size={16} />}>Install Tailscale on this computer and on your phone, then sign in to the same account: <a href="https://tailscale.com/download" target="_blank" rel="noreferrer" className="text-accent">tailscale.com/download</a>.</Notice>}
+          <div className="text-[14px] text-soft">CloudCC runs <span className="font-mono text-fg">tailscale serve --bg {sys.port}</span> so it is reachable at your machine's private HTTPS address.</div>
+          <Button variant="primary" className="self-start" disabled={!sys.tools.tailscale} loading={busy === 'ts'} onClick={() => run('ts', () => api.post<SystemResponse>('/api/remote/tailscale'), 'Tailscale enabled')}>Enable Tailscale</Button>
+        </div>
+      </PathCard>
+      <PathCard icon={<Server size={22} className="text-soft" />} title="Advanced — I'll handle access" active={path === 'manual'}
+        desc="Use your own reverse proxy, VPS or port forwarding. CloudCC only needs to know the public address." onClick={() => setPath(path === 'manual' ? null : 'manual')}>
+        <ManualForm sys={sys} busy={busy === 'manual'} onSave={(url) => run('manual', () => api.post<SystemResponse>('/api/remote/manual', { publicUrl: url }), 'Public address saved')} />
+      </PathCard>
+
+      <Card className="p-5 flex flex-wrap gap-4 items-center mt-2">
+        <Wifi size={22} className="text-soft" />
+        <div className="flex-[1_1_220px] min-w-0">
+          <div className="font-semibold">Local network</div>
+          <div className="text-[13px] text-muted mt-0.5 font-mono break-all">{sys.lan.enabled ? sys.lan.urls.join('  ·  ') || 'No network address found' : `Off · only http://localhost:${sys.port}`}</div>
+        </div>
+        {lanQr && <img src={lanQr} alt="QR code for the local network address" className="w-[72px] h-[72px] rounded-lg bg-white p-1" />}
+        <Switch label="Local network access" checked={sys.lan.enabled} disabled={busy === 'lan'}
+          onChange={(v) => run('lan', () => api.post<SystemResponse>('/api/system/settings', { lan: v }), v ? 'Local network on' : 'Local network off')} />
+      </Card>
+      {error && <ErrorNote>{error}</ErrorNote>}
+    </>
+  );
+}
+
+function PathCard({ icon, title, tag, desc, active, accent, onClick, children }: { icon: React.ReactNode; title: string; tag?: string; desc: string; active: boolean; accent?: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <div className={cx('rounded-[14px] border bg-surface', active || accent ? 'border-accent' : 'border-line')}>
+      <button type="button" onClick={onClick} aria-expanded={active} className="w-full text-left flex gap-3.5 items-start p-5 bg-transparent border-0 text-fg">
+        <span className="mt-0.5">{icon}</span>
+        <span className="flex-1 min-w-0"><span className="font-semibold">{title}</span>{tag && <span className="ml-2 text-[12px] text-accent">{tag}</span>}<span className="block text-[13px] text-muted mt-0.5">{desc}</span></span>
+        <span className="text-[13px] text-soft whitespace-nowrap">{active ? 'Close' : 'Set up'}</span>
+      </button>
+      {active && <div className="px-5 pb-5 pt-0">{children}</div>}
+    </div>
+  );
+}
+
+function CloudflareWizard({ sys, onDone }: { sys: SystemResponse; onDone: (s: SystemResponse) => void }) {
+  const [loginUrl, setLoginUrl] = useState<string | null>(null);
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [hostname, setHostname] = useState(sys.remote.mode === 'cloudflare' && sys.remote.publicUrl ? sys.remote.publicUrl.replace(/^https?:\/\//, '') : '');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!loginUrl || loggedIn) return;
+    const t = setInterval(async () => {
+      try { const r = await api.get<{ done: boolean }>('/api/remote/cloudflare/login-status'); if (r.done) setLoggedIn(true); } catch { /* keep polling */ }
+    }, 2500);
+    return () => clearInterval(t);
+  }, [loginUrl, loggedIn]);
+
+  const installCmd = sys.os.kind === 'mac' ? 'brew install cloudflared' : sys.os.kind === 'win' ? 'winget install --id Cloudflare.cloudflared' : null;
+
+  if (!sys.tools.cloudflared) {
+    return (
+      <div className="flex flex-col gap-3">
+        <Notice icon={<Terminal size={16} />}>
+          CloudCC uses Cloudflare's free <b className="text-fg">cloudflared</b> tool. Install it, then come back here.
+          {installCmd ? <div className="font-mono text-[13px] text-fg mt-2 bg-bg border border-line rounded-lg px-3 py-2">{installCmd}</div>
+            : <div className="mt-2"><a href="https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/" target="_blank" rel="noreferrer" className="text-accent inline-flex items-center gap-1">Download for Linux <ExternalLink size={13} /></a></div>}
+        </Notice>
+        <Button variant="ghost" className="self-start" onClick={() => window.location.reload()}><RefreshCw size={14} />I installed it</Button>
+      </div>
+    );
+  }
+
+  const login = async () => {
+    setBusy('login'); setError(null);
+    try {
+      const r = await api.post<{ loginUrl: string }>('/api/remote/cloudflare/login');
+      setLoginUrl(r.loginUrl);
+      window.open(r.loginUrl, '_blank', 'noopener');
+    } catch (e) { setError(errMsg(e)); } finally { setBusy(null); }
+  };
+  const setup = async () => {
+    setBusy('setup'); setError(null);
+    try { onDone(await api.post<SystemResponse>('/api/remote/cloudflare/setup', { hostname: hostname.trim() })); } catch (e) { setError(errMsg(e)); } finally { setBusy(null); }
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Notice tone="accent" icon={<Globe size={16} className="text-accent" />}>
+        Your domain's DNS must be managed by Cloudflare (free plan). The domain stays registered where it is (Hostinger, GoDaddy…); only its nameservers move to Cloudflare. Cloudflare imports your existing DNS records, but check that your website and email records are all there.
+      </Notice>
+      <ol className="list-none m-0 p-0 flex flex-col gap-3">
+        <Step n={1} done={loggedIn} title="Sign in to Cloudflare and pick your domain">
+          {!loggedIn && (
+            <div className="flex flex-wrap gap-2 items-center mt-2">
+              <Button variant="primary" loading={busy === 'login'} onClick={login}>{loginUrl ? 'Open login again' : 'Sign in to Cloudflare'}</Button>
+              {loginUrl && <span className="flex items-center gap-2 text-[13px] text-muted"><Spinner size={14} />Waiting for you to authorize in the new tab…</span>}
+            </div>
+          )}
+          {loginUrl && !loggedIn && <div className="text-[12px] text-dim mt-2 break-all">Tab didn't open? <a href={loginUrl} target="_blank" rel="noreferrer" className="text-accent">Open the login page</a></div>}
+        </Step>
+        <Step n={2} done={sys.remote.mode === 'cloudflare' && sys.remote.status === 'connected'} title="Choose the address for CloudCC">
+          <form className="flex flex-wrap gap-2 mt-2" onSubmit={(e) => { e.preventDefault(); void setup(); }}>
+            <input value={hostname} onChange={(e) => setHostname(e.target.value)} placeholder="claude.yourdomain.com" aria-label="Hostname" disabled={!loggedIn && sys.remote.mode !== 'cloudflare'}
+              className="flex-[1_1_240px] bg-bg border border-line2 rounded-[10px] px-3.5 min-h-11 text-fg font-mono text-[14px] outline-none focus:border-accent" />
+            <Button type="submit" variant="primary" loading={busy === 'setup'} disabled={!hostname.includes('.') || (!loggedIn && sys.remote.mode !== 'cloudflare')}>Create tunnel</Button>
+          </form>
+          <div className="text-[12px] text-dim mt-2">Creates a tunnel named cloudcc, adds the DNS record and starts it with HTTPS.</div>
+        </Step>
+      </ol>
+      {error && <ErrorNote>{error}</ErrorNote>}
+    </div>
+  );
+}
+
+function Step({ n, done, title, children }: { n: number; done: boolean; title: string; children?: React.ReactNode }) {
+  return (
+    <li className="flex gap-3">
+      <span className={cx('w-[26px] h-[26px] rounded-full border inline-flex items-center justify-center font-mono text-[12px] shrink-0', done ? 'border-ok text-ok' : 'border-line3 text-soft')}>{done ? <Check size={13} /> : n}</span>
+      <div className="flex-1 min-w-0 pt-0.5"><div className="text-[14px] text-fg">{title}</div>{children}</div>
+    </li>
+  );
+}
+
+function ManualForm({ sys, busy, onSave }: { sys: SystemResponse; busy: boolean; onSave: (url: string) => void }) {
+  const [url, setUrl] = useState(sys.remote.mode === 'manual' ? sys.remote.publicUrl ?? '' : '');
+  return (
+    <div className="flex flex-col gap-3.5">
+      <div className="text-[14px] text-soft">CloudCC listens on <span className="font-mono text-fg">127.0.0.1:{sys.port}</span>{sys.lan.enabled ? <> and on your local network</> : null}. Point your proxy there and tell CloudCC the public address so links, cookies and QR codes use it.</div>
+      <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); onSave(url.trim()); }}>
+        <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://claude.example.com" aria-label="Public URL"
+          className="flex-[1_1_240px] bg-bg border border-line2 rounded-[10px] px-3.5 min-h-11 text-fg font-mono text-[14px] outline-none focus:border-accent" />
+        <Button type="submit" variant="primary" loading={busy} disabled={!/^https?:\/\/.+/.test(url.trim())}>Save</Button>
+      </form>
+      <div className="text-[13px] text-muted flex flex-col gap-2">
+        <div><b className="text-soft">Caddy or nginx on a VPS:</b> connect the VPS to this computer (WireGuard, frp, SSH tunnel) and reverse-proxy to port {sys.port}, including WebSockets.</div>
+        <div className="font-mono text-[12px] bg-bg border border-line rounded-lg px-3 py-2 text-soft whitespace-pre-wrap">{`claude.example.com {\n  reverse_proxy <this-computer>:${sys.port}\n}`}</div>
+        <div><b className="text-soft">Port forwarding + dynamic DNS:</b> forward a port on your router to this computer and put HTTPS in front. Many home connections (CGNAT) block this, and it exposes the login page to the internet, so turn on two-factor.</div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------- Security ----------------
+
+function SecuritySection({ toast }: { toast: (m: string) => void }) {
+  const { status } = useApp();
+  const [devices, setDevices] = useState<Device[] | null>(null);
+  const [pwOpen, setPwOpen] = useState(false);
+  const [totpOn, setTotpOn] = useState(!!status.user?.totpEnabled);
+  const [totp, setTotp] = useState<TotpStartResponse | null>(null);
+  const [codes, setCodes] = useState<string[] | null>(null);
+  const [code, setCode] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const dialog = useDialog();
+  const loadDevices = () => api.get<Device[]>('/api/auth/devices').then(setDevices).catch((e) => setError(errMsg(e)));
+  useEffect(() => { void loadDevices(); }, []);
+
+  return (
+    <>
+      {dialog.element}
+      <Card className="p-5 flex flex-wrap gap-3 items-center">
+        <KeyRound size={20} className="text-soft" />
+        <div className="flex-[1_1_220px]"><div className="font-semibold">Password</div><div className="text-[13px] text-muted">Signed in as {status.user?.username}</div></div>
+        <Button variant="ghost" onClick={() => setPwOpen(true)}>Change password</Button>
+      </Card>
+
+      <Card className="p-5 flex flex-col gap-3.5">
+        <div className="flex flex-wrap gap-2.5 items-center">
+          <Fingerprint size={20} className="text-soft" />
+          <div className="flex-[1_1_220px] font-semibold">Two-factor authentication</div>
+          {totpOn ? <Badge tone="ok">On · authenticator app</Badge> : <Badge tone="accent">Off · recommended for remote access</Badge>}
+        </div>
+        {!totpOn && !totp && (
+          <div className="flex flex-wrap gap-2">
+            <Button variant="primary" onClick={async () => { try { setTotp(await api.post<TotpStartResponse>('/api/auth/totp/start')); } catch (e) { setError(errMsg(e)); } }}><Smartphone size={15} />Authenticator app</Button>
+            <Button variant="ghost" disabled><Fingerprint size={15} />Passkey · coming soon</Button>
+          </div>
+        )}
+        {totp && !codes && (
+          <div className="flex flex-wrap gap-5 items-center">
+            <img src={totp.qrDataUrl} alt="QR code for your authenticator app" className="w-[140px] h-[140px] rounded-lg bg-white p-1.5" />
+            <form className="flex-1 min-w-[220px] flex flex-col gap-2.5" onSubmit={async (e) => {
+              e.preventDefault();
+              try { const r = await api.post<TotpVerifyResponse>('/api/auth/totp/verify', { code: code.replace(/\s/g, '') }); setCodes(r.recoveryCodes); setTotpOn(true); setTotp(null); toast('Two-factor turned on'); } catch (er) { setError(errMsg(er)); }
+            }}>
+              <div className="text-[14px] text-soft">Scan the code, then type the 6 digits.</div>
+              <div className="text-[12px] text-dim break-all">Key: <span className="font-mono">{totp.secret}</span></div>
+              <div className="flex gap-2"><input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" aria-label="6-digit code" className="bg-bg border border-line2 rounded-lg px-3 min-h-11 w-[150px] text-fg font-mono tracking-[.2em] outline-none focus:border-accent" /><Button type="submit" variant="primary">Verify</Button></div>
+            </form>
+          </div>
+        )}
+        {codes && <Notice tone="ok">Save these recovery codes: <div className="grid grid-cols-2 gap-1.5 mt-2 font-mono text-[13px] text-fg">{codes.map((c) => <span key={c}>{c}</span>)}</div></Notice>}
+        {totpOn && !codes && (
+          <Button variant="danger" className="self-start" onClick={async () => {
+            const pw = await dialog.prompt('Turn off two-factor', '', { confirmLabel: 'Turn off', placeholder: 'Your password', body: 'Enter your password to confirm.' });
+            if (!pw) return;
+            try { await api.post('/api/auth/totp/disable', { password: pw }); setTotpOn(false); toast('Two-factor turned off'); } catch (e) { setError(errMsg(e)); }
+          }}>Turn off two-factor</Button>
+        )}
+      </Card>
+
+      <Card className="p-5 flex flex-col gap-3">
+        <div className="font-semibold">Signed-in devices</div>
+        {!devices && <Spinner />}
+        {devices?.map((d) => (
+          <div key={d.id} className="flex items-center gap-3 text-[14px] text-soft flex-wrap">
+            {/iphone|android|mobile/i.test(d.label) ? <Smartphone size={16} /> : <Laptop size={16} />}
+            <span className="flex-[1_1_180px] min-w-0 truncate">{d.label}{d.current ? ' · this device' : ''}</span>
+            <span className="text-muted text-[13px]">{timeAgo(d.lastSeen)}</span>
+            {!d.current && <button type="button" className="bg-transparent border-0 text-accent text-[13px] inline-flex items-center gap-1 min-h-9" onClick={async () => { await api.del(`/api/auth/devices/${d.id}`); void loadDevices(); toast('Signed out'); }}><LogOut size={14} />Sign out</button>}
+          </div>
+        ))}
+      </Card>
+      {error && <ErrorNote>{error}</ErrorNote>}
+      <ChangePassword open={pwOpen} onClose={() => setPwOpen(false)} onDone={() => { setPwOpen(false); toast('Password changed'); }} />
+    </>
+  );
+}
+
+function ChangePassword({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const ok = next.length >= 12 && next === confirm && !!current;
+  return (
+    <Modal open={open} onClose={onClose} title="Change password" footer={<>
+      <Button variant="ghost" onClick={onClose}>Cancel</Button>
+      <Button variant="primary" disabled={!ok} loading={busy} onClick={async () => {
+        setBusy(true); setError(null);
+        try { await api.post('/api/auth/password', { current, next }); setCurrent(''); setNext(''); setConfirm(''); onDone(); } catch (e) { setError(errMsg(e)); } finally { setBusy(false); }
+      }}>Change password</Button></>}>
+      <div className="flex flex-col gap-3">
+        <TextInput label="Current password" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
+        <TextInput label="New password" type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" hint="At least 12 characters, not a common password." />
+        <TextInput label="Confirm new password" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
+        {error && <ErrorNote>{error}</ErrorNote>}
+      </div>
+    </Modal>
+  );
+}
+
+// ---------------- Profiles ----------------
+
+function ProfilesSection({ toast }: { toast: (m: string) => void }) {
+  const { refreshOverview } = useApp();
+  const [profiles, setProfiles] = useState<Profile[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const dialog = useDialog();
+  const load = () => api.get<Profile[]>('/api/profiles').then(setProfiles).catch((e) => setError(errMsg(e)));
+  useEffect(() => { void load(); }, []);
+  const update = async (p: Profile, patch: Partial<Profile>) => {
+    try { await api.put(`/api/profiles/${encodeURIComponent(p.id)}`, patch); await load(); void refreshOverview(); } catch (e) { setError(errMsg(e)); }
+  };
+  const enabled = profiles?.filter((p) => p.enabled).length ?? 0;
+  return (
+    <>
+      {dialog.element}
+      <Card className="p-5 flex flex-col gap-3">
+        <div className="flex flex-wrap gap-2 items-center"><Users size={20} className="text-soft" /><div className="flex-1 font-semibold">Claude profiles</div>
+          <Button variant="ghost" size="sm" onClick={async () => { try { await api.post('/api/profiles/rescan'); await load(); toast('Rescanned'); } catch (e) { setError(errMsg(e)); } }}><RefreshCw size={14} />Scan again</Button>
+          <Button variant="ghost" size="sm" onClick={async () => {
+            const dir = await dialog.prompt('Add a Claude folder', '', { confirmLabel: 'Add', placeholder: '/Users/you/.claude-work' });
+            if (!dir) return;
+            try { await api.post('/api/profiles', { dir }); await load(); void refreshOverview(); toast('Profile added'); } catch (e) { setError(errMsg(e)); }
+          }}><FolderPlus size={14} />Add folder</Button></div>
+        <div className="text-[13px] text-muted">Each folder is one Claude account. New sessions run with that folder as <span className="font-mono">CLAUDE_CONFIG_DIR</span>. {enabled <= 1 ? 'With only one profile, the switcher is hidden everywhere.' : ''}</div>
+        {!profiles && <Spinner />}
+        {profiles?.map((p) => (
+          <div key={p.id} className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
+            <Switch label={`Show ${p.label}`} checked={p.enabled} onChange={(v) => void update(p, { enabled: v })} />
+            <div className="flex-[1_1_220px] min-w-0">
+              <div className="font-medium flex items-center gap-2">{p.label}{p.isDefault && <Badge tone="accent">default</Badge>}</div>
+              <div className="text-[13px] text-muted truncate"><span className="font-mono">{p.displayDir}</span> · {plural(p.projectCount, 'project')} · {plural(p.chatCount, 'chat')}</div>
+            </div>
+            <Button variant="ghost" size="sm" onClick={async () => { const l = await dialog.prompt('Rename profile', p.label); if (l) void update(p, { label: l }); }}>Rename</Button>
+            {!p.isDefault && <Button variant="ghost" size="sm" disabled={!p.enabled} onClick={() => void update(p, { isDefault: true })}>Make default</Button>}
+          </div>
+        ))}
+      </Card>
+      {error && <ErrorNote>{error}</ErrorNote>}
+    </>
+  );
+}
+
+// ---------------- Git ----------------
+
+function GitSection() {
+  const [acc, setAcc] = useState<GitAccountResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { api.get<GitAccountResponse>('/api/git/account').then(setAcc).catch((e) => setError(errMsg(e))); }, []);
+  if (error) return <ErrorNote>{error}</ErrorNote>;
+  if (!acc) return <Loading />;
+  const Row = ({ icon, name, cli, user, cmd }: { icon: React.ReactNode; name: string; cli: boolean; user?: string; cmd: string }) => (
+    <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
+      {icon}<div className="flex-[1_1_220px]"><div className="font-medium">{name}</div>
+        <div className="text-[13px] text-muted">{user ? `Signed in as @${user}` : cli ? `CLI installed, not signed in. Run ${cmd} in a Shell.` : `CLI not installed (optional).`}</div></div>
+      {user ? <Badge tone="ok"><Check size={12} />Connected</Badge> : <Badge>{cli ? 'Not signed in' : 'Not found'}</Badge>}
+    </div>
+  );
+  return (
+    <Card className="p-5 flex flex-col gap-3">
+      <div className="flex gap-2.5 items-center"><GitBranch size={20} className="text-soft" /><div className="font-semibold">Git accounts</div></div>
+      <div className="text-[13px] text-muted">Commit identity: <span className="font-mono text-soft">{acc.gitUser.name ?? 'not set'}{acc.gitUser.email ? ` <${acc.gitUser.email}>` : ''}</span> (from your Git config).</div>
+      <Row icon={<GitBranch size={18} />} name="GitHub" cli={acc.github.cliInstalled} user={acc.github.user} cmd="gh auth login" />
+      <Row icon={<GitPullRequest size={18} />} name="GitLab" cli={acc.gitlab.cliInstalled} user={acc.gitlab.user} cmd="glab auth login" />
+      <Notice icon={<Terminal size={16} />}>CloudCC uses the Git credentials already on this computer. To connect an account, open a Shell in any project and run <span className="font-mono text-fg">gh auth login</span>.</Notice>
+    </Card>
+  );
+}
+
+// ---------------- Service ----------------
+
+function ServiceSection({ toast }: { toast: (m: string) => void }) {
+  const { sys, setSys, error, setError } = useSystem();
+  const [busy, setBusy] = useState<string | null>(null);
+  if (!sys) return error ? <ErrorNote>{error}</ErrorNote> : <Loading />;
+  const act = async (name: string, body: object, ok: string, url = '/api/system/service') => {
+    setBusy(name); setError(null);
+    try { setSys(await api.post<SystemResponse>(url, body)); toast(ok); } catch (e) { setError(errMsg(e)); } finally { setBusy(null); }
+  };
+  const h = Math.floor(sys.uptimeSec / 3600), m = Math.floor((sys.uptimeSec % 3600) / 60);
+  return (
+    <>
+      <Card className="p-5 flex flex-col gap-3.5">
+        <div className="flex flex-wrap gap-2.5 items-center">
+          <Power size={20} className={sys.service.installed ? 'text-ok' : 'text-soft'} />
+          <div className="flex-[1_1_220px]"><div className="font-semibold">{sys.service.installed ? 'Starts automatically when you log in' : 'Not installed as a background service'}</div>
+            <div className="text-[13px] text-muted">{sys.os.name} · {sys.service.manager} · port {sys.port} · v{sys.version} · up {h}h {m}m</div></div>
+        </div>
+        <div className="font-mono text-[12px] text-dim break-all">{sys.service.location}</div>
+        <div className="flex flex-wrap gap-2">
+          {sys.service.installed
+            ? <Button variant="ghost" loading={busy === 'un'} onClick={() => act('un', { action: 'uninstall' }, 'Service removed')}>Uninstall service</Button>
+            : <Button variant="primary" loading={busy === 'in'} onClick={() => act('in', { action: 'install' }, 'Service installed')}>Install service</Button>}
+        </div>
+      </Card>
+      <Card className="p-5 flex flex-wrap gap-3 items-center">
+        <div className="flex-[1_1_220px]"><div className="font-semibold">Keep the computer awake while a session runs</div>
+          <div className="text-[13px] text-muted">{sys.os.kind === 'mac' ? 'caffeinate' : sys.os.kind === 'win' ? 'SetThreadExecutionState' : 'systemd-inhibit'} while Claude is working.</div></div>
+        <Switch label="Keep awake" checked={sys.keepAwake} disabled={busy === 'awake'} onChange={(v) => act('awake', { keepAwake: v }, v ? 'Keep awake on' : 'Keep awake off', '/api/system/settings')} />
+      </Card>
+      {error && <ErrorNote>{error}</ErrorNote>}
+    </>
+  );
+}
+
+// ---------------- Appearance ----------------
+
+function AppearanceSection({ toast }: { toast: (m: string) => void }) {
+  const [view, setView] = useState<DefaultView>(getDefaultView());
+  return (
+    <Card className="p-5 flex flex-col gap-3">
+      <div className="font-semibold">Default session view</div>
+      <div className="text-[13px] text-muted">What opens first when you open an existing session on this device.</div>
+      <div className="flex gap-1 bg-bg border border-line rounded-xl p-[3px] self-start">
+        {(['chat', 'shell'] as const).map((v) => (
+          <button key={v} type="button" onClick={() => { setView(v); setDefaultView(v); toast('Saved'); }}
+            className={cx('px-4 min-h-9 rounded-[9px] text-[13px] border-0 capitalize', view === v ? 'bg-line2 text-fg' : 'bg-transparent text-muted')}>{v}</button>
+        ))}
+      </div>
+      <div className="text-[13px] text-muted mt-2">Theme: dark. A light theme is planned.</div>
+    </Card>
+  );
+}

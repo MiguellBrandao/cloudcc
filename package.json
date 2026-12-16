@@ -1,0 +1,12 @@
+{
+  "name": "cloudcc-monorepo",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "dev": "pnpm --filter cloudcc dev",
+    "build": "pnpm --filter cloudcc build",
+    "site:dev": "pnpm --filter cloudcc-site dev",
+    "site:build": "pnpm --filter cloudcc-site build",
+    "typecheck": "pnpm -r typecheck"
+  }
+}

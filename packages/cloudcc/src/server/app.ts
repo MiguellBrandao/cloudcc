@@ -1,0 +1,572 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import http from 'node:http';
+import { fileURLToPath } from 'node:url';
+import { Hono, type Context } from 'hono';
+import { getRequestListener } from '@hono/node-server';
+import { WebSocketServer } from 'ws';
+import type {
+  Device,
+  LoginRequest,
+  MetaResponse,
+  ProjectDetailResponse,
+  SetupAccountRequest,
+  SetupCompleteRequest,
+  StatusResponse,
+  TranscriptResponse,
+} from '../shared/api.js';
+import * as auth from './auth.js';
+import { getConfig, getMeta, updateConfig, updateMeta } from './store.js';
+import {
+  addProfileDir,
+  buildOverview,
+  findProject,
+  findSession,
+  invalidateOverview,
+  profileById,
+  profileIdFor,
+  projectSessions,
+  sessionFile,
+  syncProfiles,
+} from './indexer.js';
+import { readTranscript } from './transcript.js';
+import * as files from './files.js';
+import * as git from './git.js';
+import * as sys from './system.js';
+import { handleChatSocket, liveForSession } from './live.js';
+import { attachShell } from './shell.js';
+import { VERSION } from './version.js';
+
+const HttpError = files.HttpError;
+
+const MODELS: MetaResponse['models'] = [
+  { value: 'claude-opus-5-5', label: 'Opus 5.5', note: 'most capable' },
+  { value: 'claude-sonnet-5-5', label: 'Sonnet 5.5', note: 'balanced' },
+  { value: 'claude-haiku-5-5', label: 'Haiku 5.5', note: 'fastest' },
+  { value: 'claude-fable-5-2', label: 'Fable 5.2', note: 'frontier' },
+];
+const COMMANDS: MetaResponse['commands'] = [
+  { name: 'compact', description: 'Summarize the conversation to free context' },
+  { name: 'clear', description: 'Start a fresh conversation' },
+  { name: 'review', description: 'Review the current changes' },
+  { name: 'init', description: 'Create a CLAUDE.md for this project' },
+  { name: 'cost', description: 'Show tokens and cost of this session' },
+  { name: 'context', description: 'Show what fills the context window' },
+  { name: 'mcp', description: 'List MCP servers' },
+  { name: 'memory', description: 'Edit memory files' },
+  { name: 'security-review', description: 'Review pending changes for security issues' },
+  { name: 'pr-comments', description: 'Fetch comments from the open pull request' },
+];
+
+function isSecure(c: Context) {
+  return c.req.header('x-forwarded-proto') === 'https' || new URL(c.req.url).protocol === 'https:';
+}
+
+/** Rejects cross-site requests: when a browser sends Origin, it must match the host it talks to. */
+function originOk(origin: string | undefined, host: string | undefined, fwdHost: string | undefined) {
+  if (!origin) return true;
+  try {
+    const o = new URL(origin).host;
+    return o === host || (!!fwdHost && o === fwdHost);
+  } catch {
+    return false;
+  }
+}
+
+function webDir() {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  for (const p of [path.join(here, 'web'), path.join(here, '..', 'dist', 'web'), path.join(here, '..', '..', 'dist', 'web')]) {
+    if (fs.existsSync(path.join(p, 'index.html'))) return p;
+  }
+  return undefined;
+}
+
+function claudeEnvFor(profileId?: string) {
+  const env: Record<string, string | undefined> = { ...process.env };
+  const prof = profileId ? profileById(profileId) : getConfig().profiles.find((p) => p.isDefault);
+  if (prof && path.resolve(prof.dir) !== path.join(os.homedir(), '.claude')) env.CLAUDE_CONFIG_DIR = prof.dir;
+  else delete env.CLAUDE_CONFIG_DIR;
+  return env;
+}
+
+export function createApp() {
+  const app = new Hono();
+
+  app.onError((err, c) => {
+    const status = err instanceof HttpError ? err.status : 500;
+    const message = err instanceof HttpError ? err.message : (err as Error).message || 'Something went wrong';
+    if (status === 500 && process.env.CLOUDCC_DEBUG) console.error(err);
+    return c.json({ error: message }, status as 400);
+  });
+
+  // ---- security headers + CSRF ----
+  app.use('*', async (c, next) => {
+    if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
+      if (!originOk(c.req.header('origin'), c.req.header('host'), c.req.header('x-forwarded-host'))) return c.json({ error: 'Cross-site request blocked' }, 403);
+    }
+    await next();
+    c.header('X-Content-Type-Options', 'nosniff');
+    c.header('Referrer-Policy', 'same-origin');
+    c.header('X-Frame-Options', 'DENY');
+  });
+
+  const session = (c: Context) => auth.sessionFromCookie(auth.parseCookies(c.req.header('cookie'))[auth.COOKIE]);
+  const setupToken = (c: Context) => c.req.query('token') || auth.parseCookies(c.req.header('cookie'))[auth.SETUP_COOKIE];
+
+  // ---- public ----
+  app.get('/api/status', (c) => {
+    const cfg = getConfig();
+    const s = session(c);
+    const tokenValid = auth.setupTokenMatches(setupToken(c));
+    if (tokenValid && c.req.query('token')) c.header('Set-Cookie', auth.cookieHeader(auth.SETUP_COOKIE, c.req.query('token')!, 3600, isSecure(c)));
+    const res: StatusResponse = {
+      version: VERSION,
+      setupComplete: cfg.setupComplete,
+      authenticated: !!s,
+      setupTokenValid: tokenValid,
+      os: sys.osInfo(),
+      homeDir: s ? os.homedir() : undefined,
+      user: s && cfg.user ? { username: cfg.user.username, totpEnabled: !!cfg.user.totpSecret } : undefined,
+    };
+    return c.json(res);
+  });
+
+  app.post('/api/setup/password-check', async (c) => {
+    const { username, password } = await c.req.json<{ username: string; password: string }>();
+    return c.json(auth.checkPassword(username ?? '', password ?? ''));
+  });
+
+  app.post('/api/setup/account', async (c) => {
+    const body = await c.req.json<SetupAccountRequest>();
+    const cfg = getConfig();
+    if (cfg.setupComplete) throw new HttpError(409, 'Setup is already complete');
+    if (!auth.setupTokenMatches(body.token || setupToken(c))) throw new HttpError(403, 'Open the setup link printed in your terminal.');
+    const username = (body.username ?? '').trim();
+    if (!/^[a-zA-Z0-9._-]{2,32}$/.test(username)) throw new HttpError(400, 'Use 2-32 letters, numbers, dots, dashes or underscores for the username');
+    if (!auth.passwordAcceptable(username, body.password ?? '')) throw new HttpError(400, 'The password does not meet the requirements');
+    const passwordHash = await auth.hashPassword(body.password);
+    updateConfig((cf) => {
+      cf.user = { username, passwordHash, passwordChangedAt: Date.now() };
+      cf.sessions = [];
+    });
+    const { cookie } = auth.createSession(auth.deviceLabel(c.req.header('user-agent')));
+    c.header('Set-Cookie', auth.cookieHeader(auth.COOKIE, cookie, 60 * 60 * 24 * 30, isSecure(c)));
+    return c.json({ ok: true });
+  });
+
+  app.post('/api/auth/login', async (c) => {
+    const body = await c.req.json<LoginRequest>();
+    const r = await auth.attemptLogin(body.username ?? '', body.password ?? '', body.code);
+    if (r === 'locked') throw new HttpError(429, 'Too many failed attempts. Try again in 15 minutes.');
+    if (r === 'invalid') throw new HttpError(401, 'Wrong username, password or code');
+    if (r === 'need_totp') return c.json({ ok: false, needTotp: true });
+    const { cookie } = auth.createSession(auth.deviceLabel(c.req.header('user-agent')));
+    c.header('Set-Cookie', auth.cookieHeader(auth.COOKIE, cookie, 60 * 60 * 24 * 30, isSecure(c)));
+    return c.json({ ok: true });
+  });
+
+  // ---- everything below needs a session ----
+  app.use('/api/*', async (c, next) => {
+    const s = session(c);
+    if (!s) return c.json({ error: 'Not signed in' }, 401);
+    c.set('sessionId' as never, s.id as never);
+    await next();
+  });
+
+  app.post('/api/auth/logout', (c) => {
+    const s = session(c);
+    if (s) auth.revokeSession(s.id);
+    c.header('Set-Cookie', auth.cookieHeader(auth.COOKIE, '', 0, isSecure(c)));
+    return c.json({ ok: true });
+  });
+
+  app.post('/api/auth/password', async (c) => {
+    const { current, next } = await c.req.json<{ current: string; next: string }>();
+    const cfg = getConfig();
+    const r = await auth.attemptLogin(cfg.user!.username, current, undefined);
+    if (r === 'invalid' || r === 'locked') throw new HttpError(401, 'The current password is wrong');
+    if (!auth.passwordAcceptable(cfg.user!.username, next)) throw new HttpError(400, 'The new password does not meet the requirements');
+    const passwordHash = await auth.hashPassword(next);
+    const me = session(c)!;
+    updateConfig((cf) => {
+      cf.user!.passwordHash = passwordHash;
+      cf.user!.passwordChangedAt = Date.now();
+      cf.sessions = cf.sessions.filter((s) => s.id === me.id); // sign out every other device
+    });
+    return c.json({ ok: true });
+  });
+
+  app.post('/api/auth/totp/start', async (c) => c.json(await auth.startTotp()));
+  app.post('/api/auth/totp/verify', async (c) => {
+    const { code } = await c.req.json<{ code: string }>();
+    const codes = auth.verifyTotp(code ?? '');
+    if (!codes) throw new HttpError(400, 'That code is not right. Check the time on your phone and try again.');
+    return c.json({ ok: true, recoveryCodes: codes });
+  });
+  app.post('/api/auth/totp/disable', async (c) => {
+    const { password } = await c.req.json<{ password: string }>();
+    const cfg = getConfig();
+    const { verify } = await import('@node-rs/argon2');
+    if (!(await verify(cfg.user!.passwordHash, password ?? '').catch(() => false))) throw new HttpError(401, 'Wrong password');
+    updateConfig((cf) => {
+      cf.user!.totpSecret = undefined;
+      cf.user!.recoveryCodes = undefined;
+    });
+    return c.json({ ok: true });
+  });
+
+  app.get('/api/auth/devices', (c) => {
+    const me = session(c)!;
+    const list: Device[] = getConfig().sessions.map((s) => ({ id: s.id, label: s.label, createdAt: s.createdAt, lastSeen: s.lastSeen, current: s.id === me.id }));
+    return c.json(list.sort((a, b) => b.lastSeen - a.lastSeen));
+  });
+  app.delete('/api/auth/devices/:id', (c) => {
+    auth.revokeSession(c.req.param('id'));
+    return c.json({ ok: true });
+  });
+
+  // ---- setup completion ----
+  app.post('/api/setup/complete', async (c) => {
+    const body = await c.req.json<SetupCompleteRequest>();
+    const lanChanged = !!body.lan !== getConfig().lan;
+    updateConfig((cf) => {
+      for (const p of body.profiles ?? []) {
+        const existing = cf.profiles.find((x) => x.dir === p.dir);
+        if (existing) Object.assign(existing, { label: p.label?.trim() || existing.label, enabled: !!p.enabled, isDefault: !!p.isDefault });
+      }
+      if (!cf.profiles.some((p) => p.isDefault && p.enabled)) {
+        const first = cf.profiles.find((p) => p.enabled);
+        cf.profiles.forEach((p) => (p.isDefault = p === first));
+      }
+      cf.keepAwake = !!body.keepAwake;
+      cf.lan = !!body.lan;
+      cf.autostart = !!body.autostart;
+      cf.setupComplete = true;
+      cf.setupToken = undefined;
+    });
+    invalidateOverview();
+    let serviceError: string | undefined;
+    if (body.autostart && !process.env.CLOUDCC_SERVICE) {
+      try {
+        await sys.installService();
+      } catch (e) {
+        serviceError = (e as Error).message;
+      }
+    }
+    // Re-bind only after this response has gone out, or the restart would cut it off.
+    if (lanChanged) setTimeout(() => hooks.onNetworkChange?.(), 400);
+    const info = await sys.systemInfo();
+    // When the background service took over, hand the port to it.
+    if (body.autostart && !serviceError && !process.env.CLOUDCC_SERVICE && info.service.installed) setTimeout(() => hooks.onHandoff?.(), 1500);
+    return c.json({ ...info, serviceError });
+  });
+
+  // ---- profiles ----
+  app.get('/api/profiles', (c) => {
+    syncProfiles();
+    return c.json(buildOverview().profiles);
+  });
+  app.post('/api/profiles/rescan', (c) => {
+    syncProfiles();
+    invalidateOverview();
+    return c.json(buildOverview().profiles);
+  });
+  app.post('/api/profiles', async (c) => {
+    const { dir } = await c.req.json<{ dir: string }>();
+    try {
+      addProfileDir(dir ?? '');
+    } catch (e) {
+      throw new HttpError(400, (e as Error).message);
+    }
+    invalidateOverview();
+    return c.json(buildOverview().profiles);
+  });
+  app.put('/api/profiles/:id', async (c) => {
+    const patch = await c.req.json<{ label?: string; enabled?: boolean; isDefault?: boolean }>();
+    const id = c.req.param('id');
+    updateConfig((cf) => {
+      const p = cf.profiles.find((x) => profileIdFor(x.dir) === id);
+      if (!p) throw new HttpError(404, 'Unknown profile');
+      if (patch.label !== undefined) p.label = patch.label.trim() || p.label;
+      if (patch.enabled !== undefined) p.enabled = patch.enabled;
+      if (patch.isDefault) cf.profiles.forEach((x) => (x.isDefault = x === p));
+    });
+    invalidateOverview();
+    return c.json({ ok: true });
+  });
+
+  // ---- overview, projects, sessions ----
+  app.get('/api/overview', (c) => c.json(buildOverview()));
+
+  app.get('/api/projects/:id', (c) => {
+    const project = findProject(c.req.param('id'));
+    if (!project) throw new HttpError(404, 'Unknown project');
+    const res: ProjectDetailResponse = { project, sessions: projectSessions(project.id), claudeMd: files.claudeMdPreview(project.path) };
+    return c.json(res);
+  });
+
+  app.put('/api/projects/:id', async (c) => {
+    const project = findProject(c.req.param('id'));
+    if (!project) throw new HttpError(404, 'Unknown project');
+    const patch = await c.req.json<{ name?: string; pinned?: boolean; kind?: 'project' | 'chat' }>();
+    updateMeta((m) => {
+      const cur = (m.projects[project.path] ??= {});
+      if (patch.name !== undefined) cur.name = patch.name.trim() || undefined;
+      if (patch.pinned !== undefined) cur.pinned = patch.pinned;
+      if (patch.kind) cur.kind = patch.kind;
+    });
+    invalidateOverview();
+    return c.json({ ok: true });
+  });
+
+  app.get('/api/sessions/:profileId/:sessionId/messages', (c) => {
+    const { profileId, sessionId } = c.req.param();
+    const prof = profileById(profileId);
+    if (!prof) throw new HttpError(404, 'Unknown profile');
+    const s = findSession(profileId, sessionId);
+    const file = sessionFile(prof.dir, sessionId);
+    if (!s || !file) throw new HttpError(404, 'Session not found');
+    const live = liveForSession(profileId, sessionId);
+    const session = live ? { ...s, status: s.status === 'archived' ? s.status : 'running' as const, liveSource: 'app' as const, liveId: live.liveId } : s;
+    const res: TranscriptResponse = { session, messages: readTranscript(file) };
+    return c.json(res);
+  });
+
+  app.put('/api/sessions/:profileId/:sessionId', async (c) => {
+    const { profileId, sessionId } = c.req.param();
+    const patch = await c.req.json<{ title?: string; archived?: boolean; pinned?: boolean }>();
+    updateMeta((m) => {
+      const k = `${profileId}:${sessionId}`;
+      const cur = (m.sessions[k] ??= {});
+      if (patch.title !== undefined) cur.title = patch.title.trim() || undefined;
+      if (patch.archived !== undefined) cur.archived = patch.archived;
+      if (patch.pinned !== undefined) cur.pinned = patch.pinned;
+    });
+    invalidateOverview();
+    return c.json({ ok: true });
+  });
+
+  app.get('/api/meta', (c) => {
+    const res: MetaResponse = {
+      models: MODELS,
+      efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
+      permissionModes: [
+        { value: 'auto', label: 'Auto' },
+        { value: 'plan', label: 'Plan' },
+        { value: 'acceptEdits', label: 'Accept edits' },
+        { value: 'default', label: 'Manual' },
+      ],
+      commands: COMMANDS,
+    };
+    return c.json(res);
+  });
+
+  // ---- files ----
+  app.get('/api/files/list', async (c) => c.json({ entries: await files.listDir(c.req.query('root') ?? '', c.req.query('path') ?? '') }));
+  app.get('/api/files/read', (c) => c.json(files.readFile(c.req.query('root') ?? '', c.req.query('path') ?? '')));
+  app.put('/api/files/write', async (c) => {
+    const { root, path: p, content } = await c.req.json<{ root: string; path: string; content: string }>();
+    files.writeFile(root, p, content ?? '');
+    return c.json({ ok: true });
+  });
+  app.get('/api/files/raw', (c) => {
+    const file = files.rawPath(c.req.query('root') ?? '', c.req.query('path') ?? '');
+    const name = path.basename(file);
+    const download = c.req.query('download') === '1';
+    const type = files.mediaType(file);
+    const headers: Record<string, string> = {
+      'Content-Type': download ? 'application/octet-stream' : type,
+      'Content-Length': String(fs.statSync(file).size),
+      'Content-Disposition': `${download ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(name)}`,
+      // Never let a project file run script in our origin.
+      'Content-Security-Policy': "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; sandbox",
+    };
+    const stream = fs.createReadStream(file);
+    return new Response(stream as unknown as ReadableStream, { headers });
+  });
+  app.post('/api/files/upload', async (c) => {
+    const root = c.req.query('root') ?? '';
+    const dir = c.req.query('path') ?? '';
+    const form = await c.req.formData();
+    const saved: string[] = [];
+    for (const v of form.getAll('files')) {
+      if (typeof v === 'string') continue;
+      saved.push(files.saveUpload(root, dir, v.name, Buffer.from(await v.arrayBuffer())));
+    }
+    return c.json({ ok: true, saved });
+  });
+  app.post('/api/files/mkdir', async (c) => {
+    const { root, path: p } = await c.req.json<{ root: string; path: string }>();
+    files.makeDir(root, p);
+    return c.json({ ok: true });
+  });
+  app.post('/api/files/rename', async (c) => {
+    const { root, from, to } = await c.req.json<{ root: string; from: string; to: string }>();
+    files.renamePath(root, from, to);
+    return c.json({ ok: true });
+  });
+  app.post('/api/files/delete', async (c) => {
+    const { root, path: p } = await c.req.json<{ root: string; path: string }>();
+    files.deletePath(root, p);
+    return c.json({ ok: true });
+  });
+
+  // ---- git ----
+  const repo = (root: string | undefined) => files.projectRoot(root ?? '');
+  const wrap = async <T>(fn: () => Promise<T>) => {
+    try {
+      return await fn();
+    } catch (e) {
+      if (e instanceof HttpError) throw e;
+      const err = e as { stderr?: string; message: string };
+      throw new HttpError(400, (err.stderr || err.message).trim().split('\n').slice(-3).join('\n'));
+    }
+  };
+  app.get('/api/git/status', async (c) => c.json(await git.gitStatus(repo(c.req.query('root')))));
+  app.get('/api/git/diff', async (c) => c.json({ diff: await wrap(() => git.gitDiff(repo(c.req.query('root')), c.req.query('path') || undefined, c.req.query('staged') === '1')) }));
+  for (const action of ['stage', 'unstage', 'discard'] as const) {
+    app.post(`/api/git/${action}`, async (c) => {
+      const { root, paths } = await c.req.json<{ root: string; paths: string[] }>();
+      await wrap(async () => {
+        await git[action](repo(root), paths ?? []);
+      });
+      return c.json({ ok: true });
+    });
+  }
+  app.post('/api/git/commit', async (c) => {
+    const { root, message } = await c.req.json<{ root: string; message: string }>();
+    return c.json({ ok: true, hash: await wrap(() => git.commit(repo(root), message ?? '')) });
+  });
+  app.post('/api/git/push', async (c) => {
+    const { root } = await c.req.json<{ root: string }>();
+    return c.json({ ok: true, output: await wrap(() => git.push(repo(root))) });
+  });
+  app.post('/api/git/pull', async (c) => {
+    const { root } = await c.req.json<{ root: string }>();
+    return c.json({ ok: true, output: await wrap(() => git.pull(repo(root))) });
+  });
+  app.get('/api/git/branches', async (c) => c.json(await wrap(() => git.branches(repo(c.req.query('root'))))));
+  app.post('/api/git/checkout', async (c) => {
+    const { root, branch, create } = await c.req.json<{ root: string; branch: string; create?: boolean }>();
+    await wrap(() => git.checkout(repo(root), branch, create));
+    invalidateOverview();
+    return c.json({ ok: true });
+  });
+  app.get('/api/git/log', async (c) => c.json({ commits: await wrap(() => git.log(repo(c.req.query('root')))) }));
+  app.post('/api/git/suggest-message', async (c) => {
+    const { root } = await c.req.json<{ root: string }>();
+    const project = findProject(root);
+    return c.json({ message: await wrap(() => git.suggestMessage(repo(root), claudeEnvFor(project?.profileIds[0]))) });
+  });
+  app.get('/api/git/account', async (c) => c.json(await git.account()));
+
+  // ---- system ----
+  app.get('/api/system', async (c) => c.json(await sys.systemInfo()));
+  app.post('/api/system/service', async (c) => {
+    const { action } = await c.req.json<{ action: 'install' | 'uninstall' }>();
+    await wrap(() => (action === 'install' ? sys.installService() : sys.uninstallService()));
+    return c.json(await sys.systemInfo());
+  });
+  app.post('/api/system/settings', async (c) => {
+    const body = await c.req.json<{ lan?: boolean; keepAwake?: boolean }>();
+    const lanChanged = body.lan !== undefined && body.lan !== getConfig().lan;
+    updateConfig((cf) => {
+      if (body.lan !== undefined) cf.lan = body.lan;
+      if (body.keepAwake !== undefined) cf.keepAwake = body.keepAwake;
+    });
+    if (lanChanged) setTimeout(() => hooks.onNetworkChange?.(), 400);
+    const info = await sys.systemInfo();
+    if (lanChanged) info.lan = { enabled: getConfig().lan, urls: getConfig().lan ? sys.lanUrls(getConfig().port) : [] };
+    return c.json(info);
+  });
+  app.get('/api/system/qr', async (c) => {
+    const url = c.req.query('url') || getConfig().remote.publicUrl || sys.lanUrls(getConfig().port)[0] || `http://localhost:${getConfig().port}`;
+    return c.json({ dataUrl: await sys.qrDataUrl(url) });
+  });
+
+  app.post('/api/remote/cloudflare/login', async (c) => c.json({ loginUrl: await wrap(() => sys.cloudflareLogin()) }));
+  app.get('/api/remote/cloudflare/login-status', (c) => c.json({ done: sys.cloudflareLoggedIn() }));
+  app.post('/api/remote/cloudflare/setup', async (c) => {
+    const { hostname } = await c.req.json<{ hostname: string }>();
+    await wrap(() => sys.cloudflareSetup((hostname ?? '').trim().toLowerCase()));
+    return c.json(await sys.systemInfo());
+  });
+  app.post('/api/remote/tailscale', async (c) => {
+    await wrap(() => sys.tailscaleEnable());
+    return c.json(await sys.systemInfo());
+  });
+  app.post('/api/remote/manual', async (c) => {
+    const { publicUrl } = await c.req.json<{ publicUrl: string }>();
+    await wrap(async () => sys.setManual(publicUrl ?? ''));
+    return c.json(await sys.systemInfo());
+  });
+  app.post('/api/remote/disable', async (c) => {
+    await sys.disableRemote();
+    return c.json(await sys.systemInfo());
+  });
+
+  app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));
+
+  // ---- the web app ----
+  const dir = webDir();
+  app.get('*', (c) => {
+    if (!dir) return c.text('CloudCC web app is not built. Run `pnpm build`, or use the Vite dev server on port 5173.', 503);
+    const urlPath = decodeURIComponent(new URL(c.req.url).pathname);
+    let file = path.join(dir, path.normalize(urlPath).replace(/^([/\\])+/, ''));
+    if (!file.startsWith(dir) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(dir, 'index.html');
+    const ext = path.extname(file);
+    const type = ext === '.html' ? 'text/html; charset=utf-8' : ext === '.js' ? 'text/javascript' : ext === '.css' ? 'text/css' : ext === '.webmanifest' ? 'application/manifest+json' : files.mediaType(file);
+    const cache = ext === '.html' || ext === '.webmanifest' ? 'no-cache' : 'public, max-age=31536000, immutable';
+    return new Response(fs.readFileSync(file), { headers: { 'Content-Type': type, 'Cache-Control': cache } });
+  });
+
+  return app;
+}
+
+export const hooks: { onNetworkChange?: () => void; onHandoff?: () => void } = {};
+
+/** Creates the HTTP server with the REST app and both WebSocket endpoints. */
+export function createServer() {
+  const app = createApp();
+  const server = http.createServer(getRequestListener(app.fetch));
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 32 * 1024 * 1024 });
+
+  server.on('upgrade', (req, socket, head) => {
+    const url = new URL(req.url ?? '/', 'http://localhost');
+    const cookies = auth.parseCookies(req.headers.cookie);
+    const s = auth.sessionFromCookie(cookies[auth.COOKIE]);
+    const okOrigin = originOk(req.headers.origin, req.headers.host, req.headers['x-forwarded-host'] as string | undefined);
+    if (!s || !okOrigin || (url.pathname !== '/ws/chat' && url.pathname !== '/ws/shell')) {
+      socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
+      socket.destroy();
+      return;
+    }
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      if (url.pathname === '/ws/chat') return handleChatSocket(ws);
+      const projectId = url.searchParams.get('projectId');
+      let cwd = url.searchParams.get('cwd') ?? '';
+      if (projectId) {
+        const p = findProject(projectId);
+        if (!p) {
+          ws.close(1008, 'Unknown project');
+          return;
+        }
+        cwd = p.path;
+      }
+      if (!cwd || !path.isAbsolute(cwd)) cwd = os.homedir();
+      const params = [...url.searchParams.entries()].filter(([k]) => k !== 'cols' && k !== 'rows').sort().map(([k, v]) => `${k}=${v}`).join('&');
+      attachShell(ws, {
+        key: `${s.id}?${params}`,
+        cwd,
+        profileId: url.searchParams.get('profileId') ?? undefined,
+        mode: url.searchParams.get('mode') === 'claude' ? 'claude' : 'shell',
+        resume: url.searchParams.get('resume') ?? undefined,
+      });
+    });
+  });
+
+  return { server, wss };
+}
+
+export { getMeta };

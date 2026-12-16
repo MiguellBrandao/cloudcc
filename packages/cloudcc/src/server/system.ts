@@ -1,0 +1,390 @@
+import { spawn, execFile, type ChildProcess } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { fileURLToPath } from 'node:url';
+import QRCode from 'qrcode';
+import type { OsKind, SystemResponse } from '../shared/api.js';
+import { DATA_DIR, getConfig, updateConfig } from './store.js';
+import { VERSION } from './version.js';
+
+const run = promisify(execFile);
+const started = Date.now();
+
+// ---------------- OS ----------------
+
+export function osInfo(): { kind: OsKind; name: string; release: string } {
+  const p = process.platform;
+  const kind: OsKind = p === 'darwin' ? 'mac' : p === 'win32' ? 'win' : 'linux';
+  let name = kind === 'mac' ? 'macOS' : kind === 'win' ? 'Windows' : 'Linux';
+  const release = os.release();
+  if (kind === 'linux') {
+    try {
+      const m = /^PRETTY_NAME="?([^"\n]+)"?/m.exec(fs.readFileSync('/etc/os-release', 'utf8'));
+      if (m) name = `${m[1]} (Linux)`;
+    } catch {
+      /* not available */
+    }
+  } else if (kind === 'mac') {
+    const major = Number(release.split('.')[0]);
+    if (major >= 25) name = `macOS ${major + 1}`; // Darwin 25 -> macOS 26 (year-based numbering)
+    else if (major >= 20) name = `macOS ${major - 9}`; // Darwin 24 -> macOS 15
+  } else if (kind === 'win') {
+    const build = Number(release.split('.')[2] ?? 0);
+    name = build >= 22000 ? 'Windows 11' : 'Windows 10';
+  }
+  return { kind, name, release };
+}
+
+async function has(cmd: string) {
+  try {
+    await run(process.platform === 'win32' ? 'where' : 'which', [cmd]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// ---------------- keep awake ----------------
+
+let awakeCount = 0;
+let awakeProc: ChildProcess | undefined;
+
+export function awakeHold() {
+  awakeCount++;
+  if (awakeCount === 1 && getConfig().keepAwake) startAwake();
+}
+export function awakeRelease() {
+  awakeCount = Math.max(0, awakeCount - 1);
+  if (awakeCount === 0) stopAwake();
+}
+function startAwake() {
+  if (awakeProc) return;
+  try {
+    if (process.platform === 'darwin') awakeProc = spawn('caffeinate', ['-i', '-w', String(process.pid)], { stdio: 'ignore' });
+    else if (process.platform === 'linux') awakeProc = spawn('systemd-inhibit', ['--what=idle:sleep', '--who=CloudCC', '--why=Claude is working', 'sleep', 'infinity'], { stdio: 'ignore' });
+    else if (process.platform === 'win32') {
+      const ps = `Add-Type -Name P -Namespace W -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);'; [W.P]::SetThreadExecutionState(0x80000001) | Out-Null; while ($true) { Start-Sleep 60 }`;
+      awakeProc = spawn('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', ps], { stdio: 'ignore', windowsHide: true });
+    }
+    awakeProc?.on('error', () => (awakeProc = undefined));
+    awakeProc?.on('exit', () => (awakeProc = undefined));
+  } catch {
+    awakeProc = undefined;
+  }
+}
+function stopAwake() {
+  awakeProc?.kill();
+  awakeProc = undefined;
+}
+
+// ---------------- background service ----------------
+
+const LABEL = 'dev.cloudcc';
+const home = os.homedir();
+const plistPath = path.join(home, 'Library', 'LaunchAgents', `${LABEL}.plist`);
+const unitPath = path.join(home, '.config', 'systemd', 'user', 'cloudcc.service');
+const vbsPath = path.join(DATA_DIR, 'start-hidden.vbs');
+const logDir = path.join(DATA_DIR, 'logs');
+
+function serviceManager(): SystemResponse['service']['manager'] {
+  return process.platform === 'darwin' ? 'launchd' : process.platform === 'win32' ? 'schtasks' : 'systemd';
+}
+
+function serviceLocation() {
+  const m = serviceManager();
+  return m === 'launchd' ? plistPath : m === 'systemd' ? unitPath : 'Task Scheduler › CloudCC (at log on)';
+}
+
+async function serviceInstalled(): Promise<boolean> {
+  const m = serviceManager();
+  if (m === 'launchd') return fs.existsSync(plistPath);
+  if (m === 'systemd') return fs.existsSync(unitPath);
+  try {
+    await run('schtasks', ['/Query', '/TN', 'CloudCC']);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Path of the cli.js the service should run. An npx run lives in a temporary cache, so install globally first. */
+async function stableCliPath(): Promise<string> {
+  const current = fileURLToPath(new URL(import.meta.url));
+  const cli = current.endsWith('cli.js') ? current : path.join(path.dirname(current), 'cli.js');
+  if (!/[\\/]_npx[\\/]/.test(cli)) return cli;
+  const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+  await run(npm, ['install', '-g', `cloudcc@${VERSION}`], { shell: process.platform === 'win32' });
+  const { stdout } = await run(npm, ['root', '-g'], { shell: process.platform === 'win32' });
+  return path.join(stdout.trim(), 'cloudcc', 'dist', 'cli.js');
+}
+
+const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+export async function installService() {
+  const cli = await stableCliPath();
+  const node = process.execPath;
+  fs.mkdirSync(logDir, { recursive: true });
+  const m = serviceManager();
+  if (m === 'launchd') {
+    fs.mkdirSync(path.dirname(plistPath), { recursive: true });
+    const envPath = process.env.PATH ?? '/usr/bin:/bin';
+    fs.writeFileSync(
+      plistPath,
+      `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>${LABEL}</string>
+  <key>ProgramArguments</key>
+  <array><string>${xml(node)}</string><string>${xml(cli)}</string><string>start</string><string>--no-open</string></array>
+  <key>EnvironmentVariables</key>
+  <dict><key>CLOUDCC_SERVICE</key><string>1</string><key>PATH</key><string>${xml(envPath)}</string></dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>10</integer>
+  <key>StandardOutPath</key><string>${xml(path.join(logDir, 'cloudcc.log'))}</string>
+  <key>StandardErrorPath</key><string>${xml(path.join(logDir, 'cloudcc.log'))}</string>
+</dict>
+</plist>
+`,
+    );
+    const uid = process.getuid?.() ?? 501;
+    await run('launchctl', ['bootout', `gui/${uid}`, plistPath]).catch(() => {});
+    await run('launchctl', ['bootstrap', `gui/${uid}`, plistPath]);
+  } else if (m === 'systemd') {
+    fs.mkdirSync(path.dirname(unitPath), { recursive: true });
+    fs.writeFileSync(
+      unitPath,
+      `[Unit]
+Description=CloudCC - your own cloud for Claude Code
+After=network-online.target
+
+[Service]
+ExecStart="${node}" "${cli}" start --no-open
+Environment=CLOUDCC_SERVICE=1
+Environment=PATH=${process.env.PATH ?? '/usr/bin:/bin'}
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+`,
+    );
+    await run('systemctl', ['--user', 'daemon-reload']);
+    await run('systemctl', ['--user', 'enable', '--now', 'cloudcc.service']);
+    await run('loginctl', ['enable-linger', os.userInfo().username]).catch(() => {});
+  } else {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(
+      vbsPath,
+      `Set sh = CreateObject("WScript.Shell")\r\nsh.Environment("PROCESS")("CLOUDCC_SERVICE") = "1"\r\nsh.Run """${node}"" ""${cli}"" start --no-open", 0, False\r\n`,
+    );
+    await run('schtasks', ['/Create', '/TN', 'CloudCC', '/TR', `wscript.exe "${vbsPath}"`, '/SC', 'ONLOGON', '/RL', 'LIMITED', '/F']);
+  }
+  updateConfig({ autostart: true });
+}
+
+export async function uninstallService() {
+  const m = serviceManager();
+  if (m === 'launchd') {
+    const uid = process.getuid?.() ?? 501;
+    if (process.env.CLOUDCC_SERVICE) {
+      // We are the service: remove the file first, then unload ourselves last.
+      fs.rmSync(plistPath, { force: true });
+      setTimeout(() => void run('launchctl', ['bootout', `gui/${uid}/${LABEL}`]).catch(() => {}), 500);
+    } else {
+      await run('launchctl', ['bootout', `gui/${uid}`, plistPath]).catch(() => {});
+      fs.rmSync(plistPath, { force: true });
+    }
+  } else if (m === 'systemd') {
+    await run('systemctl', ['--user', 'disable', 'cloudcc.service']).catch(() => {});
+    fs.rmSync(unitPath, { force: true });
+    await run('systemctl', ['--user', 'daemon-reload']).catch(() => {});
+    if (process.env.CLOUDCC_SERVICE) setTimeout(() => void run('systemctl', ['--user', 'stop', 'cloudcc.service']).catch(() => {}), 500);
+  } else {
+    await run('schtasks', ['/Delete', '/TN', 'CloudCC', '/F']).catch(() => {});
+    fs.rmSync(vbsPath, { force: true });
+  }
+  updateConfig({ autostart: false });
+}
+
+export async function serviceStatus() {
+  return { installed: await serviceInstalled(), manager: serviceManager(), location: serviceLocation() };
+}
+
+// ---------------- LAN ----------------
+
+export function lanUrls(port: number): string[] {
+  const out: string[] = [];
+  for (const list of Object.values(os.networkInterfaces())) {
+    for (const i of list ?? []) {
+      if (i.family === 'IPv4' && !i.internal) out.push(`http://${i.address}:${port}`);
+    }
+  }
+  return out;
+}
+
+export async function qrDataUrl(text: string) {
+  return QRCode.toDataURL(text, { margin: 1, width: 240 });
+}
+
+// ---------------- remote access ----------------
+
+let remoteStatus: SystemResponse['remote']['status'] = 'off';
+let remoteMessage: string | undefined;
+let tunnelProc: ChildProcess | undefined;
+let loginProc: ChildProcess | undefined;
+const cloudflaredDir = path.join(home, '.cloudflared');
+
+export async function cloudflareLogin(): Promise<string> {
+  if (!(await has('cloudflared'))) throw new Error('cloudflared is not installed.');
+  loginProc?.kill();
+  return new Promise((resolve, reject) => {
+    const p = spawn('cloudflared', ['tunnel', 'login'], { stdio: ['ignore', 'pipe', 'pipe'] });
+    loginProc = p;
+    let found = false;
+    const onData = (b: Buffer) => {
+      const m = /(https:\/\/dash\.cloudflare\.com\/\S+)/.exec(b.toString());
+      if (m && !found) {
+        found = true;
+        resolve(m[1]);
+      }
+    };
+    p.stdout?.on('data', onData);
+    p.stderr?.on('data', onData);
+    p.on('exit', (code) => {
+      if (!found) {
+        if (fs.existsSync(path.join(cloudflaredDir, 'cert.pem'))) resolve('');
+        else reject(new Error(`cloudflared tunnel login exited with code ${code}`));
+      }
+    });
+    setTimeout(() => !found && reject(new Error('Timed out waiting for the Cloudflare login link.')), 20_000);
+  });
+}
+
+export function cloudflareLoggedIn() {
+  return fs.existsSync(path.join(cloudflaredDir, 'cert.pem'));
+}
+
+async function ensureTunnel(): Promise<string> {
+  const { stdout } = await run('cloudflared', ['tunnel', 'list', '--output', 'json']);
+  const list = JSON.parse(stdout || '[]') as { id: string; name: string }[];
+  const found = list.find((t) => t.name === 'cloudcc');
+  if (found) return found.id;
+  const created = await run('cloudflared', ['tunnel', 'create', '--output', 'json', 'cloudcc']);
+  return (JSON.parse(created.stdout) as { id: string }).id;
+}
+
+export async function cloudflareSetup(hostname: string) {
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(hostname)) throw new Error('Enter a hostname like claude.example.com');
+  if (!cloudflareLoggedIn()) throw new Error('Sign in to Cloudflare first.');
+  const tunnelId = await ensureTunnel();
+  await run('cloudflared', ['tunnel', 'route', 'dns', '--overwrite-dns', 'cloudcc', hostname]);
+  updateConfig((c) => {
+    c.remote = { mode: 'cloudflare', hostname, tunnelId, publicUrl: `https://${hostname}` };
+  });
+  startTunnel();
+}
+
+export function startTunnel() {
+  const c = getConfig();
+  if (c.remote.mode !== 'cloudflare') return;
+  tunnelProc?.kill();
+  remoteStatus = 'starting';
+  remoteMessage = undefined;
+  const p = spawn('cloudflared', ['tunnel', '--no-autoupdate', 'run', '--url', `http://127.0.0.1:${c.port}`, 'cloudcc'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  tunnelProc = p;
+  const onData = (b: Buffer) => {
+    const s = b.toString();
+    if (/Registered tunnel connection|Connection [a-f0-9-]+ registered/i.test(s)) remoteStatus = 'connected';
+    if (/ERR/i.test(s) && remoteStatus !== 'connected') remoteMessage = s.trim().split('\n').pop();
+  };
+  p.stdout?.on('data', onData);
+  p.stderr?.on('data', onData);
+  p.on('error', (e) => {
+    remoteStatus = 'error';
+    remoteMessage = e.message;
+  });
+  p.on('exit', () => {
+    if (tunnelProc !== p) return;
+    tunnelProc = undefined;
+    if (getConfig().remote.mode === 'cloudflare') {
+      remoteStatus = 'error';
+      setTimeout(startTunnel, 10_000);
+    }
+  });
+}
+
+export async function tailscaleEnable() {
+  if (!(await has('tailscale'))) throw new Error('Tailscale is not installed.');
+  const port = getConfig().port;
+  await run('tailscale', ['serve', '--bg', String(port)]);
+  let publicUrl: string | undefined;
+  try {
+    const { stdout } = await run('tailscale', ['status', '--json']);
+    const dns = (JSON.parse(stdout).Self?.DNSName as string | undefined)?.replace(/\.$/, '');
+    if (dns) publicUrl = `https://${dns}`;
+  } catch {
+    /* status unavailable */
+  }
+  updateConfig((c) => {
+    c.remote = { mode: 'tailscale', publicUrl };
+  });
+  remoteStatus = 'connected';
+}
+
+export function setManual(publicUrl: string) {
+  let u: URL;
+  try {
+    u = new URL(publicUrl);
+  } catch {
+    throw new Error('Enter a full URL, like https://claude.example.com');
+  }
+  updateConfig((c) => {
+    c.remote = { mode: 'manual', publicUrl: u.origin };
+  });
+  remoteStatus = 'connected';
+}
+
+export async function disableRemote() {
+  const mode = getConfig().remote.mode;
+  if (mode === 'cloudflare') {
+    const p = tunnelProc;
+    tunnelProc = undefined;
+    p?.kill();
+  }
+  if (mode === 'tailscale') await run('tailscale', ['serve', 'reset']).catch(() => {});
+  updateConfig((c) => {
+    c.remote = { mode: 'none' };
+  });
+  remoteStatus = 'off';
+  remoteMessage = undefined;
+}
+
+export function stopRemoteProcesses() {
+  const p = tunnelProc;
+  tunnelProc = undefined;
+  p?.kill();
+  loginProc?.kill();
+  stopAwake();
+}
+
+export async function systemInfo(): Promise<SystemResponse> {
+  const c = getConfig();
+  const mode = c.remote.mode;
+  return {
+    version: VERSION,
+    os: osInfo(),
+    port: c.port,
+    uptimeSec: Math.round((Date.now() - started) / 1000),
+    service: await serviceStatus(),
+    keepAwake: c.keepAwake,
+    lan: { enabled: c.lan, urls: c.lan ? lanUrls(c.port) : [] },
+    remote: { mode, publicUrl: c.remote.publicUrl, status: mode === 'none' ? 'off' : remoteStatus, message: remoteMessage },
+    tools: { cloudflared: await has('cloudflared'), tailscale: await has('tailscale'), gh: await has('gh') },
+  };
+}
+
+export { has as commandExists };

@@ -1,0 +1,10 @@
+{
+  "name": "CloudCC",
+  "short_name": "CloudCC",
+  "description": "Your own cloud for Claude Code",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0C0D0F",
+  "theme_color": "#0C0D0F",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

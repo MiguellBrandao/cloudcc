@@ -1,0 +1,109 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router';
+import type { MetaResponse, OverviewResponse, StatusResponse } from '@shared/api';
+import { api, setUnauthorizedHandler } from './lib/api';
+import { AppContext } from './lib/appContext';
+import { Sidebar } from './components/Sidebar';
+import { ErrorNote, Loading, LogoMark } from './components/ui';
+import { SetupPage } from './pages/Setup';
+import { LoginPage } from './pages/Login';
+import { HomePage } from './pages/Home';
+import { ProjectPage } from './pages/ProjectPage';
+import { SessionPage } from './pages/SessionPage';
+import { SettingsPage } from './pages/SettingsPage';
+
+export function App() {
+  const [status, setStatus] = useState<StatusResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const loadStatus = useCallback(async () => {
+    try { setStatus(await api.status()); setError(null); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+  }, []);
+
+  useEffect(() => { void loadStatus(); }, [loadStatus]);
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      void api.status().then((s) => { setStatus(s); if (!s.authenticated) navigate(s.setupComplete ? '/login' : '/setup' + location.search); });
+    });
+  }, [navigate, location.search]);
+
+  if (error && !status) {
+    return (
+      <div className="min-h-full flex items-center justify-center p-6">
+        <div className="max-w-md w-full flex flex-col gap-4">
+          <LogoMark size={36} />
+          <ErrorNote>Can't reach the CloudCC server: {error}</ErrorNote>
+          <button className="text-accent text-sm self-start" onClick={() => void loadStatus()}>Try again</button>
+        </div>
+      </div>
+    );
+  }
+  if (!status) return <Loading label="Connecting…" />;
+
+  const path = location.pathname;
+  if (!status.setupComplete && !path.startsWith('/setup')) return <Navigate to={'/setup' + location.search} replace />;
+  if (status.setupComplete && !status.authenticated && path !== '/login') return <Navigate to="/login" replace />;
+
+  return (
+    <Routes>
+      <Route path="/setup" element={status.setupComplete ? <Navigate to="/" replace /> : <SetupPage status={status} onStatus={loadStatus} />} />
+      <Route path="/login" element={status.authenticated ? <Navigate to="/" replace /> : <LoginPage onLoggedIn={loadStatus} />} />
+      <Route element={<Shell status={status} />}>
+        <Route index element={<HomePage />} />
+        <Route path="/p/:projectId" element={<ProjectPage tab="chats" />} />
+        <Route path="/p/:projectId/files" element={<ProjectPage tab="files" />} />
+        <Route path="/p/:projectId/git" element={<ProjectPage tab="git" />} />
+        <Route path="/s/:profileId/:sessionId" element={<SessionPage />} />
+        <Route path="/new" element={<SessionPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/settings/:section" element={<SettingsPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  );
+}
+
+function Shell({ status }: { status: StatusResponse }) {
+  const [overview, setOverview] = useState<OverviewResponse | undefined>();
+  const [meta, setMeta] = useState<MetaResponse | undefined>();
+  const [profileFilter, setProfileFilter] = useState<string | 'all'>(() => localStorage.getItem('cloudcc.profile') || 'all');
+
+  const refreshOverview = useCallback(async () => {
+    try { setOverview(await api.get<OverviewResponse>('/api/overview')); } catch { /* handled by 401 handler / retry */ }
+  }, []);
+
+  useEffect(() => {
+    void refreshOverview();
+    void api.get<MetaResponse>('/api/meta').then(setMeta).catch(() => undefined);
+    const t = setInterval(() => { if (!document.hidden) void refreshOverview(); }, 8000);
+    return () => clearInterval(t);
+  }, [refreshOverview]);
+
+  const enabledProfiles = overview?.profiles.filter((p) => p.enabled) ?? [];
+  const multiProfile = enabledProfiles.length > 1;
+  const effectiveFilter = multiProfile ? profileFilter : 'all';
+
+  const ctx = useMemo(() => ({
+    status,
+    overview,
+    meta,
+    refreshOverview,
+    multiProfile,
+    profileFilter: effectiveFilter,
+    setProfileFilter: (id: string | 'all') => { localStorage.setItem('cloudcc.profile', id); setProfileFilter(id); },
+    profileLabel: (id: string) => overview?.profiles.find((p) => p.id === id)?.label ?? id,
+  }), [status, overview, meta, refreshOverview, multiProfile, effectiveFilter]);
+
+  return (
+    <AppContext.Provider value={ctx}>
+      <div className="h-dvh flex flex-col min-[900px]:flex-row bg-bg overflow-hidden">
+        <Sidebar />
+        <div className="flex-1 min-w-0 min-h-0 overflow-y-auto flex flex-col">
+          <Outlet />
+        </div>
+      </div>
+    </AppContext.Provider>
+  );
+}

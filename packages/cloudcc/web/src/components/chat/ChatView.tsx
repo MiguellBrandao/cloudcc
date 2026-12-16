@@ -1,0 +1,79 @@
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { Info, LoaderCircle } from 'lucide-react';
+import type { Attachment, ChatMessage, EffortLevel, MetaResponse, PermissionMode } from '@shared/api';
+import type { useLiveChat } from '../../lib/useChatSocket';
+import { Composer } from './Composer';
+import { MessageList, PermissionCard } from './Transcript';
+import { ErrorNote, Notice } from '../ui';
+
+type Live = ReturnType<typeof useLiveChat>;
+
+export function ChatView(p: {
+  history: ChatMessage[];
+  live: Live;
+  meta?: MetaResponse;
+  projectId?: string | null;
+  externalPid?: number;
+  isNew: boolean;
+  mode: PermissionMode; setMode: (m: PermissionMode) => void;
+  model: string; setModel: (m: string) => void;
+  effort: EffortLevel; setEffort: (e: EffortLevel) => void;
+  onSend: (text: string, attachments: Attachment[]) => void;
+}) {
+  const { live } = p;
+  const scroller = useRef<HTMLDivElement>(null);
+  const stick = useRef(true);
+
+  const messages = useMemo(() => {
+    const ids = new Set(live.messages.map((m) => m.id));
+    return [...p.history.filter((m) => !ids.has(m.id)), ...live.messages];
+  }, [p.history, live.messages]);
+
+  const running = live.state === 'running' || live.state === 'starting';
+  const lastAssistant = [...live.messages].reverse().find((m) => m.role === 'assistant');
+  const streamingId = running ? lastAssistant?.id : undefined;
+
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const onScroll = () => { stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120; };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => el.removeEventListener('scroll', onScroll);
+  }, []);
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (el && stick.current) el.scrollTop = el.scrollHeight;
+  }, [messages, live.pending]);
+  useLayoutEffect(() => { const el = scroller.current; if (el) el.scrollTop = el.scrollHeight; }, [p.history.length]);
+
+  return (
+    <div className="flex-1 min-h-0 flex flex-col">
+      <div ref={scroller} className="flex-1 min-h-0 overflow-y-auto px-4 min-[900px]:px-6 pt-7 pb-4">
+        <div className="max-w-[820px] mx-auto flex flex-col gap-[18px]">
+          {p.externalPid && (
+            <Notice icon={<Info size={17} />}>This session is open in another app (PID {p.externalPid}). You can follow it here. Sending a message continues it from CloudCC, so stop it in the other app first to avoid two writers.</Notice>
+          )}
+          {p.isNew && messages.length === 0 && (
+            <div className="text-center text-muted text-[15px] py-16">
+              <div className="font-display text-fg text-[22px] mb-2">New session</div>
+              Ask Claude anything about this folder. Use <span className="font-mono text-soft">/</span> for commands and <span className="font-mono text-soft">@</span> to mention files.
+            </div>
+          )}
+          <MessageList messages={messages} streamingId={streamingId} />
+          {live.pending.map((r) => <PermissionCard key={r.requestId} req={r} onRespond={(d, msg) => live.respond(r.requestId, d, msg)} />)}
+          {running && !live.pending.length && (
+            <div className="flex items-center gap-2 text-[13px] text-muted"><LoaderCircle size={15} className="animate-spin text-accent" />{live.state === 'starting' ? 'Starting Claude…' : 'Working…'}</div>
+          )}
+          {live.error && <ErrorNote>{live.error}</ErrorNote>}
+        </div>
+      </div>
+      <div className="px-3 min-[900px]:px-6 pb-4 pt-1 shrink-0" style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}>
+        <div className="max-w-[820px] mx-auto">
+          <Composer meta={p.meta} running={running} disabled={false}
+            mode={p.mode} onMode={p.setMode} model={p.model} onModel={p.setModel} effort={p.effort} onEffort={p.setEffort}
+            usage={live.usage} projectId={p.projectId} onSend={p.onSend} onStop={live.interrupt} />
+        </div>
+      </div>
+    </div>
+  );
+}
