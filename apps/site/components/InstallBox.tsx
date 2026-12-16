@@ -5,8 +5,8 @@ import { CopyButton } from './CopyButton';
 
 const methods = {
   npx: { label: 'npx', prompt: '$', command: 'npx cloudcc', hint: 'Needs Node.js 20+. Opens your browser when it is ready.' },
-  curl: { label: 'macOS / Linux', prompt: '$', command: 'curl -fsSL https://cloudcc.sh | sh', hint: 'Checks for Node.js, then installs and starts CloudCC.' },
-  ps: { label: 'Windows', prompt: 'PS>', command: 'irm https://cloudcc.sh/install.ps1 | iex', hint: 'PowerShell. No admin rights needed.' },
+  curl: { label: 'macOS / Linux', prompt: '$', command: 'curl -fsSL https://cloudcc.dev/install | sh', hint: 'Checks for Node.js, then installs and starts CloudCC.' },
+  ps: { label: 'Windows', prompt: 'PS>', command: 'irm https://cloudcc.dev/install.ps1 | iex', hint: 'PowerShell. No admin rights needed.' },
 } as const;
 type Key = keyof typeof methods;
 

@@ -1,6 +1,6 @@
 #!/bin/sh
 # CloudCC installer for macOS and Linux.
-# Usage: curl -fsSL https://cloudcc.sh | sh
+# Usage: curl -fsSL https://cloudcc.dev/install | sh
 set -eu
 
 BOLD="$(printf '\033[1m')"; ORANGE="$(printf '\033[38;5;208m')"; RED="$(printf '\033[31m')"; GREEN="$(printf '\033[32m')"; RESET="$(printf '\033[0m')"

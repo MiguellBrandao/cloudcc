@@ -94,10 +94,10 @@ That's it. CloudCC starts, finds your Claude folders and **opens the setup page 
 npm install -g cloudcc
 
 # macOS / Linux one-liner (installs Node first if you need it)
-curl -fsSL https://cloudcc.sh | sh
+curl -fsSL https://cloudcc.dev/install | sh
 
 # Windows (PowerShell)
-irm https://cloudcc.sh/install.ps1 | iex
+irm https://cloudcc.dev/install.ps1 | iex
 ```
 
 </details>

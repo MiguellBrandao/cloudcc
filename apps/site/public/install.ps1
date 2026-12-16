@@ -1,5 +1,5 @@
 # CloudCC installer for Windows (PowerShell).
-# Usage: irm https://cloudcc.sh/install.ps1 | iex
+# Usage: irm https://cloudcc.dev/install.ps1 | iex
 $ErrorActionPreference = 'Stop'
 
 function Say($msg, $color = 'Gray') { Write-Host $msg -ForegroundColor $color }
