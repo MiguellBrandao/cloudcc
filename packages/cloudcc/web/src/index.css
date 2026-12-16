@@ -50,3 +50,10 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .xterm { padding: 8px; height: 100%; }
 .cm-editor { height: 100%; font-size: 13px; }
 .cm-editor .cm-scroller { font-family: var(--font-mono); }
+
+/* Setup and sign-in pages: fill the window and scale up on large screens.
+   (Only these pages: zoom would confuse the terminal and editor elsewhere.) */
+.setup-scale { min-height: 100dvh; }
+@media (min-width: 1440px) { .setup-scale { zoom: 1.1; min-height: calc(100dvh / 1.1); } }
+@media (min-width: 1800px) { .setup-scale { zoom: 1.2; min-height: calc(100dvh / 1.2); } }
+@media (min-width: 2200px) { .setup-scale { zoom: 1.35; min-height: calc(100dvh / 1.35); } }

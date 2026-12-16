@@ -26,7 +26,7 @@ export function LoginPage({ onLoggedIn }: { onLoggedIn: () => Promise<void> }) {
   };
 
   return (
-    <div className="min-h-full flex items-center justify-center p-5">
+    <div className="setup-scale flex items-center justify-center p-5">
       <form onSubmit={submit} className="w-full max-w-[400px] flex flex-col gap-5">
         <Logo size={32} />
         <div>

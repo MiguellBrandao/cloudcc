@@ -96,8 +96,8 @@ export function SetupPage({ status, onStatus }: { status: StatusResponse; onStat
   const canNext = step === 1 ? accountOk : step === 3 ? !!profiles && (profiles.length === 0 || profiles.some((p) => p.enabled)) : true;
 
   return (
-    <div className="min-h-full flex flex-wrap bg-bg">
-      <aside className="w-full min-[900px]:w-[340px] min-[900px]:min-h-dvh bg-panel border-b min-[900px]:border-b-0 min-[900px]:border-r border-line p-6 min-[900px]:p-8 flex flex-col gap-6 box-border">
+    <div className="setup-scale flex flex-wrap bg-bg">
+      <aside className="w-full min-[900px]:w-[340px] min-[900px]:self-stretch bg-panel border-b min-[900px]:border-b-0 min-[900px]:border-r border-line p-6 min-[900px]:p-8 flex flex-col gap-6 box-border">
         <Logo />
         <div className="hidden min-[900px]:block text-[14px] text-muted">Setup · takes about 2 minutes</div>
         <ol className="hidden min-[900px]:flex list-none m-0 p-0 flex-col gap-1">
@@ -124,11 +124,13 @@ export function SetupPage({ status, onStatus }: { status: StatusResponse; onStat
         </div>
       </aside>
 
-      <main className="flex-1 min-w-0 px-5 py-8 min-[900px]:px-16 min-[900px]:py-14 box-border flex flex-col gap-6 max-w-[880px]">
+      <main className="flex-1 min-w-0 px-5 py-8 min-[900px]:px-16 min-[900px]:py-14 box-border flex justify-center">
+        {/* Centered column: on wide screens the form sits in the middle of the free space, not against the sidebar. */}
+        <div className="w-full max-w-[640px] flex flex-col gap-6 min-[900px]:my-auto">
         <div className="hidden min-[900px]:block font-mono text-[13px] text-accent">Step {step} of 6</div>
 
         {step === 1 && (
-          <div className="flex flex-col gap-5 max-w-[520px]">
+          <div className="flex flex-col gap-5">
             <h1 className={H1}>Create your account</h1>
             <p className="m-0 text-[16px] leading-relaxed text-soft">Anyone who signs in here can run commands on this computer. Pick a strong password.</p>
             <TextInput label="Username" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoFocus />
@@ -155,7 +157,7 @@ export function SetupPage({ status, onStatus }: { status: StatusResponse; onStat
         {step === 2 && <TwoFactorStep />}
 
         {step === 3 && (
-          <div className="flex flex-col gap-5 max-w-[640px]">
+          <div className="flex flex-col gap-5">
             <h1 className={H1}>{profiles ? `We found ${profiles.length} Claude profile${profiles.length === 1 ? '' : 's'}` : 'Claude profiles'}</h1>
             <p className="m-0 text-[16px] leading-relaxed text-soft">Each .claude* folder with sessions is one account. Choose which ones to show and give them a name. With a single profile, the profile switcher stays hidden.</p>
             {!profiles && <Loading label="Scanning your Claude folders…" />}
@@ -181,7 +183,7 @@ export function SetupPage({ status, onStatus }: { status: StatusResponse; onStat
         {step === 4 && <GitStep />}
 
         {step === 5 && (
-          <div className="flex flex-col gap-4 max-w-[640px]">
+          <div className="flex flex-col gap-4">
             <h1 className={H1}>Always on</h1>
             <div className="flex items-center gap-3 bg-[#121417] border border-line rounded-xl px-4 py-3">
               <Monitor size={20} className="text-soft shrink-0" />
@@ -204,7 +206,7 @@ export function SetupPage({ status, onStatus }: { status: StatusResponse; onStat
 
         {step === 6 && <DoneStep onOpen={async () => { await onStatus(); navigate('/'); }} />}
 
-        {error && <ErrorNote className="max-w-[640px]">{error}</ErrorNote>}
+        {error && <ErrorNote>{error}</ErrorNote>}
 
         {step < 6 && (
           <div className="flex flex-wrap gap-3 mt-2 items-center">
@@ -215,6 +217,7 @@ export function SetupPage({ status, onStatus }: { status: StatusResponse; onStat
             )}
           </div>
         )}
+      </div>
       </main>
     </div>
   );
@@ -250,7 +253,7 @@ function TwoFactorStep() {
     try { const r = await api.post<TotpVerifyResponse>('/api/auth/totp/verify', { code: code.replace(/\s/g, '') }); setCodes(r.recoveryCodes); } catch (e) { setError(errMsg(e)); } finally { setBusy(false); }
   };
   return (
-    <div className="flex flex-col gap-5 max-w-[620px]">
+    <div className="flex flex-col gap-5">
       <div className="flex items-center gap-2.5 flex-wrap"><h1 className={H1}>Add a second factor</h1><Badge>Optional</Badge></div>
       <p className="m-0 text-[16px] leading-relaxed text-soft">Recommended if you will open CloudCC outside your home network. You can do this later in Settings.</p>
       <div className="flex items-center gap-3.5 bg-surface border border-line2 rounded-xl p-4 opacity-60" aria-disabled="true">
@@ -293,7 +296,7 @@ function GitStep() {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { api.get<GitAccountResponse>('/api/git/account').then(setAcc).catch((e) => setError(errMsg(e))); }, []);
   return (
-    <div className="flex flex-col gap-5 max-w-[600px]">
+    <div className="flex flex-col gap-5">
       <h1 className={H1}>Connect your Git account</h1>
       <p className="m-0 text-[16px] leading-relaxed text-soft">
         To push, pull and open pull requests from anywhere.
@@ -360,7 +363,7 @@ function DoneStep({ onOpen }: { onOpen: () => Promise<void> }) {
 function NoToken() {
   return (
     <div className="min-h-full flex items-center justify-center p-6">
-      <div className="max-w-[520px] flex flex-col gap-5">
+      <div className="flex flex-col gap-5">
         <Logo size={32} />
         <h1 className={H1}>Open the setup link from your terminal</h1>
         <p className="m-0 text-[16px] leading-relaxed text-soft">For your safety, setup only works with the one-time link CloudCC printed when it started. It looks like:</p>
