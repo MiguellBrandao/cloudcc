@@ -93,6 +93,15 @@ export function SessionPage() {
     else live.start({ profileId, cwd, resume: createdId ?? routeSession, model: effectiveModel, effort, permissionMode: mode, ultracode, text, attachments });
   };
 
+  // A message sent to a live chat that a CloudCC restart closed goes again, resuming the session.
+  useEffect(() => {
+    if (!live.resend) return;
+    const r = live.resend;
+    live.clearResend();
+    onSend(r.text, r.attachments ?? []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live.resend]);
+
   // ---- tabs ----
   // Without ?view=, a session opens on the view (chat or terminal) used last on this device.
   const viewParam = params.get('view') === 'shell' ? 'terminal' : params.get('view'); // old links said shell
@@ -164,6 +173,7 @@ export function SessionPage() {
           <div className={tab === 'chat' ? 'flex-1 min-h-0 flex flex-col' : 'hidden'}>
             <ChatView history={transcript?.messages ?? []} live={live} meta={meta} projectId={projectId} isNew={isNew}
               externalPid={external ? session?.pid : undefined} cliTerminal={cliTerm} onOpenCli={openCli}
+              cutByRestart={!live.liveId ? transcript?.cutByRestart : undefined} onContinue={() => onSend('Continue where you left off.', [])}
               mode={mode} setMode={setMode} model={effectiveModel} setModel={setModel} effort={effort} setEffort={setEffort} ultracode={ultracode} setUltracode={setUltracode} onSend={onSend}
               profiles={isNew ? overview?.profiles.filter((pr) => pr.enabled).map((pr) => ({ id: pr.id, label: pr.label })) : undefined}
               profileId={profileId}

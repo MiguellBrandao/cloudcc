@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { Info, LoaderCircle, TerminalSquare } from 'lucide-react';
+import { Info, LoaderCircle, TerminalSquare, RotateCcw } from 'lucide-react';
 import type { Attachment, ChatMessage, EffortLevel, MetaResponse, PermissionMode } from '@shared/api';
 import type { useLiveChat } from '../../lib/useChatSocket';
 import { Composer } from './Composer';
@@ -19,6 +19,9 @@ export function ChatView(p: {
   /** this chat is open in Claude Code in one of the project's terminals: read only here until it leaves */
   cliTerminal?: { id: string; label: string } | null;
   onOpenCli?: () => void;
+  /** CloudCC stopped while Claude was working on this chat */
+  cutByRestart?: number;
+  onContinue?: () => void;
   isNew: boolean;
   mode: PermissionMode; setMode: (m: PermissionMode) => void;
   model: string; setModel: (m: string) => void;
@@ -92,6 +95,13 @@ export function ChatView(p: {
           {live.pending.filter((r) => r.toolName !== 'AskUserQuestion').map((r) => <PermissionCard key={r.requestId} req={r} onRespond={(d, msg) => live.respond(r.requestId, d, msg)} />)}
           {running && !live.pending.length && (
             <div className="flex items-center gap-2 text-[13px] text-muted"><LoaderCircle size={15} className="animate-spin text-accent" />{live.state === 'starting' ? 'Starting Claude…' : 'Working…'}</div>
+          )}
+          {p.cutByRestart && !running && (
+            <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-accent-line bg-accent-bg px-3.5 py-2.5 text-[13.5px]">
+              <RotateCcw size={16} className="text-accent shrink-0" />
+              <span className="flex-1 min-w-[220px] text-soft"><span className="text-fg font-medium">Claude was stopped mid-task</span> because CloudCC restarted at {new Date(p.cutByRestart).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. It can pick up from where it stopped.</span>
+              <button type="button" onClick={p.onContinue} className="shrink-0 rounded-lg border-0 bg-accent text-white px-3 min-h-9 text-[13px] font-medium hover:brightness-110">Continue</button>
+            </div>
           )}
           {live.error && <ErrorNote>{live.error}</ErrorNote>}
         </div>

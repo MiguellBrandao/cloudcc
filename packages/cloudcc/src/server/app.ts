@@ -41,7 +41,7 @@ import { sessionAgents } from './agents.js';
 import * as files from './files.js';
 import * as git from './git.js';
 import * as sys from './system.js';
-import { handleChatSocket, liveForSession } from './live.js';
+import { cutByRestart, handleChatSocket, liveForSession } from './live.js';
 import * as terminals from './shell.js';
 import * as insight from './insight.js';
 import * as plugins from './plugins.js';
@@ -391,7 +391,7 @@ export function createApp() {
     if (!s || !file) throw new HttpError(404, 'Session not found');
     const live = liveForSession(profileId, sessionId);
     const session = live ? { ...s, status: 'running' as const, liveSource: 'app' as const, liveId: live.liveId } : s;
-    const res: TranscriptResponse = { session, messages: readTranscript(file) };
+    const res: TranscriptResponse = { session, messages: readTranscript(file), cutByRestart: live ? undefined : cutByRestart(profileId, sessionId) };
     return c.json(res);
   });
 

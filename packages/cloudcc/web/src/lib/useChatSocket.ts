@@ -118,6 +118,8 @@ export function useLiveChat(initialLiveId?: string) {
   const [usage, setUsage] = useState<{ contextTokens: number; contextWindow: number; costUsd?: number } | undefined>();
   const [connected, setConnected] = useState(chatSocket.connected);
   const liveRef = useRef(liveId);
+  const lastSend = useRef<{ text: string; attachments?: Attachment[] } | null>(null);
+  const [resend, setResend] = useState<{ text: string; attachments?: Attachment[] } | null>(null);
   liveRef.current = liveId;
   const clientRef = useRef<string | null>(null);
   // Stop pressed: further Stop clicks or Esc do nothing until the turn ends.
@@ -184,10 +186,24 @@ export function useLiveChat(initialLiveId?: string) {
         return;
       }
       if (msg.type === 'error') {
+        if (msg.code === 'gone' && msg.liveId && msg.liveId === liveRef.current) {
+          // CloudCC restarted and this live chat is gone: forget it; a message that was on its way is sent again
+          // by starting the session afresh (the page does that through `resend`)
+          liveRef.current = undefined;
+          setLiveId(undefined);
+          setState('stopped');
+          const lost = lastSend.current;
+          lastSend.current = null;
+          if (lost) {
+            setMessages((l) => l.filter((m) => !m.id.startsWith('local-')));
+            setResend(lost);
+          }
+          return;
+        }
         if (!msg.liveId || msg.liveId === liveRef.current) { setError(msg.message); if (!liveRef.current) setState('error'); }
         return;
       }
-      if (msg.type === 'event' && msg.liveId === liveRef.current) handleEvent(msg.event);
+      if (msg.type === 'event' && msg.liveId === liveRef.current) { lastSend.current = null; handleEvent(msg.event); }
     });
   }, [handleEvent]);
 
@@ -214,6 +230,7 @@ export function useLiveChat(initialLiveId?: string) {
 
   const send = useCallback((text: string, attachments?: Attachment[]) => {
     if (!liveRef.current) return;
+    lastSend.current = { text, attachments };
     setError(undefined);
     addOptimistic(text, attachments);
     endInterrupt();
@@ -251,5 +268,5 @@ export function useLiveChat(initialLiveId?: string) {
     setPending((p) => p.filter((x) => x.requestId !== requestId));
   }, []);
 
-  return { liveId, messages, pending, state, error, sessionId, mode, model, usage, connected, interrupting, start, send, interrupt, stop, setMode, setModel, setFlags, respond, answer, setError };
+  return { liveId, messages, pending, state, error, sessionId, mode, model, usage, connected, interrupting, start, send, interrupt, stop, setMode, setModel, setFlags, respond, answer, setError, resend, clearResend: () => setResend(null) };
 }

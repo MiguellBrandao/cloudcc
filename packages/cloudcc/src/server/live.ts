@@ -16,6 +16,22 @@ import { appLive, invalidateOverview, profileById, profileIdFor } from './indexe
 import { blocksFrom, notificationId, notificationLine } from './transcript.js';
 import { awakeHold, awakeRelease } from './system.js';
 import { chromeArgs, entrypointFor } from './insight.js';
+import fs from 'node:fs';
+import { DATA_DIR } from './store.js';
+
+// Chats that were mid-turn when CloudCC stopped (a restart, an update, the machine going down), so the chat can
+// offer to continue. Kept in a small file, keyed "profileId:sessionId".
+const CUT_FILE = path.join(DATA_DIR, 'interrupted.json');
+let cut: Record<string, number> | null = null;
+function cutMap() {
+  if (!cut) { try { cut = JSON.parse(fs.readFileSync(CUT_FILE, 'utf8')); } catch { cut = {}; } }
+  return cut!;
+}
+function saveCut() { try { fs.writeFileSync(CUT_FILE, JSON.stringify(cutMap())); } catch { /* best effort */ } }
+export function cutByRestart(profileId: string, sessionId: string): number | undefined { return cutMap()[`${profileId}:${sessionId}`]; }
+function clearCut(profileId: string, sessionId?: string) {
+  if (sessionId && cutMap()[`${profileId}:${sessionId}`]) { delete cutMap()[`${profileId}:${sessionId}`]; saveCut(); }
+}
 
 /** A push-based async iterable used as the streaming input of query(). */
 class Pushable<T> implements AsyncIterable<T> {
@@ -98,6 +114,7 @@ export class LiveSession {
     else delete env.CLAUDE_CONFIG_DIR;
     env.CLAUDE_CODE_ENTRYPOINT = entrypointFor(profileId);
     if (resume) this.sessionId = resume;
+    clearCut(profileId, resume); // continuing it now
     this.q = query({
       prompt: this.input,
       options: {
@@ -433,7 +450,7 @@ export function handleChatSocket(ws: WebSocket) {
         return;
       }
       const live = sessions.get(msg.liveId);
-      if (!live) return fail('That live session is no longer running.', msg.liveId);
+      if (!live) return ws.send(JSON.stringify({ type: 'error', liveId: msg.liveId, code: 'gone', message: 'This chat was closed by a CloudCC restart.' } satisfies ChatServerMessage));
       switch (msg.type) {
         case 'subscribe':
           live.subscribe(ws);
@@ -476,7 +493,15 @@ export function liveForCwd(profileId: string, cwd: string): Query | undefined {
 }
 
 export function stopAllLive() {
-  for (const s of sessions.values()) s.stop();
+  const now = Date.now();
+  let changed = false;
+  for (const s of sessions.values()) {
+    if (s.state === 'running' && s.sessionId) { cutMap()[`${s.profileId}:${s.sessionId}`] = now; changed = true; }
+    s.stop();
+  }
+  // keep a week at most
+  for (const [k, at] of Object.entries(cutMap())) if (now - at > 7 * 864e5) { delete cutMap()[k]; changed = true; }
+  if (changed) saveCut();
 }
 
 export { profileIdFor };

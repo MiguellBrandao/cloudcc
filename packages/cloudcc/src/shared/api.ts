@@ -166,7 +166,12 @@ export interface ChatMessage {
 }
 
 /** GET /api/sessions/:profileId/:sessionId/messages -> { session: SessionSummary, messages: ChatMessage[] } */
-export interface TranscriptResponse { session: SessionSummary; messages: ChatMessage[] }
+export interface TranscriptResponse {
+  session: SessionSummary;
+  messages: ChatMessage[];
+  /** CloudCC was stopped or restarted while Claude was working on this chat (time it happened) */
+  cutByRestart?: number;
+}
 
 export type SubAgentState = 'running' | 'finished' | 'failed' | 'stopped';
 
@@ -253,7 +258,7 @@ export type ChatEvent =
 export type ChatServerMessage =
   | { type: 'started'; clientRef: string; liveId: string }
   | { type: 'event'; liveId: string; event: ChatEvent }
-  | { type: 'error'; liveId?: string; message: string };
+  | { type: 'error'; liveId?: string; message: string; /** 'gone': that live chat no longer exists (CloudCC restarted) */ code?: 'gone' };
 
 // ---------- terminals ----------
 // Terminals belong to a project (or, for chats outside a project, to their folder), not to a chat.
