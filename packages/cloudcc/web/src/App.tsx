@@ -64,6 +64,7 @@ export function App() {
         <Route path="/usage" element={<UsagePage />} />
         <Route path="/plugins" element={<PluginsPage />} />
         <Route path="/p/:projectId" element={<ProjectPage tab="chats" />} />
+        <Route path="/p/:projectId/terminal" element={<ProjectPage tab="terminal" />} />
         <Route path="/p/:projectId/files" element={<ProjectPage tab="files" />} />
         <Route path="/p/:projectId/git" element={<ProjectPage tab="git" />} />
         <Route path="/s/:profileId/:sessionId" element={<SessionPage />} />

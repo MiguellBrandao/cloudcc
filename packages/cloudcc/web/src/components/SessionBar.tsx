@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowLeft, Brain, Ellipsis, FileCode, GitBranch, MessageSquare, Pencil, Pin, Terminal } from 'lucide-react';
+import { ArrowLeft, Brain, Ellipsis, FileCode, GitBranch, History, MessageSquare, Pencil, Pin, Terminal } from 'lucide-react';
 import { cx } from './ui';
 
-export type SessionTab = 'chat' | 'shell' | 'files' | 'git';
+export type SessionTab = 'chat' | 'terminal' | 'files' | 'git';
 
 export function SessionBar(p: {
   title: string;
@@ -16,7 +16,7 @@ export function SessionBar(p: {
   projectTabs: boolean;
   gitChanges?: number;
   contextPct?: number;
-  menu?: { onRename?: () => void; onPin?: () => void; pinned?: boolean };
+  menu?: { onRename?: () => void; onPin?: () => void; pinned?: boolean; onContinueInCli?: () => void };
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -29,7 +29,7 @@ export function SessionBar(p: {
 
   const tabs: { k: SessionTab; label: string; icon: React.ReactNode; disabled?: boolean; badge?: number }[] = [
     { k: 'chat', label: 'Chat', icon: <MessageSquare size={16} /> },
-    { k: 'shell', label: 'Shell', icon: <Terminal size={16} /> },
+    { k: 'terminal', label: 'Terminal', icon: <Terminal size={16} /> },
     { k: 'files', label: 'Files', icon: <FileCode size={16} />, disabled: !p.projectTabs },
     { k: 'git', label: 'Git', icon: <GitBranch size={16} />, disabled: !p.projectTabs, badge: p.gitChanges },
   ];
@@ -64,11 +64,12 @@ export function SessionBar(p: {
         )}
         {p.menu && (
           <div className="relative">
-            <button type="button" aria-label="More: rename, pin" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)} className="w-10 h-10 rounded-[10px] min-[900px]:border border-line bg-transparent text-soft inline-flex items-center justify-center"><Ellipsis size={20} /></button>
+            <button type="button" aria-label="More: rename, pin, continue in the CLI" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)} className="w-10 h-10 rounded-[10px] min-[900px]:border border-line bg-transparent text-soft inline-flex items-center justify-center"><Ellipsis size={20} /></button>
             {menuOpen && (
-              <div className="absolute right-0 top-full mt-1 z-30 w-48 bg-surface border border-line2 rounded-xl p-1 shadow-2xl">
+              <div className="absolute right-0 top-full mt-1 z-30 w-64 bg-surface border border-line2 rounded-xl p-1 shadow-2xl">
                 {p.menu.onRename && <MenuItem icon={<Pencil size={14} />} onClick={() => { setMenuOpen(false); p.menu!.onRename!(); }}>Rename</MenuItem>}
                 {p.menu.onPin && <MenuItem icon={<Pin size={14} />} onClick={() => { setMenuOpen(false); p.menu!.onPin!(); }}>{p.menu.pinned ? 'Unpin' : 'Pin'}</MenuItem>}
+                {p.menu.onContinueInCli && <MenuItem icon={<History size={14} />} onClick={() => { setMenuOpen(false); p.menu!.onContinueInCli!(); }}>Continue this chat in the CLI</MenuItem>}
               </div>
             )}
           </div>

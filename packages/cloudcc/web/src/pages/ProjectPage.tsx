@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { Activity, Clock, Eye, FileText, Folder, GitBranch, MessageSquare, Pencil, Users } from 'lucide-react';
 import type { GitStatusResponse, ProjectDetailResponse, SessionSummary } from '@shared/api';
 import { api, qs } from '../lib/api';
@@ -8,16 +8,17 @@ import { useAsync } from '../lib/useAsync';
 import { shortPath, timeAgo } from '../lib/format';
 import { Markdown } from '../lib/markdown';
 import { ProjectHeader } from '../components/ProjectHeader';
-import { FilesView } from '../components/lazy';
+import { FilesView, TerminalView } from '../components/lazy';
 import { GitView } from '../components/GitView';
 import { Badge, cx, EmptyState, ErrorNote, Loading, Modal } from '../components/ui';
 import { StatusDot } from '../components/lists';
 
 type Filter = 'all' | 'running' | 'idle';
 
-export function ProjectPage({ tab }: { tab: 'chats' | 'files' | 'git' }) {
+export function ProjectPage({ tab }: { tab: 'chats' | 'terminal' | 'files' | 'git' }) {
   const { projectId = '' } = useParams();
-  const { multiProfile, profileLabel } = useApp();
+  const [params] = useSearchParams();
+  const { multiProfile, profileLabel, overview } = useApp();
   const detail = useAsync(() => api.get<ProjectDetailResponse>(`/api/projects/${encodeURIComponent(projectId)}`), [projectId], { intervalMs: 8000 });
   const git = useAsync(() => api.get<GitStatusResponse>('/api/git/status' + qs({ root: projectId })), [projectId, tab], { intervalMs: 15000 });
   const [filter, setFilter] = useState<Filter>('all');
@@ -37,13 +38,19 @@ export function ProjectPage({ tab }: { tab: 'chats' | 'files' | 'git' }) {
     .sort((a, b) => b.lastActivity - a.lastActivity);
 
   return (
-    <div className="flex flex-col min-h-full">
+    <div className={tab === 'terminal' ? 'flex flex-col h-full min-h-0' : 'flex flex-col min-h-full'}>
       <ProjectHeader project={project} tab={tab} changes={changes}
         profileLabels={multiProfile ? project.profileIds.map(profileLabel) : undefined} />
       <Modal open={mdOpen} onClose={() => setMdOpen(false)} title="CLAUDE.md" width={860}
         footer={<Link to={`/p/${project.id}/files?open=CLAUDE.md`} onClick={() => setMdOpen(false)} className="no-underline inline-flex items-center gap-2 bg-fg text-bg rounded-[10px] px-4 min-h-10 text-[14px] font-semibold"><Pencil size={14} />Edit</Link>}>
         <div className="md text-[15px] text-fg leading-relaxed max-h-[70dvh] overflow-y-auto pr-1">{claudeMd ? <Markdown text={claudeMd} /> : <span className="text-dim">Empty</span>}</div>
       </Modal>
+      {tab === 'terminal' && (
+        <div className="flex-1 min-h-[420px] flex flex-col">
+          <TerminalView scope={{ projectId }} initialTerm={params.get('term') ?? undefined}
+            profileId={project.profileIds.find((id) => overview?.profiles.find((p) => p.id === id)?.isDefault) ?? project.profileIds[0]} />
+        </div>
+      )}
       {tab === 'files' && <div className="flex-1 min-h-[520px] flex"><FilesView root={projectId} /></div>}
       {tab === 'git' && <div className="flex-1 min-h-[520px] flex"><GitView root={projectId} onChange={() => void git.reload()} /></div>}
       {tab === 'chats' && (
@@ -59,7 +66,7 @@ export function ProjectPage({ tab }: { tab: 'chats' | 'files' | 'git' }) {
               <div className="flex flex-col border border-line rounded-[14px] overflow-hidden">
                 {rows.map((r) => <SessionRow key={r.profileId + r.id} s={r} badge={multiProfile ? profileLabel(r.profileId) : undefined} />)}
               </div>
-            ) : <EmptyState icon={<MessageSquare size={26} />} title="No sessions here">Use New session or Terminal at the top to start one.</EmptyState>}
+            ) : <EmptyState icon={<MessageSquare size={26} />} title="No sessions here">Use New session at the top to start one.</EmptyState>}
           </section>
 
           <aside className="min-w-0 flex flex-col gap-3.5">

@@ -320,7 +320,7 @@ function GitStep() {
           <ProviderRow icon={<GitBranch size={22} />} name="GitHub" cli={acc.github.cliInstalled} user={acc.github.user} cmd="gh auth login" />
           <ProviderRow icon={<GitPullRequest size={22} />} name="GitLab" cli={acc.gitlab.cliInstalled} user={acc.gitlab.user} cmd="glab auth login" />
           <Notice icon={<Terminal size={17} />}>
-            CloudCC uses the Git and CLI logins already on this computer. If one is missing, open a Shell in any project later and run <span className="font-mono text-fg">gh auth login</span> (or <span className="font-mono text-fg">glab auth login</span>). No tokens to paste here.
+            CloudCC uses the Git and CLI logins already on this computer. If one is missing, open a Terminal in any project later and run <span className="font-mono text-fg">gh auth login</span> (or <span className="font-mono text-fg">glab auth login</span>). No tokens to paste here.
           </Notice>
         </>
       )}

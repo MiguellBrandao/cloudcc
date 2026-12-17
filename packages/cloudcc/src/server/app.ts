@@ -11,11 +11,13 @@ import type {
   Device,
   LoginRequest,
   MetaResponse,
+  OverviewResponse,
   ProjectDetailResponse,
   SetupAccountRequest,
   SetupCompleteRequest,
   SkillWriteRequest,
   StatusResponse,
+  TerminalCreateRequest,
   TranscriptResponse,
 } from '../shared/api.js';
 import * as passkeys from './passkeys.js';
@@ -40,7 +42,7 @@ import * as files from './files.js';
 import * as git from './git.js';
 import * as sys from './system.js';
 import { handleChatSocket, liveForSession } from './live.js';
-import { attachShell } from './shell.js';
+import * as terminals from './shell.js';
 import * as insight from './insight.js';
 import * as plugins from './plugins.js';
 import { getIcon } from './icons.js';
@@ -351,7 +353,7 @@ export function createApp() {
   });
 
   // ---- overview, projects, sessions ----
-  app.get('/api/overview', (c) => c.json(buildOverview()));
+  app.get('/api/overview', (c) => c.json({ ...buildOverview(), terminals: terminals.runningTerminals() } satisfies OverviewResponse));
 
   app.get('/api/projects/:id', (c) => {
     const project = findProject(c.req.param('id'));
@@ -563,6 +565,54 @@ export function createApp() {
   });
 
   // ---- files ----
+  // ---- terminals (per project, kept on the server) ----
+  const terminalScope = (projectId?: string, root?: string): terminals.TerminalScope => {
+    if (projectId) {
+      const p = findProject(projectId);
+      if (!p) throw new HttpError(404, 'Unknown project');
+      return { key: p.id, projectId: p.id, root: p.path };
+    }
+    if (!root || !path.isAbsolute(root)) throw new HttpError(400, 'Pick a project or a folder for the terminal');
+    let real: string;
+    try {
+      real = fs.realpathSync(root);
+      if (!fs.statSync(real).isDirectory()) throw new Error('not a folder');
+    } catch {
+      throw new HttpError(404, 'That folder does not exist');
+    }
+    return { key: `dir:${real}`, projectId: null, root: real };
+  };
+  app.get('/api/terminals', (c) => c.json({ terminals: terminals.listTerminals(terminalScope(c.req.query('projectId'), c.req.query('root')).key) }));
+  app.post('/api/terminals/ensure', async (c) => {
+    const b = await c.req.json<{ projectId?: string; root?: string; profileId?: string }>();
+    return c.json({ terminals: terminals.ensureTerminal(terminalScope(b.projectId, b.root), b.profileId && profileById(b.profileId) ? b.profileId : undefined) });
+  });
+  app.post('/api/terminals', async (c) => {
+    const b = await c.req.json<TerminalCreateRequest>();
+    const scope = terminalScope(b.projectId, b.root);
+    const kind = b.kind === 'claude' ? 'claude' : 'shell';
+    let cwd = scope.root;
+    if (b.path && b.path.replace(/^[/\\]+|[/\\]+$/g, '')) {
+      cwd = files.safeJoin(scope.root, b.path);
+      try {
+        if (!fs.statSync(cwd).isDirectory()) throw new Error('not a folder');
+      } catch {
+        throw new HttpError(400, 'Pick a folder inside the project');
+      }
+    }
+    if (b.resume && !/^[0-9a-f-]{36}$/i.test(b.resume)) throw new HttpError(400, 'Not a session id');
+    const profileId = b.profileId && profileById(b.profileId) ? b.profileId : undefined;
+    return c.json(terminals.createTerminal(scope, { kind, cwd, profileId, resume: kind === 'claude' ? b.resume : undefined }));
+  });
+  app.put('/api/terminals/:id', async (c) => {
+    const { label } = await c.req.json<{ label?: string }>();
+    return c.json(terminals.renameTerminal(c.req.param('id'), label ?? ''));
+  });
+  app.delete('/api/terminals/:id', (c) => {
+    terminals.closeTerminal(c.req.param('id'));
+    return c.json({ ok: true });
+  });
+
   app.get('/api/files/list', async (c) => c.json({ entries: await files.listDir(c.req.query('root') ?? '', c.req.query('path') ?? '') }));
   app.get('/api/files/read', (c) => c.json(files.readFile(c.req.query('root') ?? '', c.req.query('path') ?? '')));
   app.put('/api/files/write', async (c) => {
@@ -737,32 +787,14 @@ export function createServer() {
     const cookies = auth.parseCookies(req.headers.cookie);
     const s = auth.sessionFromCookie(cookies[auth.COOKIE]);
     const okOrigin = originOk(req.headers.origin, req.headers.host, req.headers['x-forwarded-host'] as string | undefined);
-    if (!s || !okOrigin || (url.pathname !== '/ws/chat' && url.pathname !== '/ws/shell')) {
+    if (!s || !okOrigin || (url.pathname !== '/ws/chat' && url.pathname !== '/ws/terminal')) {
       socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
       socket.destroy();
       return;
     }
     wss.handleUpgrade(req, socket, head, (ws) => {
       if (url.pathname === '/ws/chat') return handleChatSocket(ws);
-      const projectId = url.searchParams.get('projectId');
-      let cwd = url.searchParams.get('cwd') ?? '';
-      if (projectId) {
-        const p = findProject(projectId);
-        if (!p) {
-          ws.close(1008, 'Unknown project');
-          return;
-        }
-        cwd = p.path;
-      }
-      if (!cwd || !path.isAbsolute(cwd)) cwd = os.homedir();
-      const params = [...url.searchParams.entries()].filter(([k]) => k !== 'cols' && k !== 'rows').sort().map(([k, v]) => `${k}=${v}`).join('&');
-      attachShell(ws, {
-        key: `${s.id}?${params}`,
-        cwd,
-        profileId: url.searchParams.get('profileId') ?? undefined,
-        mode: url.searchParams.get('mode') === 'claude' ? 'claude' : 'shell',
-        resume: url.searchParams.get('resume') ?? undefined,
-      });
+      terminals.attachTerminal(ws, url.searchParams.get('id') ?? '');
     });
   });
 

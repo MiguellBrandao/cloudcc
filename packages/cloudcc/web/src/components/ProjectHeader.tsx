@@ -5,10 +5,11 @@ import { shortPath, tintFor } from '../lib/format';
 import { Badge, cx } from './ui';
 
 export function ProjectHeader({ project, tab, profileLabels, changes }:
-  { project: Project; tab: 'chats' | 'files' | 'git'; profileLabels?: string[]; changes?: number }) {
+  { project: Project; tab: 'chats' | 'terminal' | 'files' | 'git'; profileLabels?: string[]; changes?: number }) {
   const q = `projectId=${project.id}`;
   const tabs = [
     { k: 'chats', label: 'Chats', icon: <MessageSquare size={15} />, to: `/p/${project.id}`, extra: <span className="text-[12px] text-muted">{project.sessionCount}</span> },
+    { k: 'terminal', label: 'Terminal', icon: <Terminal size={15} />, to: `/p/${project.id}/terminal` },
     { k: 'files', label: 'Files', icon: <FileCode size={15} />, to: `/p/${project.id}/files` },
     { k: 'git', label: 'Source control', icon: <GitBranch size={15} />, to: `/p/${project.id}/git`, extra: changes ? <span className="text-[12px] text-accent">{changes}</span> : null },
   ];
@@ -25,9 +26,6 @@ export function ProjectHeader({ project, tab, profileLabels, changes }:
           </div>
           <div className="font-mono text-[12px] text-dim mt-0.5 truncate">{shortPath(project.path)}</div>
         </div>
-        <Link to={`/new?${q}&view=shell&mode=shell`} aria-label="Open terminal" title="Open terminal" className="shrink-0 no-underline inline-flex items-center justify-center gap-2 text-fg border border-line2 rounded-[10px] max-[899px]:w-10 min-[900px]:px-3.5 min-h-10 text-[14px] hover:bg-surface">
-          <Terminal size={16} /><span className="max-[899px]:hidden">Terminal</span>
-        </Link>
         <Link to={`/new?${q}`} aria-label="New session" title="New session" className="shrink-0 no-underline inline-flex items-center justify-center gap-2 bg-fg text-bg rounded-[10px] max-[699px]:w-10 min-[700px]:px-4 min-h-10 text-[14px] font-semibold">
           <Plus size={16} /><span className="max-[699px]:hidden">New session</span>
         </Link>

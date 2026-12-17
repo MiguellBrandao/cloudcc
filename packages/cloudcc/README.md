@@ -127,7 +127,7 @@ The setup takes about two minutes:
 
 2. **Security (optional).** Add a passkey to sign in with Face ID, Touch ID, Windows Hello or a security key, and/or scan a QR code with any authenticator app (1Password, Google Authenticator, Authy…) and save the 10 recovery codes. You can skip this and do it later in **Settings › Security**.
 3. **Claude profiles.** CloudCC lists every `.claude*` folder it found. Keep the ones you want, give them a name ("Personal", "Work") and pick the default.
-4. **Git account.** CloudCC shows the Git identity and GitHub account it detected (through the `gh` CLI). Not signed in? Run `gh auth login` later from the Shell tab.
+4. **Git account.** CloudCC shows the Git identity and GitHub account it detected (through the `gh` CLI). Not signed in? Run `gh auth login` later from the Terminal tab.
 5. **Always on.** CloudCC shows the operating system it detected and offers to start with your computer, keep it awake while Claude works, and open access on your local network.
 6. **Done.** Scan the QR code with your phone and you're in.
 
@@ -148,7 +148,7 @@ A project page lists its sessions (filter by running, stopped, archived), shows 
 The bar at the top switches between four views of the same session:
 
 - **Chat**: the conversation, rendered like Claude Code in VS Code. Pick the model and effort, cycle the mode with the mode button or **Shift+Tab**, attach files or paste images, type `/` for commands and `@` to mention a file. When Claude asks to run something, approve it with **Allow**, **Always allow** or **Deny**.
-- **Shell**: a real terminal. For an existing session it opens `claude --resume <session>`, so you continue exactly where you were. Open more tabs for plain shells.
+- **Terminal**: real terminals that belong to the project, so every chat of the project and every device shows the same tabs. Each opens at the project root (or a folder you pick) and keeps running when you close the page. Start Claude Code in one, or continue a chat in the CLI with `claude --resume`. Commands that are running show up on the Running page.
 - **Files**: the project's files with an editor (Cmd/Ctrl+S saves), upload, download and more.
 - **Git**: changes, diffs, commit, branches, pull and push.
 

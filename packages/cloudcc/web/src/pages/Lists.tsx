@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { Activity, FolderKanban, MessagesSquare, Plus } from 'lucide-react';
 import { useApp } from '../lib/appContext';
 import { cx, EmptyState, Loading } from '../components/ui';
-import { Page, PageHeader, ProjectCard, ProjectGrid, RunningCard, RunningGrid, SearchBox, SessionRows } from '../components/lists';
+import { Page, PageHeader, ProjectCard, ProjectGrid, RunningCard, RunningGrid, SearchBox, SessionRows, TerminalCard } from '../components/lists';
 
 function CreateButton({ to, children }: { to: string; children: React.ReactNode }) {
   return (
@@ -96,10 +96,16 @@ export function RunningPage() {
   const waiting = list.filter((s) => s.status === 'waiting');
   const working = list.filter((s) => s.status !== 'waiting');
   const project = (id: string | null) => overview.projects.find((p) => p.id === id)?.name;
+  const terminals = (overview.terminals ?? []).filter((t) => !t.projectId || inFilter(overview.projects.find((p) => p.id === t.projectId)?.profileIds ?? []))
+    .sort((a, b) => (a.runningSince ?? 0) - (b.runningSince ?? 0));
+  const parts = [
+    list.length ? `${list.length} session${list.length === 1 ? '' : 's'} working${waiting.length ? ` · ${waiting.length} waiting for you` : ''}` : '',
+    terminals.length ? `${terminals.length} terminal${terminals.length === 1 ? '' : 's'} running a command` : '',
+  ].filter(Boolean);
   return (
     <Page>
-      <PageHeader icon={<Activity size={26} className={list.length ? 'text-ok' : 'text-muted'} />} title="Running"
-        subtitle={list.length ? `${list.length} session${list.length === 1 ? '' : 's'} working${waiting.length ? ` · ${waiting.length} waiting for you` : ''} · updates on its own` : 'Sessions that are working right now, here or in another app'}
+      <PageHeader icon={<Activity size={26} className={list.length || terminals.length ? 'text-ok' : 'text-muted'} />} title="Running"
+        subtitle={parts.length ? `${parts.join(' · ')} · updates on its own` : 'Sessions and terminals that are working right now, here or in another app'}
         right={<CreateButton to="/new">New session</CreateButton>} />
       {waiting.length > 0 && (
         <section className="flex flex-col gap-3">
@@ -113,9 +119,15 @@ export function RunningPage() {
           <RunningGrid>{working.map((s) => <RunningCard key={s.profileId + s.id} s={s} project={project(s.projectId)} />)}</RunningGrid>
         </section>
       )}
-      {!list.length && (
+      {terminals.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="m-0 text-[13px] font-medium text-soft uppercase tracking-[.08em]">Terminals</h2>
+          <RunningGrid>{terminals.map((t) => <TerminalCard key={t.id} t={t} project={project(t.projectId)} />)}</RunningGrid>
+        </section>
+      )}
+      {!list.length && !terminals.length && (
         <EmptyState icon={<Activity size={26} />} title="Nothing is running">
-          When Claude is working in a session, started here or in a terminal or editor on this computer, it shows up here.
+          When Claude is working in a session, started here or in a terminal or editor on this computer, it shows up here. So do commands running in CloudCC terminals.
         </EmptyState>
       )}
     </Page>

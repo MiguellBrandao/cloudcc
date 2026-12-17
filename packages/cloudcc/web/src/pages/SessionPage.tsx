@@ -10,7 +10,7 @@ import { getLastModel, getLastView, setLastModel, setLastView } from '../lib/pre
 import { shortPath, timeAgo, tintFor } from '../lib/format';
 import { SessionBar, type SessionTab } from '../components/SessionBar';
 import { ChatView } from '../components/chat/ChatView';
-import { FilesView, ShellView } from '../components/lazy';
+import { FilesView, TerminalView } from '../components/lazy';
 import { GitView } from '../components/GitView';
 import { ErrorNote, Loading, useDialog } from '../components/ui';
 
@@ -94,8 +94,10 @@ export function SessionPage() {
   };
 
   // ---- tabs ----
-  // Without ?view=, a session opens on the view (chat or shell) used last on this device.
-  const tab = (['chat', 'shell', 'files', 'git'].includes(params.get('view') || '') ? params.get('view') : (isNew ? 'chat' : getLastView())) as SessionTab;
+  // Without ?view=, a session opens on the view (chat or terminal) used last on this device.
+  const viewParam = params.get('view') === 'shell' ? 'terminal' : params.get('view'); // old links said shell
+  const tab = (['chat', 'terminal', 'files', 'git'].includes(viewParam || '') ? viewParam : (isNew ? 'chat' : getLastView())) as SessionTab;
+  const [resumeRequest, setResumeRequest] = useState(0);
   const setTab = (t: SessionTab) => { setLastView(t); const n = new URLSearchParams(params); n.set('view', t); setParams(n, { replace: true }); };
   const [mounted, setMounted] = useState<Set<SessionTab>>(new Set([tab]));
   useEffect(() => { setMounted((m) => (m.has(tab) ? m : new Set(m).add(tab))); }, [tab]);
@@ -124,8 +126,7 @@ export function SessionPage() {
   const ctxPct = live.usage && live.usage.contextWindow ? Math.round((live.usage.contextTokens / live.usage.contextWindow) * 100) : undefined;
   const backTo = projectId ? `/p/${projectId}` : '/chats';
   const sessionKey = createdId ?? routeSession;
-  const shellTarget = { projectId: projectId ?? undefined, cwd, profileId };
-  const shellMode: 'claude' | 'shell' = params.get('mode') === 'shell' ? 'shell' : 'claude';
+  const terminalScope = projectId ? { projectId } : { root: cwd };
 
   const menu = routeProfile && routeSession && session ? {
     onRename: async () => {
@@ -134,6 +135,7 @@ export function SessionPage() {
     },
     onPin: async () => { await api.put(`/api/sessions/${routeProfile}/${routeSession}`, { pinned: !session.pinned }); await loadTranscript(); void refreshOverview(); },
     pinned: session.pinned,
+    onContinueInCli: () => { setTab('terminal'); setResumeRequest((n) => n + 1); },
   } : undefined;
 
   return (
@@ -155,9 +157,10 @@ export function SessionPage() {
               onNewSession={() => navigate(projectId ? `/new?projectId=${projectId}${profileId ? `&profileId=${profileId}` : ''}` : cwd ? `/new?cwd=${encodeURIComponent(cwd)}` : '/new')} />
           </div>
         )}
-        {mounted.has('shell') && (
-          <div className={tab === 'shell' ? 'flex-1 min-h-0 flex flex-col' : 'hidden'}>
-            <ShellView target={shellTarget} initialMode={isNew ? shellMode : 'claude'} resume={isNew ? undefined : sessionKey} visible={tab === 'shell'} />
+        {mounted.has('terminal') && (
+          <div className={tab === 'terminal' ? 'flex-1 min-h-0 flex flex-col' : 'hidden'}>
+            <TerminalView scope={terminalScope} profileId={profileId} sessionId={sessionKey} initialTerm={params.get('term') ?? undefined}
+              resumeRequest={resumeRequest} visible={tab === 'terminal'} />
           </div>
         )}
         {mounted.has('files') && projectId && (

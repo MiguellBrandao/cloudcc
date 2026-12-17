@@ -130,6 +130,8 @@ export interface OverviewResponse {
   projects: Project[];
   chats: SessionSummary[];      // kind === 'chat'
   running: SessionSummary[];    // status running | waiting
+  /** terminals with a command running, across projects (filled by /api/overview) */
+  terminals?: TerminalInfo[];
 }
 
 /** GET /api/projects/:projectId */
@@ -251,9 +253,56 @@ export type ChatServerMessage =
   | { type: 'event'; liveId: string; event: ChatEvent }
   | { type: 'error'; liveId?: string; message: string };
 
-// ---------- shell: WebSocket /ws/shell ----------
-// Query: ?projectId=<id> | ?cwd=<abs path>  &profileId=<id>  &mode=shell|claude  &resume=<sessionId>
-// Server -> client: text frames with raw terminal output.
+// ---------- terminals ----------
+// Terminals belong to a project (or, for chats outside a project, to their folder), not to a chat.
+// They live on the server, so every chat of the project and every device sees the same tabs.
+// A scope is either { projectId } or { root: <abs folder> } (folders outside a project).
+
+export type TerminalKind = 'shell' | 'claude';
+/** running: a command is in the foreground; idle: the shell waits at its prompt; exited: the process ended */
+export type TerminalState = 'running' | 'idle' | 'exited';
+
+export interface TerminalInfo {
+  id: string;
+  projectId: string | null;
+  /** the project folder (or the loose chat's folder) */
+  root: string;
+  /** where the terminal started: the root or a folder inside it */
+  cwd: string;
+  kind: TerminalKind;
+  /** the name to show: the user's name for it, or else the foreground process ("zsh", "npm", "claude") */
+  label: string;
+  /** true when the user renamed it */
+  renamed: boolean;
+  /** the foreground process right now */
+  process: string;
+  state: TerminalState;
+  exitCode?: number;
+  /** since when the current foreground command runs (state === 'running') */
+  runningSince?: number;
+  /** a Claude session continued in this terminal */
+  resume?: string;
+  profileId?: string;
+  createdAt: number;
+}
+
+/** GET /api/terminals?projectId= | ?root=  -> { terminals: TerminalInfo[] } */
+/** POST /api/terminals/ensure { projectId? | root?, profileId? } -> { terminals } (creates a shell at the root when there is none) */
+/** POST /api/terminals { projectId? | root?, kind, path?: folder relative to the root, profileId?, resume? } -> TerminalInfo */
+export interface TerminalCreateRequest {
+  projectId?: string;
+  root?: string;
+  kind: TerminalKind;
+  path?: string;
+  profileId?: string;
+  resume?: string;
+}
+/** PUT /api/terminals/:id { label } -> TerminalInfo ('' goes back to the process name) */
+/** DELETE /api/terminals/:id -> { ok: true } (kills the process) */
+
+// WebSocket /ws/terminal?id=<terminal id>
+// Server -> client: text frames with raw terminal output; the scrollback is replayed on attach.
+// Close codes: 4000 = the process exited, 4404 = no such terminal (closed).
 // Client -> server: JSON text frames:
 export type ShellClientMessage =
   | { type: 'input'; data: string }

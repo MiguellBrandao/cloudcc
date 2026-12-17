@@ -561,7 +561,7 @@ function GitSection() {
   const Row = ({ icon, name, cli, user, cmd }: { icon: React.ReactNode; name: string; cli: boolean; user?: string; cmd: string }) => (
     <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
       {icon}<div className="flex-[1_1_220px]"><div className="font-medium">{name}</div>
-        <div className="text-[13px] text-muted">{user ? `Signed in as @${user}` : cli ? `CLI installed, not signed in. Run ${cmd} in a Shell.` : `CLI not installed (optional).`}</div></div>
+        <div className="text-[13px] text-muted">{user ? `Signed in as @${user}` : cli ? `CLI installed, not signed in. Run ${cmd} in a Terminal.` : `CLI not installed (optional).`}</div></div>
       {user ? <Badge tone="ok"><Check size={12} />Connected</Badge> : <Badge>{cli ? 'Not signed in' : 'Not found'}</Badge>}
     </div>
   );
@@ -571,7 +571,7 @@ function GitSection() {
       <div className="text-[13px] text-muted">Commit identity: <span className="font-mono text-soft">{acc.gitUser.name ?? 'not set'}{acc.gitUser.email ? ` <${acc.gitUser.email}>` : ''}</span> (from your Git config).</div>
       <Row icon={<GitBranch size={18} />} name="GitHub" cli={acc.github.cliInstalled} user={acc.github.user} cmd="gh auth login" />
       <Row icon={<GitPullRequest size={18} />} name="GitLab" cli={acc.gitlab.cliInstalled} user={acc.gitlab.user} cmd="glab auth login" />
-      <Notice icon={<Terminal size={16} />}>CloudCC uses the Git credentials already on this computer. To connect an account, open a Shell in any project and run <span className="font-mono text-fg">gh auth login</span>.</Notice>
+      <Notice icon={<Terminal size={16} />}>CloudCC uses the Git credentials already on this computer. To connect an account, open a Terminal in any project and run <span className="font-mono text-fg">gh auth login</span>.</Notice>
     </Card>
   );
 }
@@ -684,7 +684,7 @@ function AppearanceSection({ toast }: { toast: (m: string) => void }) {
 
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
         <Button variant="ghost" size="sm" onClick={() => { setA(setAppearance(DEFAULT_APPEARANCE)); toast('Appearance reset'); }}>Reset to defaults</Button>
-        <span className="text-[12px] text-dim">Saved on this device. Sessions open on the view you used last (Chat or Shell).</span>
+        <span className="text-[12px] text-dim">Saved on this device. Sessions open on the view you used last (Chat or Terminal).</span>
       </div>
     </Card>
   );

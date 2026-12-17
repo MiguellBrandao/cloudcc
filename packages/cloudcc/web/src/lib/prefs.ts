@@ -1,12 +1,14 @@
 // Per-device preferences, kept in localStorage.
 
-// ---- last session view: a session opens on the view (chat or shell) you used last ----
-export type SessionView = 'chat' | 'shell';
+// ---- last session view: a session opens on the view (chat or terminal) you used last ----
+export type SessionView = 'chat' | 'terminal';
 export function getLastView(): SessionView {
-  return localStorage.getItem('cloudcc.lastView') === 'shell' ? 'shell' : 'chat';
+  const v = localStorage.getItem('cloudcc.lastView');
+  if (v === 'shell') localStorage.setItem('cloudcc.lastView', 'terminal'); // the view was called Shell before
+  return v === 'shell' || v === 'terminal' ? 'terminal' : 'chat';
 }
 export function setLastView(v: string) {
-  if (v === 'chat' || v === 'shell') localStorage.setItem('cloudcc.lastView', v);
+  if (v === 'chat' || v === 'terminal') localStorage.setItem('cloudcc.lastView', v);
 }
 
 interface ChatPrefs { model?: string; effort?: string; effortChosen?: boolean; mode?: string; ultracode?: boolean }

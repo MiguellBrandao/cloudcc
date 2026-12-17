@@ -1,8 +1,8 @@
 import { forwardRef } from 'react';
 import { Link } from 'react-router';
-import { Activity, Bell, GitBranch, MessageSquare, Monitor, Pin, Search, Terminal } from 'lucide-react';
-import type { Project, SessionSummary } from '@shared/api';
-import { shortPath, timeAgo, tintFor } from '../lib/format';
+import { Activity, Bell, Folder, GitBranch, MessageSquare, Monitor, Pin, Search, Sparkles, Terminal } from 'lucide-react';
+import type { Project, SessionSummary, TerminalInfo } from '@shared/api';
+import { runningFor, shortPath, timeAgo, tintFor } from '../lib/format';
 import { Badge, cx } from './ui';
 
 /** Page wrapper for list pages: fills the width on any screen. */
@@ -104,7 +104,7 @@ export function RunningCard({ s, project }: { s: SessionSummary; project?: strin
   const waiting = s.status === 'waiting';
   const external = s.liveSource === 'external';
   return (
-    <Link to={`/s/${s.profileId}/${s.id}${external ? '?view=shell' : ''}`}
+    <Link to={`/s/${s.profileId}/${s.id}${external ? '?view=chat' : ''}`}
       className={cx('no-underline text-fg rounded-[14px] p-4 flex flex-col gap-2 border min-w-0', waiting ? 'bg-accent-bg border-accent' : 'bg-surface border-line hover:border-line3')}>
       <div className="flex justify-between gap-2 text-[12px] text-muted min-w-0">
         <span className="truncate">{project ?? shortPath(s.cwd)}</span>
@@ -114,6 +114,24 @@ export function RunningCard({ s, project }: { s: SessionSummary; project?: strin
       </div>
       <div className="font-semibold text-[15px] truncate">{s.title}</div>
       <div className="flex items-center gap-1.5 font-mono text-[12px] text-muted min-w-0">{external ? <Monitor size={12} className="shrink-0" /> : <Terminal size={12} className="shrink-0" />}<span className="truncate">{s.lastPreview || s.model || '…'}</span></div>
+    </Link>
+  );
+}
+
+/** A CloudCC terminal with a command running. Opens that project's Terminal view on this tab. */
+export function TerminalCard({ t, project }: { t: TerminalInfo; project?: string }) {
+  const to = t.projectId ? `/p/${t.projectId}/terminal?term=${t.id}` : `/new?cwd=${encodeURIComponent(t.root)}&view=terminal&term=${t.id}`;
+  return (
+    <Link to={to} className="no-underline text-fg rounded-[14px] p-4 flex flex-col gap-2 border min-w-0 bg-surface border-line hover:border-line3">
+      <div className="flex justify-between gap-2 text-[12px] text-muted min-w-0">
+        <span className="truncate">{project ?? shortPath(t.root)}</span>
+        <span className="text-ok whitespace-nowrap inline-flex items-center gap-1.5"><span className="w-[7px] h-[7px] rounded-full bg-ok animate-pulse" />{t.runningSince ? runningFor(t.runningSince) : 'running'}</span>
+      </div>
+      <div className="font-semibold text-[15px] truncate font-mono inline-flex items-center gap-2 min-w-0">
+        {t.kind === 'claude' ? <Sparkles size={14} className="text-accent shrink-0" /> : <Terminal size={14} className="text-muted shrink-0" />}
+        <span className="truncate">{t.label}</span>{t.renamed && <span className="text-[12px] font-normal text-muted truncate">{t.process}</span>}
+      </div>
+      <div className="flex items-center gap-1.5 font-mono text-[12px] text-muted min-w-0"><Folder size={12} className="shrink-0" /><span className="truncate">{shortPath(t.cwd)}</span></div>
     </Link>
   );
 }

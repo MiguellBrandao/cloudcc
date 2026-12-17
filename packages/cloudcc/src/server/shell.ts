@@ -4,8 +4,10 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import type WebSocket from 'ws';
 import type { IPty } from '@lydell/node-pty';
-import type { ShellClientMessage } from '../shared/api.js';
+import { randomUUID } from 'node:crypto';
+import type { ShellClientMessage, TerminalInfo, TerminalKind } from '../shared/api.js';
 import { profileById } from './indexer.js';
+import { HttpError } from './files.js';
 
 const require = createRequire(import.meta.url);
 
@@ -40,118 +42,274 @@ export function fixPtyPermissions() {
   }
 }
 
-interface PtyEntry {
+// ---------------- terminals ----------------
+// Terminals belong to a scope: a project (its id) or, for chats outside a project, a folder.
+// They keep running with no viewer until their process ends; an ended one stays listed until closed.
+
+export interface TerminalScope { key: string; projectId: string | null; root: string }
+
+interface Term {
+  id: string;
+  scope: TerminalScope;
+  kind: TerminalKind;
+  cwd: string;
+  profileId?: string;
+  resume?: string;
+  createdAt: number;
+  customLabel?: string;
   pty: IPty;
+  shellName: string;
   clients: Set<WebSocket>;
   buffer: string;
-  killTimer?: NodeJS.Timeout;
+  proc: string;
+  runningSince?: number;
+  exitCode?: number;
+  exited: boolean;
 }
 
-const ptys = new Map<string, PtyEntry>();
-const KEEP_MS = 10 * 60 * 1000; // keep a disconnected terminal alive for 10 minutes
+const terms = new Map<string, Term>();
 const BUFFER_MAX = 200_000;
+export const MAX_PER_SCOPE = 12;
+export const MAX_TOTAL = 40;
 
 function defaultShell() {
   if (process.platform === 'win32') return 'powershell.exe';
   return process.env.SHELL || (process.platform === 'darwin' ? '/bin/zsh' : '/bin/bash');
 }
 
-export interface ShellOptions {
-  key: string;            // reuse key (same params + same login)
-  cwd: string;
-  profileId?: string;
-  mode: 'shell' | 'claude';
-  resume?: string;
-}
+const baseName = (p: string) => path.basename(p).replace(/^-/, '').replace(/\.exe$/i, '');
 
-function spawnPty(o: ShellOptions): IPty {
+function spawnPty(o: { cwd: string; profileId?: string; kind: TerminalKind; resume?: string }): IPty {
   const ptyMod = require('@lydell/node-pty') as typeof import('@lydell/node-pty');
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(process.env)) if (v !== undefined) env[k] = v;
   env.TERM = 'xterm-256color';
   env.COLORTERM = 'truecolor';
   delete env.CLOUDCC_SERVICE;
+  // CloudCC may itself run inside Claude Code; a nested claude must not think it is a child of that session.
+  delete env.CLAUDECODE;
+  delete env.CLAUDE_CODE_ENTRYPOINT;
+  delete env.CLAUDE_CODE_SSE_PORT;
   const prof = o.profileId ? profileById(o.profileId) : undefined;
   if (prof && path.resolve(prof.dir) !== path.join(os.homedir(), '.claude')) env.CLAUDE_CONFIG_DIR = prof.dir;
   else delete env.CLAUDE_CONFIG_DIR;
 
   const shell = defaultShell();
   let args: string[] = [];
-  if (o.mode === 'claude') {
-    const resume = o.resume && /^[0-9a-f-]{36}$/i.test(o.resume) ? ` --resume ${o.resume}` : '';
-    if (process.platform === 'win32') args = ['-NoLogo', '-NoExit', '-Command', `claude${resume}`];
-    else args = ['-l', '-c', `claude${resume}; exec "${shell}" -l`];
-  } else if (process.platform !== 'win32') {
-    args = ['-l'];
-  }
+  if (o.kind === 'claude' && process.platform === 'win32') args = ['-NoLogo', '-NoExit', '-Command', claudeCommand(o.resume)];
+  else if (process.platform !== 'win32') args = ['-l'];
   const cwd = fs.existsSync(o.cwd) ? o.cwd : os.homedir();
   return ptyMod.spawn(shell, args, { name: 'xterm-256color', cols: 100, rows: 30, cwd, env });
 }
 
-export function attachShell(ws: WebSocket, o: ShellOptions) {
-  let entry = ptys.get(o.key);
-  if (!entry) {
-    let pty: IPty;
-    try {
-      pty = spawnPty(o);
-    } catch (e) {
-      ws.send(`\r\n\x1b[31mCould not start the terminal: ${(e as Error).message}\x1b[0m\r\n`);
-      ws.close();
+function claudeCommand(resume?: string) {
+  return `claude${resume && /^[0-9a-f-]{36}$/i.test(resume) ? ` --resume ${resume}` : ''}`;
+}
+
+/** The foreground process of a terminal, read from the PTY (macOS and Linux). */
+function readProc(t: Term): string {
+  if (t.exited) return t.proc;
+  try {
+    const name = baseName(t.pty.process || '');
+    return name || t.shellName;
+  } catch {
+    return t.proc || t.shellName;
+  }
+}
+
+function refresh(t: Term) {
+  if (t.exited) return;
+  const proc = readProc(t);
+  if (proc === t.shellName) t.runningSince = undefined;
+  else if (proc !== t.proc || !t.runningSince) t.runningSince = Date.now();
+  t.proc = proc;
+}
+
+// Poll the foreground process cheaply, so "running since" is known even when nobody looks.
+let poller: NodeJS.Timeout | undefined;
+function ensurePoller() {
+  if (poller) return;
+  poller = setInterval(() => {
+    if (!terms.size) {
+      clearInterval(poller);
+      poller = undefined;
       return;
     }
-    const created: PtyEntry = { pty, clients: new Set(), buffer: '' };
-    entry = created;
-    ptys.set(o.key, created);
-    pty.onData((d) => {
-      created.buffer = (created.buffer + d).slice(-BUFFER_MAX);
-      for (const c of created.clients) if (c.readyState === 1) c.send(d);
-    });
-    pty.onExit(({ exitCode }) => {
-      for (const c of created.clients) {
-        if (c.readyState === 1) {
-          c.send(`\r\n\x1b[90m[process exited with code ${exitCode}]\x1b[0m\r\n`);
-          c.close(4000, 'exited');
-        }
-      }
-      ptys.delete(o.key);
-    });
-  } else if (entry.buffer) {
-    clearTimeout(entry.killTimer);
-    ws.send(entry.buffer);
+    for (const t of terms.values()) refresh(t);
+  }, 2000);
+  poller.unref();
+}
+
+function info(t: Term): TerminalInfo {
+  refresh(t);
+  // Claude Code's native binary names its process after its version ("2.1.3").
+  const procLabel = t.kind === 'claude' && /^\d+\.\d+/.test(t.proc) ? 'claude' : t.proc;
+  return {
+    id: t.id,
+    projectId: t.scope.projectId,
+    root: t.scope.root,
+    cwd: t.cwd,
+    kind: t.kind,
+    label: t.customLabel || procLabel,
+    renamed: !!t.customLabel,
+    process: procLabel,
+    state: t.exited ? 'exited' : t.proc !== t.shellName ? 'running' : 'idle',
+    exitCode: t.exited ? t.exitCode : undefined,
+    runningSince: t.exited ? undefined : t.runningSince,
+    resume: t.resume,
+    profileId: t.profileId,
+    createdAt: t.createdAt,
+  };
+}
+
+export function listTerminals(scopeKey: string): TerminalInfo[] {
+  return [...terms.values()].filter((t) => t.scope.key === scopeKey).map(info);
+}
+
+/** Terminals with a command running, across every scope (for the Running page). */
+export function runningTerminals(): TerminalInfo[] {
+  return [...terms.values()].map(info).filter((t) => t.state === 'running');
+}
+
+export function getTerminal(id: string): TerminalInfo | undefined {
+  const t = terms.get(id);
+  return t && info(t);
+}
+
+export function createTerminal(scope: TerminalScope, o: { kind: TerminalKind; cwd: string; profileId?: string; resume?: string }): TerminalInfo {
+  const inScope = [...terms.values()].filter((t) => t.scope.key === scope.key).length;
+  if (inScope >= MAX_PER_SCOPE) throw new HttpError(429, `This project already has ${MAX_PER_SCOPE} terminals. Close one to open another.`);
+  if (terms.size >= MAX_TOTAL) throw new HttpError(429, `CloudCC already runs ${MAX_TOTAL} terminals. Close some to open another.`);
+  let pty: IPty;
+  try {
+    pty = spawnPty(o);
+  } catch (e) {
+    throw new HttpError(500, `Could not start the terminal: ${(e as Error).message}`);
   }
-  const e = entry;
-  e.clients.add(ws);
+  const shellName = baseName(defaultShell());
+  const t: Term = {
+    id: randomUUID().slice(0, 8),
+    scope,
+    kind: o.kind,
+    cwd: o.cwd,
+    profileId: o.profileId,
+    resume: o.kind === 'claude' ? o.resume : undefined,
+    createdAt: Date.now(),
+    pty,
+    shellName,
+    clients: new Set(),
+    buffer: '',
+    proc: shellName,
+    exited: false,
+  };
+  terms.set(t.id, t);
+  pty.onData((d) => {
+    t.buffer = (t.buffer + d).slice(-BUFFER_MAX);
+    for (const c of t.clients) if (c.readyState === 1) c.send(d);
+  });
+  pty.onExit(({ exitCode }) => {
+    t.exited = true;
+    t.exitCode = exitCode;
+    t.runningSince = undefined;
+    const note = `\r\n\x1b[90m[process exited with code ${exitCode}]\x1b[0m\r\n`;
+    t.buffer = (t.buffer + note).slice(-BUFFER_MAX);
+    for (const c of t.clients) {
+      if (c.readyState === 1) {
+        c.send(note);
+        c.close(4000, 'exited');
+      }
+    }
+    t.clients.clear();
+  });
+  // Claude runs as a command typed into an interactive shell (not `sh -c`): the shell gives it its own
+  // foreground process group, so the tab can see it running, and the shell stays when it ends.
+  if (o.kind === 'claude' && process.platform !== 'win32') {
+    let sent = false;
+    const send = () => {
+      if (sent || t.exited) return;
+      sent = true;
+      sub.dispose();
+      t.pty.write(claudeCommand(o.resume) + '\r');
+    };
+    const sub = pty.onData(() => setTimeout(send, 150)); // the shell printed its prompt
+    setTimeout(send, 2500).unref();
+  }
+  ensurePoller();
+  return info(t);
+}
+
+/** Makes sure the scope has a terminal: opening the view gives a plain shell at the root. */
+export function ensureTerminal(scope: TerminalScope, profileId?: string): TerminalInfo[] {
+  if (![...terms.values()].some((t) => t.scope.key === scope.key)) createTerminal(scope, { kind: 'shell', cwd: scope.root, profileId });
+  return listTerminals(scope.key);
+}
+
+export function renameTerminal(id: string, label: string): TerminalInfo {
+  const t = terms.get(id);
+  if (!t) throw new HttpError(404, 'This terminal was closed');
+  t.customLabel = label.trim().slice(0, 40) || undefined;
+  return info(t);
+}
+
+export function closeTerminal(id: string) {
+  const t = terms.get(id);
+  if (!t) return;
+  terms.delete(id);
+  for (const c of t.clients) if (c.readyState === 1) c.close(4404, 'closed');
+  t.clients.clear();
+  if (!t.exited) {
+    try {
+      t.pty.kill();
+    } catch {
+      /* already gone */
+    }
+  }
+}
+
+/** Attaches a browser to a terminal: replays the scrollback, then streams. */
+export function attachTerminal(ws: WebSocket, id: string) {
+  const t = terms.get(id);
+  if (!t) {
+    ws.close(4404, 'closed');
+    return;
+  }
+  if (t.buffer) ws.send(t.buffer);
+  if (t.exited) {
+    ws.close(4000, 'exited');
+    return;
+  }
+  t.clients.add(ws);
   ws.on('message', (raw) => {
+    if (t.exited) return;
     let m: ShellClientMessage;
     try {
       m = JSON.parse(String(raw));
     } catch {
       return;
     }
-    if (m.type === 'input' && typeof m.data === 'string') e.pty.write(m.data);
+    if (m.type === 'input' && typeof m.data === 'string') t.pty.write(m.data);
     else if (m.type === 'resize' && m.cols > 0 && m.rows > 0) {
       try {
-        e.pty.resize(Math.min(500, Math.floor(m.cols)), Math.min(200, Math.floor(m.rows)));
+        t.pty.resize(Math.min(500, Math.floor(m.cols)), Math.min(200, Math.floor(m.rows)));
       } catch {
         /* exited */
       }
     }
   });
-  ws.on('close', () => {
-    e.clients.delete(ws);
-    if (e.clients.size === 0) {
-      clearTimeout(e.killTimer);
-      e.killTimer = setTimeout(() => {
-        if (e.clients.size === 0) {
-          e.pty.kill();
-          ptys.delete(o.key);
-        }
-      }, KEEP_MS);
-    }
-  });
+  ws.on('close', () => t.clients.delete(ws));
 }
 
+/** On shutdown: end every terminal. */
 export function killAllPtys() {
-  for (const e of ptys.values()) e.pty.kill();
-  ptys.clear();
+  for (const t of terms.values()) {
+    for (const c of t.clients) if (c.readyState === 1) c.close(1001, 'shutdown');
+    if (!t.exited) {
+      try {
+        t.pty.kill();
+      } catch {
+        /* already gone */
+      }
+    }
+  }
+  terms.clear();
 }

@@ -77,7 +77,7 @@ export function GitView({ root, onChange }: { root: string; onChange?: () => voi
   };
 
   if (!status) return <div className="p-6"><Spinner /></div>;
-  if (!status.isRepo) return <div className="p-6 w-full"><EmptyState icon={<GitBranch size={26} />} title="Not a Git repository">Run <span className="font-mono text-fg">git init</span> in the Shell to start tracking this project.</EmptyState></div>;
+  if (!status.isRepo) return <div className="p-6 w-full"><EmptyState icon={<GitBranch size={26} />} title="Not a Git repository">Run <span className="font-mono text-fg">git init</span> in the Terminal to start tracking this project.</EmptyState></div>;
 
   const staged = status.files.filter((f) => f.staged);
   const changes = status.files.filter((f) => !f.staged);
