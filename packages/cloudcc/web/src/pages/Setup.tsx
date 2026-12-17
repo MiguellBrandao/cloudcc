@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
   ArrowLeft, Check, ChevronRight, CircleCheck, Eye, EyeOff, Fingerprint, GitBranch, GitPullRequest, Globe, Info, Lock, Monitor,
-  Smartphone, Terminal, Wifi, X,
+  Smartphone, Terminal, Wifi,
 } from 'lucide-react';
 import type {
   GitAccountResponse, PasswordCheckResponse, Profile, SetupCompleteRequest, StatusResponse, SystemResponse, TotpStartResponse, TotpVerifyResponse,
@@ -126,32 +126,33 @@ export function SetupPage({ status, onStatus }: { status: StatusResponse; onStat
 
       <main className="flex-1 min-w-0 px-5 py-8 min-[900px]:px-16 min-[900px]:py-14 box-border flex justify-center">
         {/* Centered column: on wide screens the form sits in the middle of the free space, not against the sidebar. */}
-        <div className="w-full max-w-[640px] flex flex-col gap-6 min-[900px]:my-auto">
+        <div className={cx('w-full flex flex-col gap-6 min-[900px]:my-auto', step === 1 ? 'max-w-[420px]' : 'max-w-[640px]')}>
         <div className="hidden min-[900px]:block font-mono text-[13px] text-accent">Step {step} of 6</div>
 
         {step === 1 && (
           <div className="flex flex-col gap-5">
-            <h1 className={H1}>Create your account</h1>
-            <p className="m-0 text-[16px] leading-relaxed text-soft">Anyone who signs in here can run commands on this computer. Pick a strong password.</p>
+            <div>
+              <h1 className="m-0 font-display text-[30px] tracking-tight leading-tight">Create your account</h1>
+              <p className="m-0 mt-1.5 text-[15px] text-muted">You'll use it to sign in to CloudCC from any device.</p>
+            </div>
             <TextInput label="Username" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoFocus />
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2.5">
               <TextInput label="Password" type={showPw ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)}
-                autoComplete="new-password" inputClassName="font-mono"
+                autoComplete="new-password"
                 right={<button type="button" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? 'Hide password' : 'Show password'}
                   className="w-10 h-10 mr-1 rounded-lg text-muted hover:text-fg inline-flex items-center justify-center">{showPw ? <EyeOff size={18} /> : <Eye size={18} />}</button>} />
-              <Strength score={check?.score ?? 0} active={!!password} />
+              {password && <Strength score={check?.score ?? 0} />}
+              <ul className="list-none m-0 p-0 grid grid-cols-1 min-[480px]:grid-cols-2 gap-x-4 gap-y-1.5 text-[13px]">
+                <Req ok={!!check?.minLength}>6+ characters</Req>
+                <Req ok={!!check?.hasLetter && !!check?.hasNumber}>A letter and a number</Req>
+                <Req ok={!!check?.hasSymbol}>A symbol (!@#…)</Req>
+                <Req ok={!!password && !!check?.notCommon && !!check?.notUsername}>Not easy to guess</Req>
+              </ul>
             </div>
             <TextInput label="Confirm password" type={showPw ? 'text' : 'password'} value={confirm} onChange={(e) => setConfirm(e.target.value)}
-              autoComplete="new-password" inputClassName="font-mono"
-              right={confirm ? <span className={cx('mr-3 inline-flex', matches ? 'text-ok' : 'text-danger')}>{matches ? <CircleCheck size={18} /> : <X size={18} />}</span> : undefined} />
-            <ul className="list-none m-0 px-4 py-3.5 bg-[#121417] border border-line rounded-xl flex flex-col gap-2 text-[13px] text-soft">
-              <Req ok={!!check?.minLength}>At least 6 characters</Req>
-              <Req ok={!!check?.hasLetter && !!check?.hasNumber && !!check?.hasSymbol}>A letter, a number and a symbol</Req>
-              <Req ok={!!check?.notCommon && !!password}>Not a common password</Req>
-              <Req ok={!!check?.notUsername && !!password}>Different from your username</Req>
-              <Req ok={matches}>Both passwords match</Req>
-            </ul>
-            <div className="text-[12px] text-dim">Stored as an Argon2 hash. After 5 failed sign-ins the account locks for 15 minutes.</div>
+              autoComplete="new-password"
+              hint={confirm && !matches ? <span className="text-danger">Passwords don't match</span> : undefined}
+              right={confirm && matches ? <span className="mr-3 inline-flex text-ok"><CircleCheck size={18} /></span> : undefined} />
           </div>
         )}
 
@@ -212,7 +213,7 @@ export function SetupPage({ status, onStatus }: { status: StatusResponse; onStat
         {step < 6 && (
           <div className="flex flex-wrap gap-3 mt-2 items-center">
             {step > 2 && <Button variant="ghost" onClick={() => setStep((s) => s - 1)}><ArrowLeft size={16} /> Back</Button>}
-            <Button variant="primary" onClick={next} disabled={!canNext} loading={busy}>{nextLabel}</Button>
+            <Button variant="primary" size={step === 1 ? 'lg' : undefined} className={step === 1 ? 'w-full' : undefined} onClick={next} disabled={!canNext} loading={busy}>{nextLabel}</Button>
             {(step === 2 || step === 4) && (
               <button type="button" onClick={() => setStep((s) => s + 1)} className="bg-transparent border-0 text-muted underline min-h-11 px-2 text-[14px]">Skip for now</button>
             )}
@@ -225,17 +226,22 @@ export function SetupPage({ status, onStatus }: { status: StatusResponse; onStat
 }
 
 function Req({ ok, children }: { ok: boolean; children: React.ReactNode }) {
-  return <li className="flex gap-2 items-center"><span className={cx('inline-flex', ok ? 'text-ok' : 'text-line3')}><Check size={15} /></span>{children}</li>;
+  return (
+    <li className={cx('flex gap-1.5 items-center transition-colors', ok ? 'text-ok' : 'text-dim')}>
+      {ok ? <CircleCheck size={14} className="shrink-0" /> : <span className="w-[14px] h-[14px] shrink-0 inline-flex items-center justify-center"><span className="w-1 h-1 rounded-full bg-current" /></span>}
+      {children}
+    </li>
+  );
 }
 
-function Strength({ score, active }: { score: number; active: boolean }) {
+function Strength({ score }: { score: number }) {
   const label = ['Very weak', 'Weak', 'Fair', 'Strong', 'Very strong'][score];
   const color = score >= 3 ? '#3FB97A' : score === 2 ? '#F0883E' : '#E5534B';
   return (
-    <>
-      <div className="flex gap-1">{[0, 1, 2, 3].map((i) => <span key={i} className="flex-1 h-1 rounded" style={{ background: active && i < Math.max(1, score) ? color : '#2A2E33' }} />)}</div>
-      {active && <div className="text-[13px]" style={{ color }}>{label} password</div>}
-    </>
+    <div className="flex items-center gap-3">
+      <div className="flex-1 flex gap-1">{[0, 1, 2, 3].map((i) => <span key={i} className="flex-1 h-1 rounded transition-colors" style={{ background: i < Math.max(1, score) ? color : '#2A2E33' }} />)}</div>
+      <span className="text-[12px] w-[72px] text-right" style={{ color }}>{label}</span>
+    </div>
   );
 }
 

@@ -97,8 +97,8 @@ export function TextInput({ label, hint, className, inputClassName, right, ...re
   return (
     <label className={cx('flex flex-col gap-2 text-[14px] text-soft', className)}>
       {label}
-      <span className="flex items-center bg-surface border border-line2 rounded-[10px] focus-within:border-accent">
-        <input {...rest} className={cx('flex-1 min-w-0 bg-transparent border-0 outline-none px-3.5 min-h-11 text-fg placeholder:text-dim', inputClassName)} />
+      <span className="flex items-center bg-surface border border-line2 rounded-[10px] transition-shadow focus-within:border-accent focus-within:shadow-[0_0_0_3px_rgba(240,136,62,0.18)]">
+        <input {...rest} className={cx('flex-1 min-w-0 bg-transparent border-0 outline-none focus-visible:outline-none px-3.5 min-h-11 text-fg placeholder:text-dim', inputClassName)} />
         {right}
       </span>
       {hint && <span className="text-[12.5px] text-dim">{hint}</span>}
