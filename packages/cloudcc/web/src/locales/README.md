@@ -29,6 +29,7 @@ Each language has the same namespaces, split by area of the app:
 - `terminal`, `files`, `git`: the project tools
 - `settings`, `auth` (setup and sign-in), `usage`, `plugins`
 - `errors`: messages the server sends, by code
+- `addProject`: Add project (open a folder, clone, new project) and the Projects folder setting
 
 `index.ts` in each folder loads the files; do not edit it. A key missing from a language falls back to English, so a
 partial translation still works.

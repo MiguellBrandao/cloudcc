@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams, useSearchParams } from 'react-router';
-import { Activity, Clock, Eye, FileText, Folder, GitBranch, MessageSquare, Pencil, Users } from 'lucide-react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Activity, Clock, Eye, FileText, Folder, GitBranch, MessageSquare, Pencil, Plus, Trash2, Users } from 'lucide-react';
 import type { GitStatusResponse, ProjectDetailResponse, SessionSummary } from '@shared/api';
-import { api, qs } from '../lib/api';
+import { api, errMsg, qs } from '../lib/api';
 import { useApp } from '../lib/appContext';
 import { useAsync } from '../lib/useAsync';
 import { shortPath, timeAgo } from '../lib/format';
@@ -11,7 +11,7 @@ import { Markdown } from '../lib/markdown';
 import { ProjectHeader } from '../components/ProjectHeader';
 import { FilesView, TerminalView } from '../components/lazy';
 import { GitView } from '../components/GitView';
-import { Badge, cx, EmptyState, ErrorNote, Loading, Modal } from '../components/ui';
+import { Badge, Button, cx, EmptyState, ErrorNote, Loading, Modal, useDialog } from '../components/ui';
 import { StatusDot } from '../components/lists';
 
 type Filter = 'all' | 'running' | 'idle';
@@ -19,8 +19,12 @@ type Filter = 'all' | 'running' | 'idle';
 export function ProjectPage({ tab }: { tab: 'chats' | 'terminal' | 'files' | 'git' }) {
   const { projectId = '' } = useParams();
   const [params] = useSearchParams();
-  const { multiProfile, profileLabel, overview } = useApp();
+  const { multiProfile, profileLabel, overview, refreshOverview } = useApp();
   const { t } = useTranslation('home');
+  const { t: ta } = useTranslation('addProject');
+  const navigate = useNavigate();
+  const dialog = useDialog();
+  const [removeError, setRemoveError] = useState<string | null>(null);
   const detail = useAsync(() => api.get<ProjectDetailResponse>(`/api/projects/${encodeURIComponent(projectId)}`), [projectId], { intervalMs: 8000 });
   const git = useAsync(() => api.get<GitStatusResponse>('/api/git/status' + qs({ root: projectId })), [projectId, tab], { intervalMs: 15000 });
   const [filter, setFilter] = useState<Filter>('all');
@@ -30,6 +34,15 @@ export function ProjectPage({ tab }: { tab: 'chats' | 'terminal' | 'files' | 'gi
   if (!detail.data) return <Loading />;
   const { project, sessions, claudeMd } = detail.data;
   const changes = git.data?.isRepo ? git.data.files.length : undefined;
+  // a folder added with "Add project" that has no chats can leave the list (its files stay)
+  const removeSaved = async () => {
+    if (!(await dialog.confirm(ta('project.removeTitle', { name: project.name }), ta('project.removeBody'), { confirmLabel: ta('project.removeConfirm'), danger: true }))) return;
+    try {
+      await api.post('/api/add-project/remove', { projectId: project.id });
+      await refreshOverview();
+      navigate('/projects');
+    } catch (e) { setRemoveError(errMsg(e)); }
+  };
 
   const counts = {
     all: sessions.length,
@@ -41,6 +54,7 @@ export function ProjectPage({ tab }: { tab: 'chats' | 'terminal' | 'files' | 'gi
 
   return (
     <div className={tab === 'terminal' ? 'flex flex-col h-full min-h-0' : 'flex flex-col min-h-full'}>
+      {dialog.element}
       <ProjectHeader project={project} tab={tab} changes={changes}
         profileLabels={multiProfile ? project.profileIds.map(profileLabel) : undefined} />
       <Modal open={mdOpen} onClose={() => setMdOpen(false)} title="CLAUDE.md" width={860}
@@ -68,6 +82,13 @@ export function ProjectPage({ tab }: { tab: 'chats' | 'terminal' | 'files' | 'gi
               <div className="flex flex-col border border-line rounded-[14px] overflow-hidden">
                 {rows.map((r) => <SessionRow key={r.profileId + r.id} s={r} badge={multiProfile ? profileLabel(r.profileId) : undefined} />)}
               </div>
+            ) : project.sessionCount === 0 ? (
+              <EmptyState icon={<MessageSquare size={26} />} title={ta('project.emptyTitle')}>
+                {ta('project.emptyHint')}
+                <span className="flex justify-center mt-3.5">
+                  <Link to={`/new?projectId=${project.id}`} className="no-underline inline-flex items-center gap-2 bg-fg text-bg rounded-[10px] px-4 min-h-10 text-[14px] font-semibold"><Plus size={16} />{ta('project.startChat')}</Link>
+                </span>
+              </EmptyState>
             ) : <EmptyState icon={<MessageSquare size={26} />} title={t('project.noSessions')}>{t('project.noSessionsHint')}</EmptyState>}
           </section>
 
@@ -99,6 +120,10 @@ export function ProjectPage({ tab }: { tab: 'chats' | 'terminal' | 'files' | 'gi
               {multiProfile && <InfoRow icon={<Users size={15} />} label={t('project.profiles')} value={project.profileIds.map(profileLabel).join(', ')} />}
               <InfoRow icon={<Folder size={15} />} label={t('project.folder')} value={<span className="font-mono text-[12px]" title={project.path}>{shortPath(project.path)}</span>} />
             </div>
+            {project.saved && project.sessionCount === 0 && (
+              <Button variant="ghost" size="sm" className="self-start" onClick={() => void removeSaved()}><Trash2 size={13} />{ta('project.remove')}</Button>
+            )}
+            {removeError && <ErrorNote>{removeError}</ErrorNote>}
           </aside>
         </div>
       )}

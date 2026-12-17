@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { Activity, FolderKanban, MessagesSquare, Plus } from 'lucide-react';
 import { useApp } from '../lib/appContext';
 import { cx, EmptyState, Loading } from '../components/ui';
+import { AddProjectButton } from '../components/AddProject';
 import { Page, PageHeader, ProjectCard, ProjectGrid, RunningCard, RunningGrid, SearchBox, SessionRows, TerminalCard } from '../components/lists';
 
 function CreateButton({ to, children }: { to: string; children: React.ReactNode }) {
@@ -45,9 +46,10 @@ export function ProjectsPage() {
   return (
     <Page>
       <PageHeader icon={<FolderKanban size={26} className="text-muted" />} title={t('projects.title')} subtitle={t('projects.subtitle', { count: list.length })}
-        right={<div className="flex flex-wrap gap-2.5 flex-[1_1_420px] justify-end max-[699px]:justify-stretch">
-          <SearchBox value={q} onChange={setQ} placeholder={t('projects.search')} />
+        right={<div className="flex flex-wrap gap-2.5 flex-[2_1_600px] justify-end max-[699px]:justify-stretch">
+          <SearchBox value={q} onChange={setQ} placeholder={t('projects.search')} className="min-[700px]:flex-[1_1_220px]" />
           <Segmented value={sort} onChange={setSort} options={[['recent', t('projects.sortRecent')], ['name', t('projects.sortName')]]} />
+          <AddProjectButton />
           <CreateButton to="/new">{t('newSession')}</CreateButton>
         </div>} />
       {list.length ? (

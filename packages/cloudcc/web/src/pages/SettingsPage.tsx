@@ -1,4 +1,5 @@
 import { Passkeys } from '../components/Passkeys';
+import { ProjectsFolderCard } from '../components/AddProject';
 import { useIsMobile } from '../lib/useMedia';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
@@ -574,6 +575,7 @@ function GitSection() {
     </div>
   );
   return (
+    <>
     <Card className="p-5 flex flex-col gap-3">
       <div className="flex gap-2.5 items-center"><GitBranch size={20} className="text-soft" /><div className="font-semibold">{t('git.title')}</div></div>
       <div className="text-[13px] text-muted"><Trans t={t} i18nKey="git.identity" values={{ identity: `${acc.gitUser.name ?? t('git.notSet')}${acc.gitUser.email ? ` <${acc.gitUser.email}>` : ''}` }} components={[<span className="font-mono text-soft" />]} /></div>
@@ -581,6 +583,8 @@ function GitSection() {
       <Row icon={<GitPullRequest size={18} />} name="GitLab" cli={acc.gitlab.cliInstalled} user={acc.gitlab.user} cmd="glab auth login" />
       <Notice icon={<Terminal size={16} />}><Trans t={t} i18nKey="git.credentialsNote" components={[<span className="font-mono text-fg" />]} /></Notice>
     </Card>
+    <ProjectsFolderCard />
+    </>
   );
 }
 

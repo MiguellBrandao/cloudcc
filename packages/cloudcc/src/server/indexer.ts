@@ -324,6 +324,11 @@ export function inspectFolder(p: string) {
   return r;
 }
 
+/** Drops the cached look of a folder (after a clone or git init in it). */
+export function forgetFolder(p: string) {
+  classifyCache.delete(p);
+}
+
 /** Sessions in Claude Code worktrees (…/.claude/worktrees/x) belong to the parent project. */
 function projectRootFor(cwd: string) {
   const m = /^(.*?)\/\.claude\/worktrees\/[^/]+/.exec(cwd);
@@ -347,6 +352,8 @@ export function buildOverview(): OverviewResponse {
   const profiles: Profile[] = [];
   const sessions: SessionSummary[] = [];
   const projectMap = new Map<string, Project>();
+  // folders added with "Add project" are projects even when they look temporary
+  const saved = new Map((cfg.savedProjects ?? []).map((x) => [x.path, x]));
 
   for (const p of cfg.profiles) {
     const profileId = profileIdFor(p.dir);
@@ -377,7 +384,7 @@ export function buildOverview(): OverviewResponse {
         const rootPath = projectRootFor(parsed.cwd);
         const info = inspectFolder(rootPath);
         const override = meta.projects[rootPath]?.kind;
-        const isProject = override ? override === 'project' : info.isProject;
+        const isProject = override ? override === 'project' : saved.has(rootPath) || info.isProject;
         const ext = external.get(parsed.sessionId);
         const app = appLive.get(key);
         let status: SessionSummary['status'] = 'idle';
@@ -433,6 +440,26 @@ export function buildOverview(): OverviewResponse {
       }
     }
     prof.projectCount = projSet.size;
+  }
+
+  // saved folders: listed without chats too, and shown for every profile that is on
+  const enabledIds = cfg.profiles.filter((p) => p.enabled).map((p) => profileIdFor(p.dir));
+  for (const sp of saved.values()) {
+    const id = projectIdFor(sp.path);
+    let proj = projectMap.get(id);
+    if (!proj) {
+      let isDir = false;
+      try { isDir = fs.statSync(sp.path).isDirectory(); } catch { /* gone */ }
+      if (!isDir) continue;
+      const info = inspectFolder(sp.path);
+      proj = {
+        id, name: meta.projects[sp.path]?.name || path.basename(sp.path), path: sp.path, profileIds: [], sessionCount: 0, runningCount: 0,
+        lastActivity: sp.addedAt, hasGit: info.hasGit, branch: info.branch, hasClaudeMd: info.hasClaudeMd, pinned: !!meta.projects[sp.path]?.pinned,
+      };
+      projectMap.set(id, proj);
+    }
+    proj.saved = true;
+    for (const pid of enabledIds) if (!proj.profileIds.includes(pid)) proj.profileIds.push(pid);
   }
 
   sessions.sort((a, b) => b.lastActivity - a.lastActivity);

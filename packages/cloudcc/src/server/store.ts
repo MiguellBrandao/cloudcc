@@ -62,6 +62,10 @@ export interface Config {
   lan: boolean;
   remote: { mode: RemoteMode; publicUrl?: string; hostname?: string; tunnelId?: string };
   failedLogins: { count: number; lockedUntil: number };
+  /** folders added with "Add project": real paths, shown even before they have chats */
+  savedProjects?: { path: string; addedAt: number }[];
+  /** where clones and new projects go; unset means ~/Projects */
+  projectsDir?: string;
 }
 
 export interface Meta {

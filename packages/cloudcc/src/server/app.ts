@@ -48,6 +48,7 @@ import * as insight from './insight.js';
 import * as plugins from './plugins.js';
 import { getIcon } from './icons.js';
 import { VERSION } from './version.js';
+import { addProjectRoutes } from './addproject.js';
 
 const HttpError = files.HttpError;
 
@@ -725,6 +726,9 @@ export function createApp() {
     return c.json({ message: await wrap(() => git.suggestMessage(repo(root), claudeEnvFor(project?.profileIds[0]))) });
   });
   app.get('/api/git/account', async (c) => c.json(await git.account()));
+
+  // ---- add project: folder browser, clone, new project (addproject.ts) ----
+  addProjectRoutes(app);
 
   // ---- system ----
   app.get('/api/system', async (c) => c.json(await sys.systemInfo()));

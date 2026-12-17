@@ -122,6 +122,8 @@ export interface Project {
   branch?: string;
   hasClaudeMd: boolean;
   pinned: boolean;
+  /** added with "Add project" (kept in CloudCC's list even without chats) */
+  saved?: boolean;
 }
 
 /** GET /api/overview */
@@ -180,7 +182,11 @@ export type ErrorCode =
   | 'openProjectToRemovePlugin' | 'orgManaged' | 'marketplaceSource' | 'pluginNotFoundInSkills' | 'pluginLinked'
   | 'alreadyInSkills' | 'badFilePath' | 'fileNotFound' | 'notAFile' | 'fileTooLarge' | 'outsidePlugin' | 'linkedFolder'
   | 'fileExists' | 'removeWholePlugin' | 'chooseZip' | 'zipNoManifest' | 'uploadedPluginName' | 'uploadExpired'
-  | 'confirmUpload' | 'uploadExists';
+  | 'confirmUpload' | 'uploadExists'
+  // add project
+  | 'systemFolder' | 'folderUnreadable' | 'notAFolder' | 'folderNameInvalid' | 'targetNotEmpty' | 'targetExists'
+  | 'cloneUrlInvalid' | 'cloneUrlCredentials' | 'cloneFailed' | 'cloneAuthFailed' | 'cloneNotFound' | 'cloneJobUnknown'
+  | 'projectHasChats' | 'notSavedProject' | 'gitMissing' | 'projectsDirInvalid';
 
 /** A status line from CloudCC in a chat. 'limit' params: { limit: 'fiveHour' | 'weekly' | 'usage', resetsAt?: ms } */
 export type NoticeCode =
@@ -674,3 +680,71 @@ export interface PluginValidation { ok: boolean; errors: string[]; warnings: str
 
 /** POST /api/plugins/upload (multipart "file") -> a preview; POST /api/plugins/upload/confirm { token, confirm: true } installs it */
 export interface PluginUploadPreview { token: string; name: string; description?: string; version?: string; files: number; bytes: number; validation: PluginValidation; exists: boolean }
+
+// ---------- add project ----------
+
+/** One folder in the folder browser. */
+export interface BrowseEntry {
+  name: string;
+  path: string;
+  hasGit: boolean;
+  /** set when the folder is already a project in CloudCC */
+  projectId?: string;
+}
+
+/** GET /api/add-project/browse?path= (no path: the home folder) */
+export interface BrowseResponse {
+  path: string;
+  parent?: string;
+  /** breadcrumbs from the root (or drive) to this folder */
+  crumbs: { name: string; path: string }[];
+  entries: BrowseEntry[];
+  hasGit: boolean;
+  projectId?: string;
+  /** why this folder cannot be added (system folder, the home folder…) */
+  refused?: ErrorCode;
+  truncated?: boolean;
+}
+
+export interface Place { kind: 'home' | 'projects' | 'folder' | 'volume' | 'drive' | 'recent'; name: string; path: string }
+
+/** GET /api/add-project/places */
+export interface PlacesResponse {
+  home: string;
+  projectsDir: string;
+  /** the Projects folder is not set in Settings (the default ~/Projects is used) */
+  projectsDirDefault: boolean;
+  sep: string;
+  places: Place[];
+  recent: Place[];
+}
+
+/** GET /api/add-project/github */
+export interface GithubReposResponse {
+  cliInstalled: boolean;
+  user?: string;
+  repos: { fullName: string; name: string; private: boolean; description?: string; updatedAt: string; cloneUrl: string; sshUrl: string; fork: boolean; archived: boolean }[];
+}
+
+/** POST /api/add-project/clone { url, parent, name } and GET /api/add-project/clone/:id */
+export interface CloneJob {
+  id: string;
+  url: string;
+  target: string;
+  state: 'running' | 'done' | 'failed' | 'cancelled';
+  /** git's phase: 'Counting objects', 'Receiving objects', 'Resolving deltas', 'Updating files'… */
+  phase?: string;
+  /** progress of the phase, 0-100 */
+  phasePercent?: number;
+  /** progress of the whole clone, 0-100 */
+  percent: number;
+  /** "1.20 MiB | 512.00 KiB/s" when git reports it */
+  transfer?: string;
+  log: string[];
+  error?: string;
+  code?: ErrorCode;
+  projectId?: string;
+}
+
+/** POST /api/add-project/folder { path } and /api/add-project/create { name, parent, gitInit, readme } -> AddProjectResult */
+export interface AddProjectResult { projectId: string; path: string }

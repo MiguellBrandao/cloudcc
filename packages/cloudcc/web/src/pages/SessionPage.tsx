@@ -1,4 +1,5 @@
 import { setToolBaseDir } from '../components/chat/Transcript';
+import { AddProjectButton } from '../components/AddProject';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ArrowLeft, Folder, House, Search } from 'lucide-react';
@@ -229,6 +230,7 @@ function NewSessionPicker() {
           </button>
         )}
         <div className="text-[12px] uppercase tracking-[.1em] text-dim mt-1">{t('picker.projects')}</div>
+        {!ql && <AddProjectButton variant="row" />}
         {projects.map((p) => (
           <button key={p.id} type="button" onClick={() => navigate(`/new?projectId=${p.id}`, { replace: true })}
             className="text-left flex items-center gap-3.5 bg-surface border border-line hover:border-line3 rounded-2xl px-4 py-3 text-fg">
