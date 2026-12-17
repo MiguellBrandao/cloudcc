@@ -602,6 +602,12 @@ export function createApp() {
     }
     if (b.resume && !/^[0-9a-f-]{36}$/i.test(b.resume)) throw new HttpError(400, 'Not a session id');
     const profileId = b.profileId && profileById(b.profileId) ? b.profileId : undefined;
+    if (kind === 'claude' && b.resume && profileId) {
+      // one writer at a time: the chat's own Claude process (if any) steps aside for the CLI
+      const live = liveForSession(profileId, b.resume);
+      if (live && live.state === 'running') throw new HttpError(409, 'Claude is working in this chat. Stop it or let it finish before opening it in the CLI.');
+      live?.stop();
+    }
     return c.json(terminals.createTerminal(scope, { kind, cwd, profileId, resume: kind === 'claude' ? b.resume : undefined }));
   });
   app.put('/api/terminals/:id', async (c) => {

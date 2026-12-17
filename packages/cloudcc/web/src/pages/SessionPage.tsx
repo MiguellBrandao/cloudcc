@@ -2,7 +2,7 @@ import { setToolBaseDir } from '../components/chat/Transcript';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ArrowLeft, Folder, House, Search } from 'lucide-react';
-import type { Attachment, EffortLevel, GitStatusResponse, PermissionMode, ProjectDetailResponse, TranscriptResponse } from '@shared/api';
+import type { TerminalInfo, Attachment, EffortLevel, GitStatusResponse, PermissionMode, ProjectDetailResponse, TranscriptResponse } from '@shared/api';
 import { api, errMsg, qs } from '../lib/api';
 import { useApp } from '../lib/appContext';
 import { useLiveChat } from '../lib/useChatSocket';
@@ -98,6 +98,21 @@ export function SessionPage() {
   const viewParam = params.get('view') === 'shell' ? 'terminal' : params.get('view'); // old links said shell
   const tab = (['chat', 'terminal', 'files', 'git'].includes(viewParam || '') ? viewParam : (isNew ? 'chat' : getLastView())) as SessionTab;
   const [resumeRequest, setResumeRequest] = useState(0);
+
+  // Is this chat open in Claude Code in one of the project's terminals? Then the web chat is read only.
+  const [cliTerm, setCliTerm] = useState<TerminalInfo | null>(null);
+  useEffect(() => {
+    const sid = createdId ?? routeSession;
+    if (!sid || (!projectId && !cwd)) { setCliTerm(null); return; }
+    let gone = false;
+    const tick = () => api.get<{ terminals: TerminalInfo[] }>('/api/terminals' + qs(projectId ? { projectId } : { root: cwd }))
+      .then((r) => { if (!gone) setCliTerm(r.terminals.find((t) => t.resume === sid && t.state === 'running' && /claude/i.test(t.process)) ?? null); })
+      .catch(() => undefined);
+    void tick();
+    const t = setInterval(tick, 3000);
+    return () => { gone = true; clearInterval(t); };
+  }, [projectId, cwd, createdId, routeSession]);
+  const openCli = () => { if (!cliTerm) return; setLastView('terminal'); const n = new URLSearchParams(params); n.set('view', 'terminal'); n.set('term', cliTerm.id); setParams(n, { replace: true }); };
   const setTab = (t: SessionTab) => { setLastView(t); const n = new URLSearchParams(params); n.set('view', t); setParams(n, { replace: true }); };
   const [mounted, setMounted] = useState<Set<SessionTab>>(new Set([tab]));
   useEffect(() => { setMounted((m) => (m.has(tab) ? m : new Set(m).add(tab))); }, [tab]);
@@ -148,7 +163,7 @@ export function SessionPage() {
         {mounted.has('chat') && (
           <div className={tab === 'chat' ? 'flex-1 min-h-0 flex flex-col' : 'hidden'}>
             <ChatView history={transcript?.messages ?? []} live={live} meta={meta} projectId={projectId} isNew={isNew}
-              externalPid={external ? session?.pid : undefined}
+              externalPid={external ? session?.pid : undefined} cliTerminal={cliTerm} onOpenCli={openCli}
               mode={mode} setMode={setMode} model={effectiveModel} setModel={setModel} effort={effort} setEffort={setEffort} ultracode={ultracode} setUltracode={setUltracode} onSend={onSend}
               profiles={isNew ? overview?.profiles.filter((pr) => pr.enabled).map((pr) => ({ id: pr.id, label: pr.label })) : undefined}
               profileId={profileId}

@@ -128,8 +128,8 @@ export function TerminalView({ scope, profileId, sessionId, initialTerm, resumeR
     if (!sessionId) return;
     const open = terms?.find((t) => t.resume === sessionId && t.state !== 'exited');
     if (open) { setActive(open.id); return; }
-    const ok = await dialog.confirm('Continue this chat in the CLI?',
-      <p className="m-0 text-[14px] text-soft leading-relaxed">The chat will be open in two places: here and in a Claude Code terminal. Send messages from only one of them at a time, or their turns can get mixed up.</p>,
+    const ok = await dialog.confirm('Open this chat in the CLI?',
+      <p className="m-0 text-[14px] text-soft leading-relaxed">The conversation continues in a Claude Code terminal. While it is open there, the chat here is read only, so the two never write at the same time. Leave Claude in the terminal (<span className="font-mono">/exit</span>) to write here again.</p>,
       { confirmLabel: 'Open in terminal' });
     if (ok) await create({ kind: 'claude', resume: sessionId });
   };
@@ -175,10 +175,16 @@ export function TerminalView({ scope, profileId, sessionId, initialTerm, resumeR
 
   const menuItems = (
     <div className="flex flex-col p-1">
+      {sessionId && (
+        <>
+          <MenuItem icon={<History size={15} className="text-accent" />} title="Open this chat in the CLI" note="Continue this conversation in Claude Code" onClick={() => void continueInCli()} />
+          <div className="h-px bg-line mx-2 my-1" />
+        </>
+      )}
       <MenuItem icon={<Terminal size={15} />} title="Terminal" note="At the project root" onClick={() => void create({ kind: 'shell' })} />
       {scope.projectId && <MenuItem icon={<FolderOpen size={15} />} title="Terminal in folder…" note="Pick a folder inside the project" onClick={() => { setMenuOpen(false); setPickerOpen(true); }} />}
-      <MenuItem icon={<Sparkles size={15} className="text-accent" />} title="Claude Code (CLI)" note="A new Claude session in the terminal" onClick={() => void create({ kind: 'claude' })} />
-      {sessionId && <MenuItem icon={<History size={15} />} title="Continue this chat in the CLI" note="Opens this chat with claude --resume" onClick={() => void continueInCli()} />}
+      {/* a new CLI session only makes sense outside a chat; in a chat it is this chat that moves to the CLI */}
+      {!sessionId && <MenuItem icon={<Sparkles size={15} className="text-accent" />} title="Claude Code (CLI)" note="A new Claude session in the terminal" onClick={() => void create({ kind: 'claude' })} />}
     </div>
   );
 

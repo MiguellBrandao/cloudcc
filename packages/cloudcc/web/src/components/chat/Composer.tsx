@@ -28,6 +28,8 @@ export interface ComposerProps {
   meta?: MetaResponse;
   running: boolean;
   disabled?: boolean;
+  /** placeholder while disabled, instead of "Connecting…" */
+  disabledText?: string;
   mode: PermissionMode;
   onMode: (m: PermissionMode) => void;
   model: string;
@@ -322,7 +324,7 @@ export function Composer(p: ComposerProps) {
       <label htmlFor="composer" className="sr-only">Message</label>
       <textarea id="composer" ref={taRef} rows={mobile ? 1 : 2} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown}
         onPaste={(e) => { const files = Array.from(e.clipboardData.files); if (files.length) { e.preventDefault(); void addFiles(files); } }}
-        placeholder={p.disabled ? 'Connecting…' : p.running ? 'Claude is working. Type to queue a message…' : mobile ? 'Message or / command…' : 'Ask Claude… / for commands, @ for files'}
+        placeholder={p.disabled ? (p.disabledText ?? 'Connecting…') : p.running ? 'Claude is working. Type to queue a message…' : mobile ? 'Message or / command…' : 'Ask Claude… / for commands, @ for files'}
         className={cx('bg-transparent border-0 resize-none text-fg outline-none focus-visible:outline-none placeholder:text-dim', mobile ? 'flex-1 min-w-0 text-[16px] leading-normal py-2' : 'text-[15px] leading-relaxed')} />
     </>
   );

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { Info, LoaderCircle } from 'lucide-react';
+import { Info, LoaderCircle, TerminalSquare } from 'lucide-react';
 import type { Attachment, ChatMessage, EffortLevel, MetaResponse, PermissionMode } from '@shared/api';
 import type { useLiveChat } from '../../lib/useChatSocket';
 import { Composer } from './Composer';
@@ -15,6 +15,9 @@ export function ChatView(p: {
   meta?: MetaResponse;
   projectId?: string | null;
   externalPid?: number;
+  /** this chat is open in Claude Code in one of the project's terminals: read only here until it leaves */
+  cliTerminal?: { id: string; label: string } | null;
+  onOpenCli?: () => void;
   isNew: boolean;
   mode: PermissionMode; setMode: (m: PermissionMode) => void;
   model: string; setModel: (m: string) => void;
@@ -62,7 +65,7 @@ export function ChatView(p: {
     <div className="flex-1 min-h-0 flex flex-col">
       <div ref={scroller} className="flex-1 min-h-0 overflow-y-auto px-4 min-[900px]:px-6 pt-7 pb-4">
         <div className="chat-col flex flex-col gap-[18px]">
-          {p.externalPid && (
+          {p.externalPid && !p.cliTerminal && (
             <Notice icon={<Info size={17} />}>This session is open in another app (PID {p.externalPid}). You can follow it here. Sending a message continues it from CloudCC, so stop it in the other app first to avoid two writers.</Notice>
           )}
           {p.isNew && messages.length === 0 && (
@@ -94,7 +97,14 @@ export function ChatView(p: {
       </div>
       <div className="px-3 min-[900px]:px-6 pb-4 pt-1 shrink-0" style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}>
         <div className="chat-col">
-          <Composer meta={p.meta} running={running} disabled={false}
+          {p.cliTerminal && (
+            <div role="status" className="mb-2 flex items-center gap-3 rounded-xl border border-accent-line bg-accent-bg px-3.5 py-2.5 text-[13.5px]">
+              <TerminalSquare size={17} className="text-accent shrink-0" />
+              <span className="flex-1 min-w-0 text-soft"><span className="text-fg font-medium">This chat is open in the Terminal.</span> Messages from it show here as they come. Leave Claude there (/exit) to write here again.</span>
+              <button type="button" onClick={p.onOpenCli} className="shrink-0 rounded-lg border-0 bg-accent text-white px-3 min-h-9 text-[13px] font-medium hover:brightness-110">Go to Terminal</button>
+            </div>
+          )}
+          <Composer meta={p.meta} running={running} disabled={!!p.cliTerminal} disabledText={p.cliTerminal ? 'Open in the Terminal. Read only here.' : undefined}
             mode={p.mode} onMode={p.setMode} model={p.model} onModel={p.setModel} effort={p.effort} onEffort={p.setEffort} ultracode={p.ultracode} onUltracode={p.setUltracode} stopping={live.interrupting}
             usage={live.usage} projectId={p.projectId} cwd={p.cwd} profileId={p.profileId} sessionId={live.sessionId ?? p.sessionId} title={p.title} messages={messages}
             onSend={p.onSend} onStop={live.interrupt} onNewSession={p.onNewSession} onExport={() => exportMarkdown(p.title, messages)} />
