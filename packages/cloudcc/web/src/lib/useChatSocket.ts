@@ -86,6 +86,7 @@ export interface StartParams {
   model: string;
   effort: EffortLevel;
   permissionMode: PermissionMode;
+  ultracode?: boolean;
   text: string;
   attachments?: Attachment[];
 }
@@ -119,6 +120,10 @@ export function useLiveChat(initialLiveId?: string) {
   const liveRef = useRef(liveId);
   liveRef.current = liveId;
   const clientRef = useRef<string | null>(null);
+  // Stop pressed: further Stop clicks or Esc do nothing until the turn ends.
+  const [interrupting, setInterrupting] = useState(false);
+  const interruptingRef = useRef(false);
+  const endInterrupt = () => { interruptingRef.current = false; setInterrupting(false); };
 
   useEffect(() => chatSocket.onStatus(setConnected), []);
 
@@ -157,6 +162,7 @@ export function useLiveChat(initialLiveId?: string) {
         break;
       case 'state':
         setState(ev.state);
+        if (ev.state !== 'running') endInterrupt();
         if (ev.state === 'error') setError(ev.error || 'Something went wrong');
         if (ev.state !== 'running') setPending((p) => (ev.state === 'stopped' || ev.state === 'idle' ? [] : p));
         break;
@@ -198,6 +204,7 @@ export function useLiveChat(initialLiveId?: string) {
     const ref = `c${Date.now()}${Math.random().toString(36).slice(2, 7)}`;
     clientRef.current = ref;
     setError(undefined);
+    endInterrupt();
     setState('starting');
     setModeState(p.permissionMode);
     setModelState(p.model);
@@ -209,13 +216,20 @@ export function useLiveChat(initialLiveId?: string) {
     if (!liveRef.current) return;
     setError(undefined);
     addOptimistic(text, attachments);
+    endInterrupt();
     setState('running');
     chatSocket.send({ type: 'send', liveId: liveRef.current, text, attachments });
   }, []);
 
   const interrupt = useCallback(() => {
+    if (!liveRef.current || interruptingRef.current) return;
+    interruptingRef.current = true;
+    setInterrupting(true);
     setPending([]); // an interrupt denies every open request
-    if (liveRef.current) chatSocket.send({ type: 'interrupt', liveId: liveRef.current });
+    chatSocket.send({ type: 'interrupt', liveId: liveRef.current });
+  }, []);
+  const setFlags = useCallback((effort: EffortLevel, ultracode: boolean) => {
+    if (liveRef.current) chatSocket.send({ type: 'set_flags', liveId: liveRef.current, effort, ultracode });
   }, []);
   const stop = useCallback(() => { if (liveRef.current) chatSocket.send({ type: 'stop', liveId: liveRef.current }); }, []);
   const setMode = useCallback((m: PermissionMode) => {
@@ -232,5 +246,5 @@ export function useLiveChat(initialLiveId?: string) {
     setPending((p) => p.filter((x) => x.requestId !== requestId));
   }, []);
 
-  return { liveId, messages, pending, state, error, sessionId, mode, model, usage, connected, start, send, interrupt, stop, setMode, setModel, respond, setError };
+  return { liveId, messages, pending, state, error, sessionId, mode, model, usage, connected, interrupting, start, send, interrupt, stop, setMode, setModel, setFlags, respond, setError };
 }

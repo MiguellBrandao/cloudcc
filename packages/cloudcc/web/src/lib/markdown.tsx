@@ -1,37 +1,65 @@
 import { Fragment, type ReactNode } from 'react';
+import { isImagePath, LocalFileLink, LocalImage, localPathOf } from '../components/LocalFile';
 
 // Small, safe markdown renderer: builds React elements, never injects HTML.
 
+/** Only absolute web links leave the app; a relative target would navigate the app itself. */
 function safeHref(href: string): string | undefined {
   try {
-    const u = new URL(href, window.location.origin);
+    const u = new URL(href);
     if (u.protocol === 'http:' || u.protocol === 'https:' || u.protocol === 'mailto:') return u.href;
-  } catch { /* ignore */ }
+  } catch { /* not an absolute URL */ }
   return undefined;
 }
+
+// A bare absolute path to a file, like /Users/me/shot.png or ~/notes.md:12
+const BARE_PATH = /^~?\/(?:[\w.@+-]+\/)+[\w.@+-]+\.[A-Za-z0-9]{1,8}(?::\d+(?::\d+)?)?$/;
+
+/** Images already shown in this message: a second mention of the same file is a link. */
+type Ctx = { shown: Set<string> };
 
 let keySeq = 0;
 const k = () => `md${keySeq++}`;
 
-export function renderInline(text: string): ReactNode[] {
+function localImage(path: string, alt: string, ctx: Ctx): ReactNode {
+  if (ctx.shown.has(path)) return <LocalFileLink key={k()} path={path}>{alt || path}</LocalFileLink>;
+  ctx.shown.add(path);
+  return <LocalImage key={k()} path={path} alt={alt} />;
+}
+
+export function renderInline(text: string, ctx: Ctx = { shown: new Set() }): ReactNode[] {
   const out: ReactNode[] = [];
-  // tokens: `code`, **bold**, *italic*/_italic_, [text](url), bare urls
-  const re = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(__[^_\n]+__)|(\[[^\]\n]+\]\([^)\s]+\))|(\*[^*\n]+\*)|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g;
+  // tokens: ![alt](src), `code`, **bold**, *italic*/_italic_, [text](url), bare urls, bare absolute file paths
+  const re = /(!\[[^\]\n]*\]\([^)\s]+\))|(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(__[^_\n]+__)|(\[[^\]\n]+\]\([^)\s]+\))|(\*[^*\n]+\*)|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])|((?<![\w/.:~])~?\/(?:[\w.@+-]+\/)+[\w.@+-]+\.[A-Za-z0-9]{1,8}(?::\d+(?::\d+)?)?(?![\w/]))/g;
   let last = 0;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(text.slice(last, m.index));
     const t = m[0];
-    if (m[1]) out.push(<code key={k()}>{t.slice(1, -1)}</code>);
-    else if (m[2] || m[3]) out.push(<strong key={k()}>{renderInline(t.slice(2, -2))}</strong>);
-    else if (m[4]) {
-      const mm = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(t)!;
+    if (m[1]) {
+      const mm = /^!\[([^\]]*)\]\(([^)]+)\)$/.exec(t)!;
+      const local = localPathOf(mm[2]);
       const href = safeHref(mm[2]);
-      out.push(href ? <a key={k()} href={href} target="_blank" rel="noreferrer noopener">{renderInline(mm[1])}</a> : mm[1]);
-    } else if (m[5]) out.push(<em key={k()}>{renderInline(t.slice(1, -1))}</em>);
-    else if (m[6]) {
+      // web images stay links: loading them would tell another site the page was opened
+      out.push(local ? localImage(local, mm[1], ctx) : href ? <a key={k()} href={href} target="_blank" rel="noreferrer noopener">{mm[1] || href}</a> : mm[1]);
+    } else if (m[2]) {
+      const inner = t.slice(1, -1);
+      const local = BARE_PATH.test(inner.trim()) ? localPathOf(inner.trim()) : undefined;
+      out.push(local ? <LocalFileLink key={k()} path={local} code>{inner}</LocalFileLink> : <code key={k()}>{inner}</code>);
+    } else if (m[3] || m[4]) out.push(<strong key={k()}>{renderInline(t.slice(2, -2), ctx)}</strong>);
+    else if (m[5]) {
+      const mm = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(t)!;
+      const local = localPathOf(mm[2]);
+      const href = safeHref(mm[2]);
+      out.push(local ? <LocalFileLink key={k()} path={local}>{renderInline(mm[1], ctx)}</LocalFileLink>
+        : href ? <a key={k()} href={href} target="_blank" rel="noreferrer noopener">{renderInline(mm[1], ctx)}</a> : mm[1]);
+    } else if (m[6]) out.push(<em key={k()}>{renderInline(t.slice(1, -1), ctx)}</em>);
+    else if (m[7]) {
       const href = safeHref(t);
       out.push(href ? <a key={k()} href={href} target="_blank" rel="noreferrer noopener">{t}</a> : t);
+    } else if (m[8]) {
+      const local = localPathOf(t)!;
+      out.push(isImagePath(local) ? localImage(local, '', ctx) : <LocalFileLink key={k()} path={local}>{t}</LocalFileLink>);
     }
     last = m.index + t.length;
   }
@@ -39,7 +67,8 @@ export function renderInline(text: string): ReactNode[] {
   return out;
 }
 
-export function Markdown({ text }: { text: string }) {
+export function Markdown({ text, ctx: outer }: { text: string; ctx?: Ctx }) {
+  const ctx: Ctx = outer ?? { shown: new Set() };
   const lines = text.replace(/\r\n/g, '\n').split('\n');
   const blocks: ReactNode[] = [];
   let i = 0;
@@ -58,7 +87,7 @@ export function Markdown({ text }: { text: string }) {
     const h = /^(#{1,6})\s+(.*)$/.exec(line);
     if (h) {
       const level = Math.min(h[1].length, 4);
-      const content = renderInline(h[2]);
+      const content = renderInline(h[2], ctx);
       blocks.push(level === 1 ? <h1 key={k()}>{content}</h1> : level === 2 ? <h2 key={k()}>{content}</h2> : level === 3 ? <h3 key={k()}>{content}</h3> : <h4 key={k()}>{content}</h4>);
       i++;
       continue;
@@ -66,7 +95,7 @@ export function Markdown({ text }: { text: string }) {
     if (/^\s*>/.test(line)) {
       const q: string[] = [];
       while (i < lines.length && /^\s*>/.test(lines[i])) { q.push(lines[i].replace(/^\s*>\s?/, '')); i++; }
-      blocks.push(<blockquote key={k()}><Markdown text={q.join('\n')} /></blockquote>);
+      blocks.push(<blockquote key={k()}><Markdown text={q.join('\n')} ctx={ctx} /></blockquote>);
       continue;
     }
     if (/^\s*\|.*\|\s*$/.test(line) && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1])) {
@@ -76,8 +105,8 @@ export function Markdown({ text }: { text: string }) {
       i += 2;
       while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) { rows.push(split(lines[i])); i++; }
       blocks.push(
-        <table key={k()}><thead><tr>{head.map((c) => <th key={k()}>{renderInline(c)}</th>)}</tr></thead>
-          <tbody>{rows.map((r) => <tr key={k()}>{r.map((c) => <td key={k()}>{renderInline(c)}</td>)}</tr>)}</tbody></table>,
+        <table key={k()}><thead><tr>{head.map((c) => <th key={k()}>{renderInline(c, ctx)}</th>)}</tr></thead>
+          <tbody>{rows.map((r) => <tr key={k()}>{r.map((c) => <td key={k()}>{renderInline(c, ctx)}</td>)}</tr>)}</tbody></table>,
       );
       continue;
     }
@@ -94,7 +123,7 @@ export function Markdown({ text }: { text: string }) {
       }
       const lis = items.map((it) => {
         const task = /^\[( |x|X)\]\s+(.*)$/.exec(it);
-        return <li key={k()}>{task ? <><input type="checkbox" readOnly checked={task[1] !== ' '} style={{ marginRight: 6 }} />{renderInline(task[2])}</> : renderInline(it)}</li>;
+        return <li key={k()}>{task ? <><input type="checkbox" readOnly checked={task[1] !== ' '} style={{ marginRight: 6 }} />{renderInline(task[2], ctx)}</> : renderInline(it, ctx)}</li>;
       });
       blocks.push(ordered ? <ol key={k()}>{lis}</ol> : <ul key={k()}>{lis}</ul>);
       continue;
@@ -103,7 +132,7 @@ export function Markdown({ text }: { text: string }) {
     const para: string[] = [];
     while (i < lines.length && lines[i].trim() && !/^\s*(```|~~~|#{1,6}\s|>|[-*+]\s|\d+[.)]\s)/.test(lines[i])) { para.push(lines[i]); i++; }
     if (!para.length) { para.push(lines[i]); i++; }
-    blocks.push(<p key={k()}>{para.map((l, idx) => <Fragment key={idx}>{idx > 0 && <br />}{renderInline(l)}</Fragment>)}</p>);
+    blocks.push(<p key={k()}>{para.map((l, idx) => <Fragment key={idx}>{idx > 0 && <br />}{renderInline(l, ctx)}</Fragment>)}</p>);
   }
   return <div className="md">{blocks}</div>;
 }

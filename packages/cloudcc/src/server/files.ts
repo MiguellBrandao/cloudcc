@@ -1,6 +1,7 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import type { FileEntry, FileReadResponse } from '../shared/api.js';
+import type { FileEntry, FileReadResponse, LocalFileResponse } from '../shared/api.js';
 import { findProject } from './indexer.js';
 import { gitStatusMap } from './git.js';
 
@@ -92,6 +93,40 @@ export function readFile(projectId: string, rel: string): FileReadResponse {
   const buf = fs.readFileSync(file);
   const binary = isBinary(buf) || mt.startsWith('image/') && mt !== 'image/svg+xml';
   return { path: rel, content: binary ? '' : buf.toString('utf8'), binary, size: st.size, tooLarge: false, mediaType: mt };
+}
+
+// ---- local files by absolute path (images and text Claude points at in a message) ----
+
+export const LOCAL_MAX_IMAGE = 25 * 1024 * 1024;
+const LOCAL_MAX_TEXT = 512 * 1024;
+
+/** Resolves an absolute (or ~/) path to an existing regular file. */
+export function localFile(p: string): { path: string; size: number } {
+  let raw = p.trim();
+  if (raw.startsWith('file://')) { try { raw = decodeURIComponent(new URL(raw).pathname); } catch { /* keep */ } }
+  if (raw === '~' || raw.startsWith('~/')) raw = path.join(os.homedir(), raw.slice(1));
+  if (!raw || !path.isAbsolute(raw) || raw.includes('\0')) throw new HttpError(400, 'An absolute path is needed');
+  const file = path.resolve(raw);
+  let st: fs.Stats;
+  try { st = fs.statSync(file); } catch { throw new HttpError(404, 'That file does not exist'); }
+  if (st.isDirectory()) throw new HttpError(400, 'That is a folder');
+  if (!st.isFile()) throw new HttpError(400, 'That is not a regular file');
+  return { path: file, size: st.size };
+}
+
+export function readLocalFile(file: string, size: number): LocalFileResponse {
+  const mt = mediaType(file);
+  if (mt.startsWith('image/') && mt !== 'image/svg+xml') return { path: file, content: '', binary: true, size, truncated: false, mediaType: mt };
+  const fd = fs.openSync(file, 'r');
+  try {
+    const buf = Buffer.alloc(Math.min(size, LOCAL_MAX_TEXT));
+    const n = fs.readSync(fd, buf, 0, buf.length, 0);
+    const head = buf.subarray(0, n);
+    if (isBinary(head)) return { path: file, content: '', binary: true, size, truncated: false, mediaType: mt };
+    return { path: file, content: head.toString('utf8'), binary: false, size, truncated: size > n, mediaType: mt };
+  } finally {
+    fs.closeSync(fd);
+  }
 }
 
 export function writeFile(projectId: string, rel: string, content: string) {

@@ -162,7 +162,8 @@ export interface TranscriptResponse { session: SessionSummary; messages: ChatMes
 
 /** GET /api/meta -> models and slash commands available */
 export interface MetaResponse {
-  models: { value: string; label: string; note: string }[];
+  /** The first entry is what Claude Code picks by default. `more` models sit under "More models" in the picker. */
+  models: { value: string; label: string; note: string; more?: boolean }[];
   efforts: EffortLevel[];
   permissionModes: { value: PermissionMode; label: string }[];
   commands: { name: string; description: string }[];
@@ -179,9 +180,10 @@ export type ChatClientMessage =
       profileId: string;
       cwd: string;
       resume?: string;               // existing session id to continue
-      model: string;
+      model: string;                 // '' = Claude Code's default model
       effort: EffortLevel;
       permissionMode: PermissionMode;
+      ultracode?: boolean;           // standing dynamic-workflow orchestration
       text: string;
       attachments?: Attachment[];
     }
@@ -190,7 +192,8 @@ export type ChatClientMessage =
   | { type: 'interrupt'; liveId: string }
   | { type: 'stop'; liveId: string }            // end the live session
   | { type: 'set_mode'; liveId: string; mode: PermissionMode }
-  | { type: 'set_model'; liveId: string; model: string }
+  | { type: 'set_model'; liveId: string; model: string }  // '' = Claude Code's default model
+  | { type: 'set_flags'; liveId: string; effort: EffortLevel; ultracode: boolean }
   | { type: 'permission'; liveId: string; requestId: string; decision: 'allow' | 'allow_always' | 'deny'; message?: string };
 
 export type ChatEvent =
@@ -231,6 +234,8 @@ export interface FileEntry {
 /** GET /api/files/read?root=&path= -> FileReadResponse */
 export interface FileReadResponse { path: string; content: string; binary: boolean; size: number; tooLarge: boolean; mediaType: string }
 /** PUT /api/files/write { root, path, content } -> { ok: true } */
+/** GET /api/local-file?path=<absolute> -> LocalFileResponse ; with &raw=1 -> the bytes of an image */
+export interface LocalFileResponse { path: string; content: string; binary: boolean; size: number; truncated: boolean; mediaType: string }
 /** GET /api/files/raw?root=&path=&download=1 -> the bytes (inline, or as attachment with download=1) */
 /** POST /api/files/upload?root=&path=<dir> multipart field "files" -> { ok: true, saved: string[] } */
 /** POST /api/files/mkdir { root, path } ; POST /api/files/rename { root, from, to } ; POST /api/files/delete { root, path } */

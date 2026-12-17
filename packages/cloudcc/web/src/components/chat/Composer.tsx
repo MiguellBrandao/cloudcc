@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowUp, Bot, Brain, ChevronDown, File as FileIcon, Hand, Image as ImageIcon, ListTodo, Paperclip, Pencil, Square, SquareSlash, X, Zap,
+  ArrowUp, Bot, ChevronDown, File as FileIcon, Hand, Image as ImageIcon, ListTodo, Paperclip, Pencil, Square, SquareSlash, X, Zap,
 } from 'lucide-react';
 import type { Attachment, ChatMessage, CommandInfo, EffortLevel, FileEntry, MetaResponse, PermissionMode } from '@shared/api';
 import { api, qs } from '../../lib/api';
@@ -12,6 +12,7 @@ import { FloatBox } from '../FloatBox';
 import { UsageBox } from '../UsageWidgets';
 import { AgentMapPanel, useAgentActivity } from './AgentMap';
 import { InstructionsBox, McpBox, SlashCommandsBox, StatusBox, mergeCommands } from './Panels';
+import { EFFORT_LABEL, EffortSlider, ModelMenu, modelLabelFor } from './ModelMenu';
 
 export const MODE_ORDER: PermissionMode[] = ['auto', 'plan', 'acceptEdits', 'default'];
 // desk: no border, tinted; chip: the phone chips above the input, with a border
@@ -22,7 +23,6 @@ const MODE_UI: Record<string, { label: string; icon: React.ReactNode; desk: stri
   default: { label: 'Manual', icon: <Hand size={15} />, desk: 'bg-transparent text-soft hover:bg-hover', chip: 'bg-transparent border-line2 text-soft', hint: 'Asks before every action' },
   bypassPermissions: { label: 'Bypass', icon: <Zap size={15} />, desk: 'bg-danger-bg text-danger', chip: 'bg-danger-bg border-danger text-danger', hint: 'Never asks' },
 };
-const EFFORT_LABEL: Record<EffortLevel, string> = { low: 'Low', medium: 'Medium', high: 'High', xhigh: 'X-High', max: 'Max' };
 
 export interface ComposerProps {
   meta?: MetaResponse;
@@ -34,6 +34,10 @@ export interface ComposerProps {
   onModel: (m: string) => void;
   effort: EffortLevel;
   onEffort: (e: EffortLevel) => void;
+  ultracode: boolean;
+  onUltracode: (u: boolean) => void;
+  /** Stop was pressed and the turn has not ended yet */
+  stopping?: boolean;
   usage?: { contextTokens: number; contextWindow: number; costUsd?: number };
   projectId?: string | null;
   cwd?: string;
@@ -84,7 +88,11 @@ export function Composer(p: ComposerProps) {
   // Set state only on a real change: a no-op update on every key press adds up to nested renders.
   const typingPanel: Panel | null = typedSlash !== undefined ? 'commands' : mentionMatch && p.projectId ? 'mention' : null;
   useEffect(() => {
-    if (menuQ !== null) return;
+    if (menuQ !== null) {
+      // "/" typed in the message box while the button's menu is open: the typed menu takes over
+      if (typedSlash !== undefined) { setMenuQ(null); setPanel('commands'); setSel(0); }
+      return;
+    }
     const next = typingPanel ?? (panel === 'commands' || panel === 'mention' ? 'none' : panel);
     if (next !== panel) { setPanel(next); setSel(0); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -170,7 +178,7 @@ export function Composer(p: ComposerProps) {
   };
 
   // ---- the "/" menu ----
-  const modelLabel = p.meta?.models.find((m) => m.value === p.model)?.label ?? p.model.replace(/^claude-/, '');
+  const modelLabel = modelLabelFor(p.model, p.meta);
   const items = useMemo<MenuItem[]>(() => {
     const q = (slashQuery ?? '').toLowerCase().replace(/^\//, '');
     const modeUi = MODE_UI[p.mode] ?? MODE_UI.default;
@@ -182,7 +190,7 @@ export function Composer(p: ComposerProps) {
       { id: 'export', group: 'Session', label: 'Export session', hint: 'Download as Markdown', run: () => runLocal('export') },
       { id: 'agents', group: 'Session', label: 'Agents and tasks', hint: activity.agents.length || activity.todos.length ? `${activity.agents.length} agents · ${activity.doneTodos}/${activity.todos.length} tasks` : 'Sub-agents and the task list', keywords: 'todo', run: () => runLocal('agents') },
       { id: 'model', group: 'Model', label: 'Switch model', right: <span className="text-muted text-[12px]">{modelLabel}</span>, run: () => runLocal('model') },
-      { id: 'effort', group: 'Model', label: `Effort (${EFFORT_LABEL[p.effort]})`, keywords: 'thinking reasoning', right: <EffortDots value={p.effort} efforts={p.meta?.efforts} onChange={p.onEffort} />, run: () => {
+      { id: 'effort', group: 'Model', label: `Effort (${EFFORT_LABEL[p.effort]})`, keywords: 'thinking reasoning', right: <EffortSlider value={p.effort} efforts={p.meta?.efforts} onChange={p.onEffort} />, run: () => {
         const list = p.meta?.efforts ?? ['low', 'medium', 'high', 'xhigh', 'max'];
         p.onEffort(list[(list.indexOf(p.effort) + 1) % list.length]);
       } },
@@ -237,7 +245,7 @@ export function Composer(p: ComposerProps) {
     }
     if (e.key === 'Escape') {
       if (panel !== 'none') { close(); return; }
-      if (p.running) { p.onStop(); return; }
+      if (p.running) { if (!p.stopping) p.onStop(); return; }
     }
     if (e.key === 'Tab' && e.shiftKey) { e.preventDefault(); cycle(); return; }
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && !mobile) { e.preventDefault(); submit(); }
@@ -251,7 +259,9 @@ export function Composer(p: ComposerProps) {
   const toggle = (k: Panel) => { setMenuQ(null); setPanel((x) => (x === k ? 'none' : k)); };
   const openMenu = () => {
     if (panel === 'commands' && menuQ !== null) { close(); return; }
-    setPanel('commands'); setMenuQ(''); setSel(0);
+    // a typed "/…" moves into the menu's own filter box, so only one menu is ever open
+    if (typedSlash !== undefined) { setText(''); setMenuQ(typedSlash); } else setMenuQ('');
+    setPanel('commands'); setSel(0);
   };
 
   // Desktop: plain buttons. Phone: chips with a border that always fit the width.
@@ -260,8 +270,8 @@ export function Composer(p: ComposerProps) {
     : 'h-9 rounded-lg px-2.5 text-[13px] border-0 bg-transparent hover:bg-hover';
   const roundSend = mobile ? 'rounded-full' : 'rounded-[10px]';
   const sendBtn = showStop ? (
-    <button type="button" aria-label="Stop Claude" title="Stop (Esc)" onClick={p.onStop}
-      className={cx('shrink-0 w-10 h-10 bg-accent text-white border-0 inline-flex items-center justify-center hover:brightness-110', roundSend)}><Square size={13} fill="currentColor" strokeWidth={0} /></button>
+    <button type="button" aria-label={p.stopping ? 'Stopping' : 'Stop Claude'} title={p.stopping ? 'Stopping…' : 'Stop (Esc)'} onClick={p.onStop} disabled={p.stopping}
+      className={cx('shrink-0 w-10 h-10 bg-accent text-white border-0 inline-flex items-center justify-center hover:brightness-110 disabled:opacity-50 disabled:hover:brightness-100', roundSend)}><Square size={13} fill="currentColor" strokeWidth={0} /></button>
   ) : (
     <button type="button" aria-label="Send" onClick={submit} disabled={!canSend}
       className={cx('shrink-0 w-10 h-10 bg-accent text-white border-0 inline-flex items-center justify-center hover:brightness-110 disabled:opacity-60 disabled:hover:brightness-100', roundSend)}><ArrowUp size={18} strokeWidth={2.4} /></button>
@@ -361,23 +371,8 @@ export function Composer(p: ComposerProps) {
         </Floating>
       )}
       {panel === 'model' && p.meta && (
-        <FloatBox title="Model" onClose={close} width={380}>
-          <div className="px-1.5 pb-1.5 overflow-y-auto">
-            {p.meta.models.map((m) => (
-              <button key={m.value} type="button" onClick={() => { p.onModel(m.value); close(); }}
-                className={cx('w-full flex justify-between gap-2.5 px-2.5 min-h-10 items-center rounded-lg border-0 text-fg text-[14px]', p.model === m.value ? 'bg-raised' : 'bg-transparent hover:bg-hover')}>
-                <span>{m.label}</span><span className="text-muted text-[12px]">{m.note}</span>
-              </button>
-            ))}
-            <div className="border-t border-line mt-1.5 px-2.5 pt-2.5 pb-1 text-[12px] text-muted flex items-center gap-1.5"><Brain size={13} />Effort · {EFFORT_LABEL[p.effort]}</div>
-            <div className="flex gap-1 px-1.5 pb-1.5 pt-1">
-              {p.meta.efforts.map((e) => (
-                <button key={e} type="button" onClick={() => p.onEffort(e)}
-                  className={cx('flex-1 rounded-md border border-line2 min-h-9 text-[12px]', p.effort === e ? 'bg-fg text-bg' : 'bg-transparent text-soft')}>{EFFORT_LABEL[e]}</button>
-              ))}
-            </div>
-          </div>
-        </FloatBox>
+        <ModelMenu meta={p.meta} model={p.model} onModel={p.onModel} effort={p.effort} onEffort={p.onEffort}
+          ultracode={p.ultracode} onUltracode={p.onUltracode} onClose={close} />
       )}
       {panel === 'agents' && (
         <FloatBox title="Agent map" onClose={close} place="center" width={560} tall>
@@ -387,7 +382,7 @@ export function Composer(p: ComposerProps) {
       {panel === 'mcp' && <McpBox target={target} onClose={close} />}
       {panel === 'slash-list' && <SlashCommandsBox cmds={cmds} onClose={close} onPick={pickCommand} />}
       {panel === 'instructions' && <InstructionsBox target={target} onClose={close} />}
-      {panel === 'usage' && <UsageBox onClose={close} profileId={p.profileId} />}
+      {panel === 'usage' && <UsageBox place="center" onClose={close} profileId={p.profileId} />}
       {panel === 'status' && (
         <StatusBox target={target} onClose={close} onMcp={() => setPanel('mcp')} rows={{
           session: [
@@ -397,7 +392,7 @@ export function Composer(p: ComposerProps) {
             ...(profileLabel ? [['Claude profile', profileLabel] as [string, React.ReactNode]] : []),
           ],
           env: [
-            ['Model', `${p.model} · ${EFFORT_LABEL[p.effort]} effort`],
+            ['Model', `${p.model || 'Default'} · ${EFFORT_LABEL[p.effort]} effort${p.ultracode ? ' · Ultracode' : ''}`],
             ['Mode', mode.label],
             ['Context', ctx],
             ...(p.usage?.costUsd !== undefined ? [['Session cost', `$${p.usage.costUsd.toFixed(2)}`] as [string, React.ReactNode]] : []),
@@ -446,17 +441,3 @@ function Floating({ children, narrow }: { children: React.ReactNode; narrow?: bo
     </div>
   );
 }
-
-function EffortDots({ value, efforts, onChange }: { value: EffortLevel; efforts?: EffortLevel[]; onChange: (e: EffortLevel) => void }) {
-  const list = efforts ?? ['low', 'medium', 'high', 'xhigh', 'max'];
-  const idx = list.indexOf(value);
-  return (
-    <span className="inline-flex items-center gap-1.5 bg-bg border border-line2 rounded-full px-2 py-1.5">
-      {list.map((e, i) => (
-        <button key={e} type="button" aria-label={EFFORT_LABEL[e]} title={EFFORT_LABEL[e]} onMouseDown={(ev) => { ev.preventDefault(); ev.stopPropagation(); onChange(e); }}
-          className={cx('rounded-full border-0 p-0', i === idx ? 'w-3 h-3 bg-fg' : 'w-1.5 h-1.5', i < idx ? 'bg-accent' : i > idx ? 'bg-line3' : '')} />
-      ))}
-    </span>
-  );
-}
-

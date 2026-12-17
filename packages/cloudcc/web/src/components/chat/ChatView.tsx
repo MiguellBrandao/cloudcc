@@ -18,6 +18,7 @@ export function ChatView(p: {
   mode: PermissionMode; setMode: (m: PermissionMode) => void;
   model: string; setModel: (m: string) => void;
   effort: EffortLevel; setEffort: (e: EffortLevel) => void;
+  ultracode: boolean; setUltracode: (u: boolean) => void;
   onSend: (text: string, attachments: Attachment[]) => void;
   /** new session with more than one Claude profile: pick which account runs it */
   profiles?: { id: string; label: string }[];
@@ -91,7 +92,7 @@ export function ChatView(p: {
       <div className="px-3 min-[900px]:px-6 pb-4 pt-1 shrink-0" style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}>
         <div className="chat-col">
           <Composer meta={p.meta} running={running} disabled={false}
-            mode={p.mode} onMode={p.setMode} model={p.model} onModel={p.setModel} effort={p.effort} onEffort={p.setEffort}
+            mode={p.mode} onMode={p.setMode} model={p.model} onModel={p.setModel} effort={p.effort} onEffort={p.setEffort} ultracode={p.ultracode} onUltracode={p.setUltracode} stopping={live.interrupting}
             usage={live.usage} projectId={p.projectId} cwd={p.cwd} profileId={p.profileId} sessionId={live.sessionId ?? p.sessionId} title={p.title} messages={messages}
             onSend={p.onSend} onStop={live.interrupt} onNewSession={p.onNewSession} onExport={() => exportMarkdown(p.title, messages)} />
         </div>

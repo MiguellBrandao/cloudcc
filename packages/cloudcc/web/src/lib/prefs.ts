@@ -9,10 +9,11 @@ export function setLastView(v: string) {
   if (v === 'chat' || v === 'shell') localStorage.setItem('cloudcc.lastView', v);
 }
 
-export function getLastModel(): { model?: string; effort?: string; mode?: string } {
+/** model '' = Claude Code's default model; a missing key = never chosen */
+export function getLastModel(): { model?: string; effort?: string; mode?: string; ultracode?: boolean } {
   try { return JSON.parse(localStorage.getItem('cloudcc.chatPrefs') || '{}'); } catch { return {}; }
 }
-export function setLastModel(p: { model?: string; effort?: string; mode?: string }) {
+export function setLastModel(p: { model?: string; effort?: string; mode?: string; ultracode?: boolean }) {
   localStorage.setItem('cloudcc.chatPrefs', JSON.stringify({ ...getLastModel(), ...p }));
 }
 

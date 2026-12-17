@@ -6,6 +6,7 @@ import { AppContext } from './lib/appContext';
 import { Sidebar } from './components/Sidebar';
 import { BottomNav, MobileFab, MobileTopBar } from './components/MobileNav';
 import { CommandPalette } from './components/CommandPalette';
+import { LocalFileHost } from './components/LocalFile';
 import { ErrorNote, Loading, LogoMark } from './components/ui';
 import { SetupPage } from './pages/Setup';
 import { LoginPage } from './pages/Login';
@@ -128,6 +129,7 @@ function Shell({ status }: { status: StatusResponse }) {
         <BottomNav />
       </div>
       <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} overview={overview} profileFilter={effectiveFilter} />
+      <LocalFileHost />
     </AppContext.Provider>
   );
 }

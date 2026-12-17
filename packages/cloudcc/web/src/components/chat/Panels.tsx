@@ -45,7 +45,7 @@ export function StatusBox({ target, onClose, onMcp, rows }: {
     </button>
   ) : loading;
   return (
-    <FloatBox title="Status" onClose={onClose} width={560}>
+    <FloatBox title="Status" onClose={onClose} place="center" width={560}>
       <div className="overflow-y-auto px-4 pb-4 flex flex-col gap-3 text-[13.5px]">
         <Section title="Session" rows={session} />
         <div className="border-t border-line" />

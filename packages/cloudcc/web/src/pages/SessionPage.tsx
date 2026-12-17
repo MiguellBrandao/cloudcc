@@ -64,9 +64,11 @@ export function SessionPage() {
   const live = useLiveChat(session?.liveSource === 'app' ? session.liveId : undefined);
   const prefs = getLastModel();
   const [mode, setModeState] = useState<PermissionMode>((prefs.mode as PermissionMode) || 'auto');
-  const [model, setModelState] = useState<string>(prefs.model || '');
+  // undefined: never chosen, so a resumed session keeps its model; '' = Claude Code's default model
+  const [model, setModelState] = useState<string | undefined>(prefs.model);
   const [effort, setEffortState] = useState<EffortLevel>((prefs.effort as EffortLevel) || 'high');
-  const effectiveModel = model || session?.model || meta?.models[0]?.value || 'claude-opus-5-5';
+  const [ultracode, setUltracodeState] = useState<boolean>(!!prefs.ultracode);
+  const effectiveModel = model ?? session?.model ?? '';
 
   useEffect(() => { if (live.mode) setModeState(live.mode); }, [live.mode]);
 
@@ -82,12 +84,13 @@ export function SessionPage() {
 
   const setMode = (m: PermissionMode) => { setModeState(m); setLastModel({ mode: m }); live.setMode(m); };
   const setModel = (m: string) => { setModelState(m); setLastModel({ model: m }); live.setModel(m); };
-  const setEffort = (e: EffortLevel) => { setEffortState(e); setLastModel({ effort: e }); };
+  const setEffort = (e: EffortLevel) => { setEffortState(e); setLastModel({ effort: e }); live.setFlags(e, ultracode); };
+  const setUltracode = (u: boolean) => { setUltracodeState(u); setLastModel({ ultracode: u }); live.setFlags(effort, u); };
 
   const onSend = (text: string, attachments: Attachment[]) => {
     if (!profileId || !cwd) { live.setError('This session has no folder to run in.'); return; }
     if (live.liveId && live.state !== 'stopped' && live.state !== 'error') live.send(text, attachments);
-    else live.start({ profileId, cwd, resume: createdId ?? routeSession, model: effectiveModel, effort, permissionMode: mode, text, attachments });
+    else live.start({ profileId, cwd, resume: createdId ?? routeSession, model: effectiveModel, effort, permissionMode: mode, ultracode, text, attachments });
   };
 
   // ---- tabs ----
@@ -144,7 +147,7 @@ export function SessionPage() {
           <div className={tab === 'chat' ? 'flex-1 min-h-0 flex flex-col' : 'hidden'}>
             <ChatView history={transcript?.messages ?? []} live={live} meta={meta} projectId={projectId} isNew={isNew}
               externalPid={external ? session?.pid : undefined}
-              mode={mode} setMode={setMode} model={effectiveModel} setModel={setModel} effort={effort} setEffort={setEffort} onSend={onSend}
+              mode={mode} setMode={setMode} model={effectiveModel} setModel={setModel} effort={effort} setEffort={setEffort} ultracode={ultracode} setUltracode={setUltracode} onSend={onSend}
               profiles={isNew ? overview?.profiles.filter((pr) => pr.enabled).map((pr) => ({ id: pr.id, label: pr.label })) : undefined}
               profileId={profileId}
               onProfile={(id) => { const n = new URLSearchParams(params); n.set('profileId', id); setParams(n, { replace: true }); }}

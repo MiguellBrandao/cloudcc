@@ -44,10 +44,11 @@ import { VERSION } from './version.js';
 const HttpError = files.HttpError;
 
 const MODELS: MetaResponse['models'] = [
-  { value: 'claude-opus-5-5', label: 'Opus 5.5', note: 'most capable' },
-  { value: 'claude-sonnet-5-5', label: 'Sonnet 5.5', note: 'balanced' },
-  { value: 'claude-haiku-5-5', label: 'Haiku 5.5', note: 'fastest' },
-  { value: 'claude-fable-5-2', label: 'Fable 5.2', note: 'frontier' },
+  // Same order and wording as the model menu of the Claude extension for VS Code.
+  { value: 'claude-opus-5-5', label: 'Opus 5.5', note: 'For complex work and everyday tasks' },
+  { value: 'claude-fable-5-2', label: 'Fable 5.2', note: 'For your toughest challenges' },
+  { value: 'claude-sonnet-5-5', label: 'Sonnet 5.5', note: 'Most efficient for simpler tasks' },
+  { value: 'claude-haiku-5-5', label: 'Haiku 5.5', note: 'Fastest for quick answers' },
 ];
 const COMMANDS: MetaResponse['commands'] = [
   { name: 'compact', description: 'Summarize the conversation to free context' },
@@ -434,6 +435,26 @@ export function createApp() {
       commands: COMMANDS,
     };
     return c.json(res);
+  });
+
+  // ---- a local file Claude mentions in a message (absolute path), read-only ----
+  app.get('/api/local-file', (c) => {
+    const file = files.localFile(c.req.query('path') ?? '');
+    if (c.req.query('raw') === '1') {
+      const type = files.mediaType(file.path);
+      if (!type.startsWith('image/')) throw new HttpError(415, 'Only images are served raw');
+      if (file.size > files.LOCAL_MAX_IMAGE) throw new HttpError(413, 'That image is too large to show');
+      // read whole (size-capped above): a Node stream handed to Response can crash the process on close
+      return new Response(fs.readFileSync(file.path), {
+        headers: {
+          'Content-Type': type,
+          'Content-Length': String(file.size),
+          'Cache-Control': 'private, max-age=60',
+          'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+        },
+      });
+    }
+    return c.json(files.readLocalFile(file.path, file.size));
   });
 
   // ---- files ----

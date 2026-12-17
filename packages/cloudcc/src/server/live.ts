@@ -83,10 +83,12 @@ export class LiveSession {
   constructor(
     readonly profileId: string,
     readonly cwd: string,
+    /** '' = Claude Code's default model */
     public model: string,
-    readonly effort: EffortLevel,
+    public effort: EffortLevel,
     public mode: PermissionMode,
     resume?: string,
+    public ultracode = false,
   ) {
     const prof = profileById(profileId);
     const env: Record<string, string | undefined> = { ...process.env };
@@ -99,8 +101,9 @@ export class LiveSession {
       prompt: this.input,
       options: {
         cwd,
-        model,
+        model: model || undefined,
         effort,
+        ...(ultracode ? { settings: { ultracode: true } } : {}),
         permissionMode: mode,
         resume,
         includePartialMessages: true,
@@ -161,6 +164,9 @@ export class LiveSession {
     const content = contentFor(text, attachments);
     this.emit({ kind: 'message', message: { id: uuid, role: 'user', blocks: blocksFrom(content, 'user'), ts: Date.now() } });
     this.input.push({ type: 'user', message: { role: 'user', content }, parent_tool_use_id: null, uuid });
+    // a new turn: the next Stop may interrupt again
+    this.lastInterruptAt = 0;
+    this.interruptNoticed = false;
     this.setState('running');
   }
 
@@ -172,9 +178,26 @@ export class LiveSession {
     this.emit({ kind: 'message', message: { id: `notice-${crypto.randomBytes(6).toString('hex')}`, role: 'system', blocks: [{ type: 'notice', tone, text }], ts: Date.now() } });
   }
 
+  /** when the last interrupt landed, to quiet the error result it produces */
   private interruptedAt = 0;
+  /** for repeat Stop clicks (or Stop plus Esc): the first one wins */
+  private interrupting = false;
+  private lastInterruptAt = 0;
+  private interruptNoticed = false;
 
   async interrupt() {
+    const now = Date.now();
+    if (this.interrupting || now - this.lastInterruptAt < 4000) return;
+    this.interrupting = true;
+    this.lastInterruptAt = now;
+    try {
+      await this.doInterrupt();
+    } finally {
+      this.interrupting = false;
+    }
+  }
+
+  private async doInterrupt() {
     const wasWorking = this.state === 'running' || this.pending.size > 0;
     this.interruptedAt = Date.now();
     for (const [id, p] of this.pending) {
@@ -184,7 +207,10 @@ export class LiveSession {
     }
     this.register();
     await this.q.interrupt().catch(() => {});
-    if (wasWorking) this.notice('info', 'Interrupted. Tell Claude what to do instead.');
+    if (wasWorking && !this.interruptNoticed) {
+      this.interruptNoticed = true;
+      this.notice('info', 'Interrupted. Tell Claude what to do instead.');
+    }
   }
 
   async setMode(mode: PermissionMode) {
@@ -194,7 +220,20 @@ export class LiveSession {
 
   async setModel(model: string) {
     this.model = model;
-    await this.q.setModel(model).catch(() => {});
+    await this.q.setModel(model || undefined).catch(() => {});
+  }
+
+  /** Effort and Ultracode, applied mid-session. Both keys go together: an effort change alone turns Ultracode off. */
+  async setFlags(effort: EffortLevel, ultracode: boolean) {
+    if (effort === this.effort && ultracode === this.ultracode) return;
+    const turnedOn = ultracode && !this.ultracode;
+    try {
+      await this.q.applyFlagSettings({ effortLevel: effort, ultracode });
+      this.effort = effort;
+      this.ultracode = ultracode;
+    } catch (e) {
+      this.notice('warn', turnedOn ? `Ultracode could not be turned on: ${(e as Error).message}` : `The setting could not be changed: ${(e as Error).message}`);
+    }
   }
 
   resolvePermission(requestId: string, decision: 'allow' | 'allow_always' | 'deny', message?: string) {
@@ -352,7 +391,7 @@ export function handleChatSocket(ws: WebSocket) {
       if (msg.type === 'start') {
         if (!profileById(msg.profileId)) return fail('Unknown profile');
         const existing = msg.resume ? liveForSession(msg.profileId, msg.resume) : undefined;
-        const live = existing ?? new LiveSession(msg.profileId, msg.cwd, msg.model, msg.effort, msg.permissionMode, msg.resume);
+        const live = existing ?? new LiveSession(msg.profileId, msg.cwd, msg.model ?? '', msg.effort, msg.permissionMode, msg.resume, !!msg.ultracode);
         if (!existing) sessions.set(live.liveId, live);
         ws.send(JSON.stringify({ type: 'started', clientRef: msg.clientRef, liveId: live.liveId } satisfies ChatServerMessage));
         live.subscribe(ws);
@@ -379,6 +418,9 @@ export function handleChatSocket(ws: WebSocket) {
           break;
         case 'set_model':
           await live.setModel(msg.model);
+          break;
+        case 'set_flags':
+          await live.setFlags(msg.effort, !!msg.ultracode);
           break;
         case 'permission':
           live.resolvePermission(msg.requestId, msg.decision, msg.message);
