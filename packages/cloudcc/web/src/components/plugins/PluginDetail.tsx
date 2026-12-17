@@ -5,7 +5,7 @@ import { errMsg } from '../../lib/api';
 import { useAsync } from '../../lib/useAsync';
 import { FloatBox } from '../FloatBox';
 import { Badge, Button, ErrorNote, Notice, Spinner, Switch, useDialog } from '../ui';
-import { formatCount, pluginsApi, ScopeBadge, Segmented, summarize, type PluginTarget } from './shared';
+import { formatCount, PluginIcon, pluginsApi, ScopeBadge, Segmented, summarize, type PluginTarget } from './shared';
 
 function Section({ icon, title, items }: { icon: React.ReactNode; title: string; items: string[] }) {
   if (!items.length) return null;
@@ -67,7 +67,7 @@ export function PluginDetailModal({ id, target, onClose, onChanged, onEditFiles,
 
   return (
     <FloatBox place="center" width={600} tall onClose={onClose}
-      title={<span className="flex items-center gap-2.5 min-w-0"><span className="w-8 h-8 rounded-lg bg-chip inline-flex items-center justify-center text-accent shrink-0"><Puzzle size={16} /></span><span className="truncate">{inst?.displayName ?? d?.name ?? id.split('@')[0]}</span></span>}
+      title={<span className="flex items-center gap-2.5 min-w-0">{inst?.builtin ? <span className="w-8 h-8 rounded-lg bg-chip inline-flex items-center justify-center text-accent shrink-0"><Puzzle size={16} /></span> : <PluginIcon src={d?.icon} name={d?.name ?? id} size={32} />}<span className="truncate">{inst?.displayName ?? d?.name ?? id.split('@')[0]}</span></span>}
       footer={d && (
         <div className="flex flex-wrap items-center gap-2 justify-end">
           {err && <div className="w-full"><ErrorNote>{err}</ErrorNote></div>}
@@ -132,6 +132,8 @@ export function PluginDetailModal({ id, target, onClose, onChanged, onEditFiles,
               {approval && (<>
                 <div className="text-[13px] text-soft">{approval.message}</div>
                 <pre className="m-0 font-mono text-[12px] bg-deep border border-line rounded-lg p-2.5 whitespace-pre-wrap break-all">{approval.command}</pre>
+                {approval.mode && <div className="text-[12px] text-dim">{approval.mode === 'link' ? 'Claude Code uses the folder this command prints where it is, without copying it.' : `Mode: ${approval.mode}`}</div>}
+                <div className="text-[12px] text-dim">Installs for {scope === 'user' ? 'every project' : scope === 'project' ? 'this project, shared' : 'this project, only you'}.</div>
               </>)}
             </div>
           )}

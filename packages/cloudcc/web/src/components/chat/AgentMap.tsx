@@ -120,7 +120,7 @@ export function AgentMapPanel({ model, contextTokens, activity }: {
   const total = agents.length + 1;
   return (
     <div className="flex flex-col gap-3 p-1">
-      <div className="text-[13px] text-muted px-2">{total} agent{total === 1 ? '' : 's'}</div>
+      <div className="text-[13px] text-muted px-2">{total} agent{total === 1 ? '' : 's'}{activity.activeAgents > 0 && <span className="text-accent"> · {activity.activeAgents} running</span>}</div>
       <div>
         <div className="px-2 pb-1 text-[11px] uppercase tracking-[.1em] text-dim">Main</div>
         <div className="flex items-center gap-3 px-2 py-2 rounded-lg">

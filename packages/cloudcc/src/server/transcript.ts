@@ -20,13 +20,20 @@ function harnessText(t: string): 'notification' | 'hidden' | undefined {
   return undefined;
 }
 
-/** One quiet line per finished background task: Agent “X” finished · 1m 47s */
+/** One quiet line for a finished background task: Agent “X” finished · 1m 47s */
+export function notificationLine(n: { summary?: string; status?: string; durationMs?: number }): string {
+  let line = (n.summary ?? (n.status ? `Background task ${n.status}` : 'Background task finished')).replace(/^Agent "(.+)"/, 'Agent “$1”').replace(/^Background command "(.+?)"/, 'Background command “$1”');
+  if (n.durationMs) line += ` · ${fmtDuration(n.durationMs)}`;
+  return line;
+}
+
+/** Message id of a notification line: the same whether it came live (task_notification) or from the transcript file. */
+export function notificationId(n: { taskId?: string; status?: string; durationMs?: number }) {
+  return `task-${n.taskId}-${n.status ?? 'completed'}-${n.durationMs ?? ''}`;
+}
+
 function notificationLines(text: string): string[] {
-  return parseTaskNotifications(text).map((n) => {
-    let line = (n.summary ?? (n.status ? `Background task ${n.status}` : 'Background task finished')).replace(/^Agent "(.+)"/, 'Agent “$1”').replace(/^Background command "(.+?)"/, 'Background command “$1”');
-    if (n.durationMs) line += ` · ${fmtDuration(n.durationMs)}`;
-    return line;
-  });
+  return parseTaskNotifications(text).map(notificationLine);
 }
 
 function toolResultText(content: unknown): string {
@@ -116,7 +123,9 @@ export function readTranscript(file: string): ChatMessage[] {
       if (kind === 'hidden') continue;
       if (kind === 'notification') {
         const lines = notificationLines(raw);
-        if (lines.length) out.push({ id: d.uuid ?? `n${out.length}`, role: 'system', blocks: lines.map((text) => ({ type: 'text' as const, text })), ts });
+        const one = parseTaskNotifications(raw);
+        const id = one.length === 1 && one[0].taskId ? notificationId(one[0]) : d.uuid ?? `n${out.length}`;
+        if (lines.length && !out.some((m) => m.id === id)) out.push({ id, role: 'system', blocks: lines.map((text) => ({ type: 'text' as const, text })), ts });
         continue;
       }
       const blocks = blocksFrom(d.message?.content, 'user');

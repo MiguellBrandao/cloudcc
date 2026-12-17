@@ -43,6 +43,7 @@ import { handleChatSocket, liveForSession } from './live.js';
 import { attachShell } from './shell.js';
 import * as insight from './insight.js';
 import * as plugins from './plugins.js';
+import { getIcon } from './icons.js';
 import { VERSION } from './version.js';
 
 const HttpError = files.HttpError;
@@ -311,7 +312,7 @@ export function createApp() {
   // ---- profiles ----
   app.get('/api/profiles', (c) => {
     syncProfiles();
-    return c.json(buildOverview().profiles);
+    return c.json(buildOverview().profiles.map((p) => ({ ...p, chrome: insight.chromeFor(p.id) })));
   });
   app.post('/api/profiles/rescan', (c) => {
     syncProfiles();
@@ -329,7 +330,7 @@ export function createApp() {
     return c.json(buildOverview().profiles);
   });
   app.put('/api/profiles/:id', async (c) => {
-    const patch = await c.req.json<{ label?: string; enabled?: boolean; isDefault?: boolean }>();
+    const patch = await c.req.json<{ label?: string; enabled?: boolean; isDefault?: boolean; chrome?: boolean | null }>();
     const id = c.req.param('id');
     updateConfig((cf) => {
       const p = cf.profiles.find((x) => profileIdFor(x.dir) === id);
@@ -337,7 +338,13 @@ export function createApp() {
       if (patch.label !== undefined) p.label = patch.label.trim() || p.label;
       if (patch.enabled !== undefined) p.enabled = patch.enabled;
       if (patch.isDefault) cf.profiles.forEach((x) => (x.isDefault = x === p));
+      if (patch.chrome !== undefined) {
+        if (patch.chrome === null) delete p.chrome;
+        else p.chrome = !!patch.chrome;
+      }
     });
+    // idle probes keep the old --chrome choice; new chats and probes pick up the new one
+    if (patch.chrome !== undefined) insight.closeProbesFor(id);
     invalidateOverview();
     return c.json({ ok: true });
   });
@@ -460,6 +467,20 @@ export function createApp() {
   app.get('/api/plugins/available', async (c) => c.json(await plugins.available(pluginTarget(c), c.req.query('q') ?? '', c.req.query('marketplace') ?? '',
     Number(c.req.query('page') ?? 0), Number(c.req.query('pageSize') ?? 30), c.req.query('fresh') === '1')));
   app.get('/api/plugins/details', async (c) => c.json(await plugins.details(pluginTarget(c), c.req.query('id') ?? '')));
+  // icons found and cached by the server: same origin, so the page never calls other sites (see icons.ts)
+  app.get('/api/plugins/icon/:key', async (c) => {
+    const icon = await getIcon(c.req.param('key'));
+    if (!icon) return new Response(null, { status: 404, headers: { 'Cache-Control': 'private, max-age=600' } });
+    return new Response(new Uint8Array(icon.body), {
+      headers: {
+        'Content-Type': icon.type,
+        'Content-Length': String(icon.body.length),
+        'Cache-Control': 'private, max-age=86400',
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+      },
+    });
+  });
   app.post('/api/plugins/install', async (c) => {
     const b = await pbody<{ id: string; scope: string; confirm?: boolean; acceptCommand?: string }>(c);
     // answers PluginCommandApproval when the plugin installs by running a command the person must see first

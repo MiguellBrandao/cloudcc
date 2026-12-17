@@ -111,11 +111,11 @@ const tag = (s: string, name: string) => new RegExp(`<${name}>([\\s\\S]*?)</${na
 
 /** All <task-notification> blocks in a piece of text. */
 export function parseTaskNotifications(text: string) {
-  const out: { taskId?: string; toolUseId?: string; status?: string; summary?: string; tokens?: number; toolUses?: number; durationMs?: number }[] = [];
+  const out: { taskId?: string; toolUseId?: string; status?: string; summary?: string; result?: string; tokens?: number; toolUses?: number; durationMs?: number }[] = [];
   for (const m of text.matchAll(/<task-notification>([\s\S]*?)<\/task-notification>/g)) {
     const b = m[1];
     const num = (n: string) => { const v = Number(tag(b, n)); return Number.isFinite(v) && tag(b, n) ? v : undefined; };
-    out.push({ taskId: tag(b, 'task-id'), toolUseId: tag(b, 'tool-use-id'), status: tag(b, 'status'), summary: tag(b, 'summary'), tokens: num('subagent_tokens'), toolUses: num('tool_uses'), durationMs: num('duration_ms') });
+    out.push({ taskId: tag(b, 'task-id'), toolUseId: tag(b, 'tool-use-id'), status: tag(b, 'status'), summary: tag(b, 'summary'), result: tag(b, 'result'), tokens: num('subagent_tokens'), toolUses: num('tool_uses'), durationMs: num('duration_ms') });
   }
   return out;
 }
@@ -171,6 +171,8 @@ function onMainLine(st: MainState, line: string) {
       if (!l) continue;
       if (n.taskId && !l.agentId) { l.agentId = n.taskId; st.byAgent.set(n.taskId, l.toolUseId); }
       l.background = true;
+      // a background agent's report comes in its notification (the tool_result only said it started)
+      if (n.result) l.report = n.result;
       // the same notification is written more than once (queued, then delivered): keep the first sighting
       if (l.notif && l.notif.durationMs === n.durationMs && l.notif.status === (n.status ?? 'completed')) continue;
       l.notif = { status: n.status ?? 'completed', ts, tokens: n.tokens, toolUses: n.toolUses, durationMs: n.durationMs };

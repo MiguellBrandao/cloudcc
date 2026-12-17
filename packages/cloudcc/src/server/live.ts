@@ -13,8 +13,9 @@ import type {
   PermissionMode,
 } from '../shared/api.js';
 import { appLive, invalidateOverview, profileById, profileIdFor } from './indexer.js';
-import { blocksFrom } from './transcript.js';
+import { blocksFrom, notificationId, notificationLine } from './transcript.js';
 import { awakeHold, awakeRelease } from './system.js';
+import { chromeArgs } from './insight.js';
 
 /** A push-based async iterable used as the streaming input of query(). */
 class Pushable<T> implements AsyncIterable<T> {
@@ -108,6 +109,8 @@ export class LiveSession {
         resume,
         includePartialMessages: true,
         env,
+        // Claude in Chrome, as the CLI and the VS Code extension enable it (see chromeFor)
+        extraArgs: chromeArgs(profileId),
         systemPrompt: { type: 'preset', preset: 'claude_code' },
         canUseTool: (toolName, input, opts) => this.askPermission(toolName, input, opts),
         stderr: (d) => {
@@ -287,6 +290,8 @@ export class LiveSession {
 
   private async pump() {
     const assistantBlocks = new Map<string, ChatMessage>();
+    /** background agents and commands started in this process, by tool_use id, to name their end */
+    const launches = new Map<string, { kind: 'Agent' | 'Background command'; label: string }>();
     let currentId = '';
     try {
       for await (const m of this.q) {
@@ -297,6 +302,14 @@ export class LiveSession {
               this.initEvent = { kind: 'init', sessionId: m.session_id, model: m.model, permissionMode: m.permissionMode as PermissionMode, commands: m.slash_commands };
               this.emit(this.initEvent);
               this.register();
+            } else if (m.subtype === 'task_notification' && !m.ambient && !m.skip_transcript) {
+              // A background agent or command ended: the same quiet line the transcript file shows. The SDK's
+              // summary is the agent's report, so the line is built from the tool call that started it.
+              const launch = m.tool_use_id ? launches.get(m.tool_use_id) : undefined;
+              const verb = m.status === 'completed' ? 'finished' : m.status;
+              const summary = launch ? `${launch.kind} "${launch.label}" ${verb}` : `Background task ${verb}`;
+              const n = { taskId: m.task_id, status: m.status, summary, durationMs: m.usage?.duration_ms ?? m.duration_ms };
+              this.emit({ kind: 'message', message: { id: notificationId(n), role: 'system', blocks: [{ type: 'text', text: notificationLine(n) }], ts: Date.now() } });
             }
             break;
           case 'stream_event': {
@@ -327,7 +340,14 @@ export class LiveSession {
               msg = { id: apiId, role: 'assistant', blocks: [], ts: Date.now(), model: (m.message as any).model };
               assistantBlocks.set(apiId, msg);
             }
-            msg.blocks.push(...blocksFrom((m.message as any).content, 'assistant'));
+            const fresh = blocksFrom((m.message as any).content, 'assistant');
+            for (const b of fresh) {
+              if (b.type !== 'tool_use') continue;
+              const label = String(b.input.description ?? b.input.command ?? '').split('\n')[0].slice(0, 80);
+              if (b.name === 'Agent' || b.name === 'Task') launches.set(b.id, { kind: 'Agent', label: label || 'Sub-agent' });
+              else if (b.name === 'Bash' && b.input.run_in_background) launches.set(b.id, { kind: 'Background command', label });
+            }
+            msg.blocks.push(...fresh);
             if (msg.blocks.length) this.emit({ kind: 'message', message: { ...msg, blocks: [...msg.blocks] } });
             break;
           }

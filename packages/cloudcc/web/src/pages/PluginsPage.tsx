@@ -11,7 +11,7 @@ import { shortPath } from '../lib/format';
 import { Page, PageHeader, SearchBox } from '../components/lists';
 import { Badge, Button, cx, EmptyState, ErrorNote, IconButton, Notice, Spinner, Switch, Toast, useDialog } from '../components/ui';
 import {
-  ConnectorDot, Menu, MenuItem, pluginsApi, prefillComposer, resultNote, ScopeBadge, Select, STATUS_TEXT, summarize, type PluginTarget,
+  ConnectorDot, Menu, MenuItem, PluginIcon, pluginsApi, prefillComposer, resultNote, ScopeBadge, Select, STATUS_TEXT, summarize, type PluginTarget,
 } from '../components/plugins/shared';
 import { PluginDetailModal } from '../components/plugins/PluginDetail';
 import { ConnectorForm } from '../components/plugins/ConnectorForm';
@@ -124,7 +124,7 @@ export function PluginsPage() {
     <div key={p.id} className={cx('bg-surface border border-line rounded-[14px] p-4 flex flex-col gap-2.5 min-w-0 hover:border-line3 transition-colors', !p.enabled && 'opacity-75')}>
       <div className="flex items-start gap-3 min-w-0">
         <button type="button" onClick={() => setModal({ kind: 'detail', id: p.id })} className="flex-1 min-w-0 flex items-start gap-3 text-left bg-transparent border-0 p-0 text-fg">
-          <span className="w-[34px] h-[34px] rounded-[9px] bg-chip inline-flex items-center justify-center text-accent shrink-0"><Puzzle size={17} /></span>
+          {p.builtin ? <span className="w-[34px] h-[34px] rounded-[9px] bg-chip inline-flex items-center justify-center text-accent shrink-0"><Puzzle size={17} /></span> : <PluginIcon src={p.icon} name={p.displayName ?? p.name} />}
           <span className="min-w-0 flex-1">
             <span className="block font-semibold text-[15px] truncate">{p.displayName ?? p.name}</span>
             <span className="block text-[12px] text-dim truncate">{p.marketplace === 'skills-dir' ? 'Made on this computer' : p.builtin ? 'Built into Claude Code' : p.marketplace}{p.version ? ` · v${p.version}` : ''}</span>
@@ -172,9 +172,9 @@ export function PluginsPage() {
       <div key={c.name} className="border-b border-line last:border-b-0">
         <div className="flex items-center gap-3 px-4 py-3 min-w-0">
           <button type="button" onClick={() => setOpenConn(expanded ? null : c.name)} aria-expanded={expanded} className="flex-1 min-w-0 flex items-center gap-3 bg-transparent border-0 p-0 text-left text-fg">
-            <ConnectorDot c={c} />
+            <PluginIcon src={c.icon} name={c.displayName} size={28} />
             <span className="flex-1 min-w-0">
-              <span className="flex items-center gap-2 min-w-0"><span className="text-[14.5px] truncate">{c.displayName}</span>
+              <span className="flex items-center gap-2 min-w-0"><ConnectorDot c={c} /><span className="text-[14.5px] truncate">{c.displayName}</span>
                 {c.type !== 'other' && <span className="text-[11px] text-dim uppercase tracking-wide shrink-0">{c.type}</span>}</span>
               <span className="block text-[12.5px] text-muted truncate">
                 {STATUS_TEXT[state] ?? state}{c.tools?.length ? ` · ${c.tools.length} tools` : ''}{c.plugin ? ` · from ${c.plugin}` : ''}{c.target ? ` · ${c.target}` : ''}
@@ -188,7 +188,7 @@ export function PluginsPage() {
           ) : null}
         </div>
         {expanded && (
-          <div className="px-4 pb-3.5 pl-9 flex flex-col gap-2 text-[13px]">
+          <div className="px-4 pb-3.5 pl-14 flex flex-col gap-2 text-[13px]">
             {c.error && <div className="text-danger break-words">{c.error}</div>}
             {c.status === 'needs-auth' && <div className="text-muted">Sign in from a chat with /mcp, or with <span className="font-mono">claude mcp login {c.name}</span> in a terminal.</div>}
             {c.target && <div className="font-mono text-[12px] text-soft break-all">{c.target}</div>}

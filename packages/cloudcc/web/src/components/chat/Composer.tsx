@@ -113,12 +113,16 @@ export function Composer(p: ComposerProps) {
     return () => document.removeEventListener('mousedown', h, true);
   }, [panel]);
 
-  // the folder's slash commands (skills, custom and plugin commands), loaded when a menu needs them
+  // the folder's slash commands (skills, custom and plugin commands), read again each time a menu opens so a plugin
+  // installed meanwhile shows up (the server caches the list and drops it on every plugin change); the old list
+  // stays on screen until the new one arrives
   useEffect(() => {
-    if ((panel !== 'commands' && panel !== 'slash-list') || cmds) return;
-    api.get<CommandInfo[]>('/api/commands' + qs(target)).then(setCmds).catch(() => setCmds([]));
+    if (panel !== 'commands' && panel !== 'slash-list') return;
+    let alive = true;
+    api.get<CommandInfo[]>('/api/commands' + qs(target)).then((l) => { if (alive) setCmds(l); }).catch(() => { if (alive) setCmds((c) => c ?? []); });
+    return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [panel, cmds, p.profileId, p.projectId, p.cwd]);
+  }, [panel, p.profileId, p.projectId, p.cwd]);
 
   const mentionQuery = mentionMatch?.[1] ?? '';
   useEffect(() => {

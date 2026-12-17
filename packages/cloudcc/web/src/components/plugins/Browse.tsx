@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { Check, Download, Puzzle, RefreshCw } from 'lucide-react';
 import type { AvailablePluginsResponse } from '@shared/api';
 import { errMsg } from '../../lib/api';
-import { timeAgo, tintFor } from '../../lib/format';
+import { timeAgo } from '../../lib/format';
 import { Button, EmptyState, ErrorNote, Spinner } from '../ui';
-import { formatCount, pluginsApi, Select, type PluginTarget } from './shared';
+import { formatCount, PluginIcon, pluginsApi, Select, type PluginTarget } from './shared';
 
 const PAGE = 30;
 
@@ -55,7 +55,7 @@ export function Browse({ target, query, onOpen, version }: { target: PluginTarge
         {items.map((p) => (
           <button key={p.id} type="button" onClick={() => onOpen(p.id)} className="text-left bg-surface border border-line rounded-[14px] p-4 flex flex-col gap-2 hover:border-line3 transition-colors min-w-0 text-fg">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-[34px] h-[34px] rounded-[9px] bg-chip inline-flex items-center justify-center font-display font-bold shrink-0" style={{ color: tintFor(p.name) }}>{p.name[0]?.toUpperCase()}</span>
+              <PluginIcon src={p.icon} name={p.name} />
               <span className="flex-1 min-w-0">
                 <span className="block font-semibold text-[15px] truncate">{p.name}</span>
                 <span className="block text-[12px] text-dim truncate">{p.marketplace}</span>

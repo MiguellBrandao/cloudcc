@@ -39,7 +39,11 @@ export interface AuthSession {
   lastSeen: number;
 }
 
-export interface ProfileSetting { dir: string; label: string; enabled: boolean; isDefault: boolean }
+export interface ProfileSetting {
+  dir: string; label: string; enabled: boolean; isDefault: boolean;
+  /** Claude in Chrome in new chats; unset follows Claude Code's own "Enabled by default" setting */
+  chrome?: boolean;
+}
 
 export interface Config {
   version: 1;

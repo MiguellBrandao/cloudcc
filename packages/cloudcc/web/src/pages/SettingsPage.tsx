@@ -492,7 +492,7 @@ function ProfilesSection({ toast }: { toast: (m: string) => void }) {
   const dialog = useDialog();
   const load = () => api.get<Profile[]>('/api/profiles').then(setProfiles).catch((e) => setError(errMsg(e)));
   useEffect(() => { void load(); }, []);
-  const update = async (p: Profile, patch: Partial<Profile>) => {
+  const update = async (p: Profile, patch: Partial<Omit<Profile, 'chrome'>> & { chrome?: boolean | null }) => {
     try { await api.put(`/api/profiles/${encodeURIComponent(p.id)}`, patch); await load(); void refreshOverview(); } catch (e) { setError(errMsg(e)); }
   };
   const enabled = profiles?.filter((p) => p.enabled).length ?? 0;
@@ -518,6 +518,21 @@ function ProfilesSection({ toast }: { toast: (m: string) => void }) {
             </div>
             <Button variant="ghost" size="sm" onClick={async () => { const l = await dialog.prompt('Rename profile', p.label); if (l) void update(p, { label: l }); }}>Rename</Button>
             {!p.isDefault && <Button variant="ghost" size="sm" disabled={!p.enabled} onClick={() => void update(p, { isDefault: true })}>Make default</Button>}
+            {p.enabled && p.chrome && (
+              <div className="basis-full flex flex-wrap items-center gap-3 pl-1 text-[13px] text-muted">
+                <Switch label={`Claude in Chrome for ${p.label}`} checked={p.chrome.on}
+                  onChange={(v) => void update(p, { chrome: v })} />
+                <span className="flex-1 min-w-[200px]">
+                  <span className="text-fg">Claude in Chrome</span> in new chats.{' '}
+                  {p.chrome.source === 'claude'
+                    ? `Follows Claude Code's "Enabled by default" setting${p.chrome.installed ? '' : '; the extension was not found'}.`
+                    : 'Set here, instead of Claude Code\'s setting.'}
+                </span>
+                {p.chrome.source === 'cloudcc' && (
+                  <Button variant="ghost" size="sm" onClick={() => void update(p, { chrome: null })}>Use Claude Code's setting</Button>
+                )}
+              </div>
+            )}
           </div>
         ))}
       </Card>

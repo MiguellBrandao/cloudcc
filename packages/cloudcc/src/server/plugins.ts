@@ -14,6 +14,7 @@ import { profileById, tildify } from './indexer.js';
 import { closeProbesFor, envFor, probe, withTimeout } from './insight.js';
 import { liveForCwd, sessions } from './live.js';
 import { extractZip, ZipError } from './unzip.js';
+import { connectorIconSources, iconUrl, pluginIconSources } from './icons.js';
 
 // Plugins, skills and MCP connectors of one Claude profile. Reads come from the Claude Code CLI (`claude plugin
 // list --json`), the config files and a probe (live MCP status). Changes go through the CLI wherever it has a
@@ -215,6 +216,24 @@ function skillDirsUnder(dir: string) {
   } catch { return []; }
 }
 
+/** The MCP servers a plugin folder declares: .mcp.json (with or without the mcpServers key) and the manifest. */
+function mcpServersIn(root: string, manifest?: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  const file = readJsonFile<Record<string, unknown>>(path.join(root, '.mcp.json'));
+  if (file && typeof file === 'object') {
+    const inner = file.mcpServers;
+    const servers = inner && typeof inner === 'object' && !Array.isArray(inner) ? inner as Record<string, unknown> : file;
+    for (const [k, v] of Object.entries(servers)) if (v && typeof v === 'object' && !Array.isArray(v)) out[k] = v;
+  }
+  const m = manifest?.mcpServers;
+  if (m && typeof m === 'object' && !Array.isArray(m)) {
+    const mm = m as Record<string, unknown>;
+    const servers = mm.mcpServers && typeof mm.mcpServers === 'object' ? mm.mcpServers as Record<string, unknown> : mm;
+    for (const [k, v] of Object.entries(servers)) if (v && typeof v === 'object' && !Array.isArray(v)) out[k] = v;
+  }
+  return out;
+}
+
 /** Counts what a plugin folder holds, from its manifest and the usual folders. */
 export function scanPlugin(root: string | undefined, knownServers?: Record<string, unknown>): PluginComponents {
   const c: PluginComponents = { skills: [], agents: [], commands: [], mcpServers: [], hooks: 0, lspServers: 0 };
@@ -235,18 +254,68 @@ export function scanPlugin(root: string | undefined, knownServers?: Record<strin
   c.agents = listMd(path.join(root, 'agents'));
   c.commands = listMd(path.join(root, 'commands'));
   const servers = new Set<string>(Object.keys(knownServers ?? {}));
-  const mcpFile = readJsonFile<{ mcpServers?: Record<string, unknown> }>(path.join(root, '.mcp.json'));
-  for (const k of Object.keys(mcpFile?.mcpServers ?? {})) servers.add(k);
-  if (manifest.mcpServers && typeof manifest.mcpServers === 'object' && !Array.isArray(manifest.mcpServers)) {
-    const m = manifest.mcpServers as Record<string, unknown>;
-    for (const k of Object.keys((m.mcpServers as Record<string, unknown>) ?? m)) servers.add(k);
-  }
+  for (const k of Object.keys(mcpServersIn(root, manifest))) servers.add(k);
   c.mcpServers = [...servers];
   const hooks = readJsonFile<{ hooks?: Record<string, unknown[]> }>(path.join(root, 'hooks', 'hooks.json'));
   c.hooks = Object.values(hooks?.hooks ?? {}).reduce((n, v) => n + (Array.isArray(v) ? v.length : 0), 0);
   const lsp = readJsonFile<Record<string, unknown>>(path.join(root, '.lsp.json'));
   c.lspServers = lsp ? Object.keys(lsp).length : 0;
   return c;
+}
+
+// ---------------- icons ----------------
+
+interface MarketEntry { name?: string; source?: unknown; homepage?: string; repository?: unknown; author?: unknown }
+interface MarketHit { e: MarketEntry; dir: string; owner?: string }
+
+const marketIdx = new Map<string, { at: number; map: Map<string, MarketHit> }>();
+
+/** The marketplace.json entries of the profile's marketplaces on disk, by plugin id (read again after a minute). */
+function marketIndex(dir: string): Map<string, MarketHit> {
+  const hit = marketIdx.get(dir);
+  if (hit && Date.now() - hit.at < 60_000) return hit.map;
+  const map = new Map<string, MarketHit>();
+  const known = readJsonFile<Record<string, { source?: { repo?: string; url?: string }; installLocation?: string }>>(path.join(dir, 'plugins', 'known_marketplaces.json')) ?? {};
+  for (const [market, m] of Object.entries(known)) {
+    if (!m?.installLocation) continue;
+    const mdir = path.resolve(m.installLocation);
+    const j = readJsonFile<{ owner?: { name?: string }; plugins?: MarketEntry[] }>(path.join(mdir, '.claude-plugin', 'marketplace.json'));
+    const owner = githubOwnerOf(m.source?.repo ?? m.source?.url);
+    for (const e of j?.plugins ?? []) if (e && typeof e.name === 'string') map.set(`${e.name}@${market}`, { e, dir: mdir, owner });
+  }
+  marketIdx.set(dir, { at: Date.now(), map });
+  return map;
+}
+
+function githubOwnerOf(u: unknown) {
+  return typeof u === 'string' ? /^(?:https?:\/\/github\.com\/)?([A-Za-z0-9-]+)\/[\w.-]+/.exec(u)?.[1] : undefined;
+}
+
+const urlOf = (v: unknown): string | undefined => (typeof v === 'string' ? v : v && typeof v === 'object' && typeof (v as { url?: unknown }).url === 'string' ? (v as { url: string }).url : undefined);
+const authorOf = (v: unknown) => (typeof v === 'string' ? { name: v.replace(/\s*[<(].*$/, '') } : v && typeof v === 'object' ? v as { name?: string; url?: string } : undefined);
+
+/** The icon URL of a plugin, from its folder (installed, or kept inside a marketplace) and its listing. */
+function pluginIcon(t: Target, id: string, opts: { root?: string; source?: CliAvailable['source']; manifest?: Record<string, unknown> } = {}): string | undefined {
+  const m = marketIndex(t.dir).get(id);
+  let root = opts.root;
+  const ms = m?.e.source;
+  if (!root && m && typeof ms === 'string') {
+    const r = path.resolve(m.dir, ms);
+    if (r.startsWith(m.dir + path.sep)) root = r;
+  }
+  const src = opts.source && typeof opts.source === 'object' ? opts.source : undefined;
+  const msrc = ms && typeof ms === 'object' ? ms as { url?: string; repo?: string } : undefined;
+  const man = opts.manifest ?? (root ? readJsonFile<Record<string, unknown>>(path.join(root, '.claude-plugin', 'plugin.json')) : undefined);
+  const author = authorOf(m?.e.author) ?? authorOf(man?.author);
+  return iconUrl(pluginIconSources({
+    root,
+    homepage: urlOf(m?.e.homepage) ?? urlOf(man?.homepage),
+    repositories: [urlOf(m?.e.repository), msrc?.url, msrc?.repo, src?.url, src?.repo, urlOf(man?.repository)],
+    authorName: author?.name,
+    authorUrl: author?.url,
+    marketOwner: m?.owner,
+    mcpUrls: root ? Object.values(mcpServersIn(root, man)).map((c) => (c && typeof c === 'object' ? urlOf(c) : undefined)).filter((u): u is string => !!u).slice(0, 3) : undefined,
+  }));
 }
 
 // ---------------- installed plugins ----------------
@@ -272,7 +341,7 @@ function toInstalled(t: Target, p: CliPlugin): InstalledPlugin {
   const { name, marketplace } = splitId(p.id);
   const builtin = marketplace === 'builtin';
   const root = p.installPath;
-  const manifest = root ? readJsonFile<{ description?: string; displayName?: string }>(path.join(root, '.claude-plugin', 'plugin.json')) : undefined;
+  const manifest = root ? readJsonFile<{ description?: string; displayName?: string } & Record<string, unknown>>(path.join(root, '.claude-plugin', 'plugin.json')) : undefined;
   const skillsRoot = path.resolve(t.dir, 'skills') + path.sep;
   return {
     id: p.id,
@@ -291,6 +360,7 @@ function toInstalled(t: Target, p: CliPlugin): InstalledPlugin {
     installedAt: p.installedAt,
     lastUpdated: p.lastUpdated,
     category: p.category,
+    icon: builtin ? undefined : pluginIcon(t, p.id, { root, manifest }),
   };
 }
 
@@ -456,6 +526,7 @@ async function listConnectors(t: Target): Promise<{ list: ConnectorInfo[]; error
     const scope = f?.scope ?? s.scope ?? (s as { source?: string }).source ?? 'other';
     const plugin = /^plugin:([^:]+):/.exec(s.name)?.[1];
     const displayName = s.name.replace(/^claude\.ai /, '').replace(/^plugin:[^:]+:/, '');
+    const cfg = (f?.cfg ?? s.config) as McpConfig | undefined;
     out.push({
       name: s.name,
       displayName,
@@ -468,16 +539,17 @@ async function listConnectors(t: Target): Promise<{ list: ConnectorInfo[]; error
       enabled: s.status !== 'disabled' && !disabled.has(s.name),
       removable: !!f,
       toggleable: !!t.projectId,
+      icon: plugin ? undefined : iconUrl(connectorIconSources(displayName, cfg?.url)),
     });
     done.add(s.name);
   }
   for (const [n, f] of files) {
     if (done.has(n)) continue;
-    out.push({ name: n, displayName: n, scope: f.scope, ...describeConfig(f.cfg), enabled: !disabled.has(n), removable: true, toggleable: !!t.projectId });
+    out.push({ name: n, displayName: n, scope: f.scope, ...describeConfig(f.cfg), enabled: !disabled.has(n), removable: true, toggleable: !!t.projectId, icon: iconUrl(connectorIconSources(n, f.cfg.url)) });
   }
   for (const n of disabled) {
     if (done.has(n) || files.has(n)) continue;
-    out.push({ name: n, displayName: n.replace(/^claude\.ai /, ''), scope: n.startsWith('claude.ai ') ? 'claudeai' : 'other', type: n.startsWith('claude.ai ') ? 'claude.ai' : 'other', status: 'disabled', enabled: false, removable: false, toggleable: !!t.projectId });
+    out.push({ name: n, displayName: n.replace(/^claude\.ai /, ''), icon: iconUrl(connectorIconSources(n.replace(/^claude\.ai /, ''))), scope: n.startsWith('claude.ai ') ? 'claudeai' : 'other', type: n.startsWith('claude.ai ') ? 'claude.ai' : 'other', status: 'disabled', enabled: false, removable: false, toggleable: !!t.projectId });
   }
   return { list: out, error };
 }
@@ -558,6 +630,11 @@ export async function overview(t: Target): Promise<PluginsOverview> {
   if (!cliVersion) runCli(t.profileId, ['--version'], { timeoutMs: 15_000 }).then((r) => { cliVersion = r.stdout.trim().split(' ')[0] || undefined; }).catch(() => undefined);
   const plugins = list.map((p) => toInstalled(t, p));
   const roots = new Map(list.filter((p) => p.installPath).map((p) => [p.id, p.installPath!]));
+  // a connector a plugin ships shows that plugin's icon
+  for (const c of conn.list) {
+    if (c.icon || !c.plugin) continue;
+    c.icon = plugins.find((p) => p.name === c.plugin || p.id === c.plugin)?.icon;
+  }
   return {
     profileId: t.profileId,
     projectId: t.projectId,
@@ -595,7 +672,7 @@ async function marketplaces(t: Target): Promise<MarketplaceInfo[]> {
   }));
 }
 
-interface CliAvailable { pluginId: string; name: string; description?: string; marketplaceName: string; installCount?: number; version?: string; source?: string | { source?: string; url?: string; repo?: string; path?: string } }
+interface CliAvailable { pluginId: string; name: string; description?: string; marketplaceName: string; installCount?: number; version?: string; source?: string | { source?: string; url?: string; repo?: string; path?: string; command?: string } }
 
 const availCache = new Map<string, { at: number; list: CliAvailable[]; installed: Set<string>; markets: Map<string, string> }>();
 const AVAIL_TTL = 10 * 60_000;
@@ -622,6 +699,7 @@ async function catalog(t: Target, fresh = false) {
 function sourceLabel(s: CliAvailable['source']) {
   if (!s) return 'Unknown source';
   if (typeof s === 'string') return 'Included in the marketplace';
+  if (s.source === 'command' && s.command) return `Installed by running a command: ${s.command}`;
   if (s.repo) return `github.com/${s.repo}`;
   if (s.url) return s.url.replace(/^https?:\/\//, '').replace(/\.git$/, '');
   return s.source ?? 'Unknown source';
@@ -655,6 +733,7 @@ export async function available(t: Target, q: string, marketplace: string, page:
     version: p.version,
     sourceLabel: sourceLabel(p.source),
     installed: c.installed.has(p.pluginId),
+    icon: pluginIcon(t, p.pluginId, { source: p.source }),
   }));
   return { total: list.length, page: pg, pageSize: size, items, marketplaces: [...new Set(c.list.map((p) => p.marketplaceName))], cachedAt: c.at };
 }
@@ -672,10 +751,12 @@ export async function details(t: Target, id: string): Promise<PluginDetails> {
     installCount: entry?.installCount,
     sourceLabel: entry ? sourceLabel(entry.source) : undefined,
     components: null,
+    icon: pluginIcon(t, id, { source: entry?.source }),
   };
   if (inst) {
     out.installed = toInstalled(t, inst);
     out.components = out.installed.components;
+    out.icon = out.installed.icon ?? out.icon;
     out.description ??= out.installed.description;
     out.version = out.installed.version ?? out.version;
     if (!out.installed.builtin) {
@@ -757,9 +838,26 @@ export async function install(t: Target, id: string, scope: unknown, confirm: un
     args.push('--accept-command', acceptCommand);
   }
   const r = await runCli(t.profileId, args, { cwd: t.cwd, timeoutMs: 180_000 });
-  const j = parseJson<{ outcome?: string; message?: string; shownCommand?: { command?: string; sha256?: string } }>(r.stdout);
-  if (j?.shownCommand?.sha256 && j.outcome !== 'ok') {
-    return { needsApproval: true as const, command: j.shownCommand.command ?? '', sha256: j.shownCommand.sha256, message: j.message ?? 'This plugin runs a command to install.' };
+  const j = parseJson<{ outcome?: string; message?: string; failureCode?: string; shownCommand?: { command?: string; sha256?: string; mode?: string; acceptCommandMatched?: boolean } }>(r.stdout);
+  // Once the person approved this exact command, a failure is the command's own error: report it, do not ask again.
+  if (j?.shownCommand?.sha256 && j.outcome !== 'ok' && acceptCommand !== j.shownCommand.sha256) {
+    // The CLI's own message points at its terminal and /plugin pane; say what it means here instead.
+    return {
+      needsApproval: true as const,
+      command: j.shownCommand.command ?? '',
+      sha256: j.shownCommand.sha256,
+      mode: j.shownCommand.mode,
+      message: (acceptCommand ? 'The install command changed since you approved it. ' : '')
+        + 'This plugin is installed by running the command below on this computer, with your permissions. Claude Code has not run it. Check it, and run it only if you trust where it comes from.',
+    };
+  }
+  if (acceptCommand && j?.failureCode === 'command_source_refused' && j.shownCommand?.acceptCommandMatched) {
+    // Claude Code matched the approval and still refused. It does that when it runs inside one of its own sessions,
+    // so that an agent cannot approve commands for a person; CloudCC inherits that when started from such a session.
+    const inSession = /inside a Claude Code session/i.test(`${r.stdout}\n${r.stderr}`);
+    throw new HttpError(409, inSession
+      ? `Claude Code did not run the command: CloudCC was started from inside a Claude Code session, where approvals are refused. Start CloudCC from a normal terminal or as a service, or run "claude plugin install ${id}" in a terminal.`
+      : `Claude Code did not accept the approval here. Run "claude plugin install ${id}" in a terminal to review and run the command.`);
   }
   if (r.code !== 0 || j?.outcome === 'failed') throw cliError(r, 'Could not install the plugin');
   availCache.delete(t.profileId);

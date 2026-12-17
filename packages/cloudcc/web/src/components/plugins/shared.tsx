@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { ConnectorInfo, PluginActionResult, PluginComponents } from '@shared/api';
 import { api, qs } from '../../lib/api';
-import { plural } from '../../lib/format';
+import { plural, tintFor } from '../../lib/format';
 import { cx } from '../ui';
 
 /** Where the page reads and writes: one profile, everywhere or one project. */
@@ -44,6 +44,30 @@ export function formatCount(n?: number) {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1)}M`;
   if (n >= 1000) return `${(n / 1000).toFixed(n >= 10_000 ? 0 : 1)}k`;
   return String(n);
+}
+
+/**
+ * A plugin's or connector's icon, served by CloudCC from its own cache. The letter shows underneath until the image
+ * loads, and stays when there is none (the endpoint answers 404).
+ */
+export function PluginIcon({ src, name, size = 34, className }: { src?: string; name: string; size?: number; className?: string }) {
+  // the result belongs to one src, so a new src starts over without an effect (a cached image can load before one runs)
+  const [seen, setSeen] = useState<{ src: string; ok: boolean } | null>(null);
+  const state: 'loading' | 'ok' | 'none' = !src ? 'none' : seen?.src === src ? (seen.ok ? 'ok' : 'none') : 'loading';
+  const setState = (v: 'ok' | 'none') => { if (src) setSeen({ src, ok: v === 'ok' }); };
+  const letter = (name.replace(/^[^A-Za-z0-9]+/, '')[0] ?? '?').toUpperCase();
+  const radius = Math.round(size * 0.26);
+  return (
+    <span aria-hidden className={cx('relative inline-flex items-center justify-center shrink-0 overflow-hidden font-display font-bold', state === 'ok' ? 'bg-white' : 'bg-chip', className)}
+      style={{ width: size, height: size, borderRadius: radius, fontSize: Math.round(size * 0.44), color: tintFor(name) }}>
+      {state !== 'ok' && letter}
+      {src && state !== 'none' && (
+        <img src={src} alt="" loading="lazy" decoding="async" draggable={false} onLoad={() => setState('ok')} onError={() => setState('none')}
+          className={cx('absolute object-contain', state === 'ok' ? 'opacity-100' : 'opacity-0')}
+          style={{ inset: Math.max(2, Math.round(size * 0.1)), width: `calc(100% - ${2 * Math.max(2, Math.round(size * 0.1))}px)`, height: `calc(100% - ${2 * Math.max(2, Math.round(size * 0.1))}px)` }} />
+      )}
+    </span>
+  );
 }
 
 export const SCOPE_LABEL: Record<string, string> = {

@@ -69,7 +69,7 @@ export interface Device { id: string; label: string; createdAt: number; lastSeen
 
 // ---------- profiles ----------
 
-/** GET /api/profiles -> Profile[] ; PUT /api/profiles/:id { label?, enabled?, isDefault? } ; POST /api/profiles { dir } ; POST /api/profiles/rescan */
+/** GET /api/profiles -> Profile[] ; PUT /api/profiles/:id { label?, enabled?, isDefault?, chrome?: boolean | null } ; POST /api/profiles { dir } ; POST /api/profiles/rescan */
 export interface Profile {
   id: string;          // stable id derived from the folder name, e.g. "claude", "claude-gregoplay"
   dir: string;         // absolute path, e.g. /Users/x/.claude
@@ -79,6 +79,8 @@ export interface Profile {
   isDefault: boolean;
   projectCount: number;
   chatCount: number;
+  /** Claude in Chrome for new chats: whether it is on, and whether that comes from Claude Code's setting or a CloudCC override */
+  chrome?: { on: boolean; source: 'claude' | 'cloudcc'; installed: boolean };
 }
 
 // ---------- projects, chats, sessions ----------
@@ -414,6 +416,8 @@ export interface InstalledPlugin {
   installedAt?: string;
   lastUpdated?: string;
   category?: string;
+  /** same-origin URL of its icon (/api/plugins/icon/<key>); 404 when it has none, so show the letter then */
+  icon?: string;
 }
 
 export interface SkillInfo {
@@ -456,6 +460,8 @@ export interface ConnectorInfo {
   removable: boolean;
   /** turning it off and on needs a project, because Claude Code saves that per folder */
   toggleable: boolean;
+  /** same-origin URL of its icon (/api/plugins/icon/<key>); 404 when it has none, so show the letter then */
+  icon?: string;
 }
 
 export interface MarketplaceInfo { name: string; source: string; repo?: string; url?: string; displayPath?: string; pluginCount?: number }
@@ -485,6 +491,8 @@ export interface AvailablePlugin {
   /** where it is downloaded from: a repository URL, or "Included in the marketplace" */
   sourceLabel: string;
   installed: boolean;
+  /** same-origin URL of its icon (/api/plugins/icon/<key>); 404 when it has none, so show the letter then */
+  icon?: string;
 }
 /** GET /api/plugins/available?profileId=&q=&marketplace=&page=&pageSize= (sorted by install count) */
 export interface AvailablePluginsResponse { total: number; page: number; pageSize: number; items: AvailablePlugin[]; marketplaces: string[]; cachedAt: number }
@@ -503,6 +511,8 @@ export interface PluginDetails {
   components: PluginComponents | null;
   /** "~2,577 tok added to every session", from `claude plugin details` */
   alwaysOnTokens?: string;
+  /** same-origin URL of its icon (/api/plugins/icon/<key>); 404 when it has none, so show the letter then */
+  icon?: string;
 }
 
 /** Result of anything that changes plugins, skills or connectors. */
@@ -515,7 +525,14 @@ export interface PluginActionResult {
 }
 
 /** POST /api/plugins/install { profileId, projectId?, id, scope, confirm: true, acceptCommand? } answers this instead of a result when the plugin installs by running a command */
-export interface PluginCommandApproval { needsApproval: true; command: string; sha256: string; message: string }
+export interface PluginCommandApproval {
+  needsApproval: true;
+  command: string;
+  sha256: string;
+  message: string;
+  /** link: the folder the command prints is used in place; copy: it is copied into Claude Code's plugin cache */
+  mode?: string;
+}
 
 /** POST /api/plugins/connectors */
 export interface ConnectorAddRequest {

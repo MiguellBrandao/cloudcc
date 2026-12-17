@@ -137,6 +137,8 @@ function InstructionEditor({ file, target, onClose, onSaved }: { file: Instructi
 // ---------------- MCP servers ----------------
 
 const SCOPE_LABEL: Record<string, string> = { user: 'User', project: 'Project', local: 'Local', claudeai: 'claude.ai', plugin: 'Plugins', dynamic: 'Session', managed: 'Managed', enterprise: 'Enterprise', agent: 'Agents' };
+/** Built-in servers Claude Code adds itself, under their product names */
+const SERVER_LABEL: Record<string, string> = { 'claude-in-chrome': 'Claude in Chrome' };
 const STATUS_UI: Record<McpServerInfo['status'], { label: string; cls: string }> = {
   connected: { label: 'Connected', cls: 'text-ok' },
   'needs-auth': { label: 'Needs sign-in', cls: 'text-accent' },
@@ -178,7 +180,7 @@ export function McpBox({ target, onClose }: { target: Target; onClose: () => voi
                 <div key={k}>
                   <button type="button" onClick={() => setOpen(open === k ? null : k)}
                     className="w-full flex items-center gap-2.5 px-2.5 min-h-9 rounded-lg bg-transparent border-0 text-left text-[13.5px] text-fg hover:bg-hover">
-                    <span className="flex-1 truncate">{s.name}</span>
+                    <span className="flex-1 truncate">{SERVER_LABEL[s.name] ?? s.name}</span>
                     <span className={cx('inline-flex items-center gap-1.5 text-[12.5px]', STATUS_UI[s.status].cls)}>
                       {s.status === 'connected' && <span className="w-1.5 h-1.5 rounded-full bg-ok" />}{STATUS_UI[s.status].label}
                     </span>
@@ -192,6 +194,7 @@ export function McpBox({ target, onClose }: { target: Target; onClose: () => voi
                       {s.status === 'needs-auth' && <span>Sign in from a terminal: run <span className="font-mono text-soft">claude</span>, then <span className="font-mono text-soft">/mcp</span>.</span>}
                       {s.status === 'connected' && !s.version && s.tools === undefined && <span>Ready to use in this session.</span>}
                       {s.status === 'pending' && <span>Still connecting. Refresh in a moment.</span>}
+                      {s.name === 'claude-in-chrome' && <span>Started by Claude Code for this profile. Turn it on or off for new chats in Settings, Profiles.</span>}
                     </div>
                   )}
                 </div>

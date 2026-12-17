@@ -27,13 +27,41 @@ export function envFor(profileId: string) {
   return env;
 }
 
+// ---- Claude in Chrome ----
+
+/**
+ * Claude Code only starts its Claude in Chrome server in an SDK session when asked (`--chrome`); the CLI and the
+ * VS Code extension turn it on by themselves when the account's "Enabled by default" setting is on. CloudCC does
+ * the same: on when that setting (claudeInChromeDefaultEnabled in the profile's .claude.json) is on and the
+ * extension was seen, unless the profile has a CloudCC override.
+ */
+export function chromeFor(profileId: string): { on: boolean; source: 'claude' | 'cloudcc'; installed: boolean } {
+  const prof = profileById(profileId);
+  const dir = prof?.dir ?? path.join(os.homedir(), '.claude');
+  const file = path.resolve(dir) === path.join(os.homedir(), '.claude') ? path.join(os.homedir(), '.claude.json') : path.join(dir, '.claude.json');
+  let enabledByDefault = false;
+  let installed = false;
+  try {
+    const j = JSON.parse(fs.readFileSync(file, 'utf8')) as { claudeInChromeDefaultEnabled?: unknown; cachedChromeExtensionInstalled?: unknown };
+    enabledByDefault = j.claudeInChromeDefaultEnabled === true;
+    installed = j.cachedChromeExtensionInstalled === true;
+  } catch { /* no config yet */ }
+  if (typeof prof?.chrome === 'boolean') return { on: prof.chrome, source: 'cloudcc', installed };
+  return { on: enabledByDefault && installed, source: 'claude', installed };
+}
+
+/** extraArgs for a Claude Code process of this profile. */
+export function chromeArgs(profileId: string): Record<string, null> {
+  return chromeFor(profileId).on ? { chrome: null } : {};
+}
+
 export function probe(profileId: string, cwd: string): Query {
   const live = liveForCwd(profileId, cwd);
   if (live) return live;
   const key = `${profileId}\u0000${cwd}`;
   let p = probes.get(key);
   if (!p) {
-    const q = query({ prompt: never, options: { cwd, env: envFor(profileId), persistSession: false, settingSources: ['user', 'project', 'local'] } });
+    const q = query({ prompt: never, options: { cwd, env: envFor(profileId), persistSession: false, settingSources: ['user', 'project', 'local'], extraArgs: chromeArgs(profileId) } });
     p = { q, started: Date.now() };
     probes.set(key, p);
   }
