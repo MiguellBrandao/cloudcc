@@ -111,32 +111,21 @@ export function HomePage({ locale }: { locale: Locale }) {
         <p className="m-0 max-w-[640px] text-[clamp(17px,2.2vw,20px)] leading-[1.55] text-muted">
           {t.hero.lead}
         </p>
-        {DESKTOP_RELEASED ? (
-          <>
-            <DownloadButton locale={locale} t={t.download} variant="hero" />
-            <div className="mt-2 flex w-full flex-col items-center gap-2.5">
-              <div className="text-[13px] text-faint">{t.download.devs}</div>
-              <InstallBox t={t.install} />
-            </div>
-          </>
-        ) : (
-          <>
-            <InstallBox t={t.install} />
-            <DownloadButton locale={locale} t={t.download} variant="hero" />
-          </>
-        )}
-        <div className="flex flex-wrap justify-center gap-3">
-          <Link
-            href={docsHref}
-            className="inline-flex min-h-12 items-center gap-2 rounded-[10px] bg-fg px-5 text-[15px] font-semibold text-ink hover:bg-white"
-          >
-            <BookOpen size={17} aria-hidden="true" /> {t.hero.docs}
+        <DownloadButton locale={locale} t={t.download} variant="hero" />
+        <div className="mt-1 flex w-full flex-col items-center gap-2.5">
+          <div className="flex items-center gap-3 text-[13px] text-faint">
+            <span className="h-px w-8 flex-none bg-line-strong" aria-hidden="true" />
+            <span className="text-balance text-center">{DESKTOP_RELEASED ? t.download.devs : t.download.soonNow}</span>
+            <span className="h-px w-8 flex-none bg-line-strong" aria-hidden="true" />
+          </div>
+          <InstallBox t={t.install} />
+        </div>
+        <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-[15px]">
+          <Link href={docsHref} className="inline-flex items-center gap-2 text-muted hover:text-accent">
+            <BookOpen size={16} aria-hidden="true" /> {t.hero.docs}
           </Link>
-          <a
-            href={GITHUB}
-            className="inline-flex min-h-12 items-center gap-2 rounded-[10px] border border-line-strong px-5 text-[15px] font-semibold text-fg hover:border-accent"
-          >
-            <Star size={17} aria-hidden="true" /> GitHub
+          <a href={GITHUB} className="inline-flex items-center gap-2 text-muted hover:text-accent">
+            <Star size={16} aria-hidden="true" /> GitHub
           </a>
         </div>
       </section>
@@ -257,7 +246,8 @@ export function HomePage({ locale }: { locale: Locale }) {
       {/* CTA */}
       <section className="mx-auto flex max-w-[1200px] flex-col items-center gap-5 px-6 pb-28 text-center">
         <h2 className="m-0 font-display text-[clamp(36px,6vw,60px)] font-bold leading-[1.02] tracking-[-0.03em]">{t.cta.title}</h2>
-        <div className="rounded-xl border border-line-strong bg-card px-6 py-4 font-mono text-[clamp(14px,2vw,18px)]">
+        <DownloadButton locale={locale} t={t.download} variant="hero" />
+        <div className="rounded-xl border border-line-strong bg-card px-6 py-3 font-mono text-[clamp(13px,1.8vw,16px)] text-muted">
           <span className="text-dim">$</span> npx cloudcc
         </div>
         <Link href={docsHref} className="inline-flex items-center gap-2 text-[15px] text-muted hover:text-accent">

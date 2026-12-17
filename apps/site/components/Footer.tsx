@@ -17,7 +17,7 @@ export function Footer({ locale, path, t }: { locale: Locale; path: string; t: D
           <Link href={localePath(locale, '/docs/')} className="text-muted hover:text-accent">{t.footer.docs}</Link>
           <a href={GITHUB} className="text-muted hover:text-accent">GitHub</a>
           <a href={`${GITHUB}/releases`} className="text-muted hover:text-accent">{t.footer.changelog}</a>
-          <LanguageSwitcher locale={locale} path={path} label={t.nav.language} up />
+          <LanguageSwitcher locale={locale} path={path} label={t.nav.language} up showName />
         </div>
       </div>
     </footer>

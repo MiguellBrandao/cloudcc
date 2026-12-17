@@ -19,6 +19,24 @@ export const nativeNames: Record<Locale, string> = {
   id: 'Bahasa Indonesia',
 };
 
+/**
+ * Round flag for each language, from public/flags (circle-flags by HatScripts, MIT, see public/flags/LICENSE.txt).
+ * English uses the US flag: it matches the en_US Open Graph locale and the US English the site is written in.
+ */
+export const flags: Record<Locale, string> = {
+  en: '/flags/us.svg',
+  'pt-PT': '/flags/pt.svg',
+  'pt-BR': '/flags/br.svg',
+  es: '/flags/es.svg',
+  fr: '/flags/fr.svg',
+  de: '/flags/de.svg',
+  it: '/flags/it.svg',
+  ja: '/flags/jp.svg',
+  ko: '/flags/kr.svg',
+  'zh-TW': '/flags/tw.svg',
+  id: '/flags/id.svg',
+};
+
 /** Open Graph locale codes. */
 export const ogLocales: Record<Locale, string> = {
   en: 'en_US',
