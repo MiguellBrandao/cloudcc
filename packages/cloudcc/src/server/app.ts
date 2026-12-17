@@ -338,8 +338,14 @@ export function createApp() {
       const p = cf.profiles.find((x) => profileIdFor(x.dir) === id);
       if (!p) throw new HttpError(404, 'Unknown profile');
       if (patch.label !== undefined) p.label = patch.label.trim() || p.label;
-      if (patch.enabled !== undefined) p.enabled = patch.enabled;
-      if (patch.isDefault) cf.profiles.forEach((x) => (x.isDefault = x === p));
+      if (patch.enabled === false && p.enabled) {
+        // at least one Claude profile stays on; the default moves to another one that is on
+        const others = cf.profiles.filter((x) => x !== p && x.enabled);
+        if (!others.length) throw new HttpError(400, 'Keep at least one Claude profile turned on.');
+        p.enabled = false;
+        if (p.isDefault) { p.isDefault = false; others[0].isDefault = true; }
+      } else if (patch.enabled !== undefined) p.enabled = patch.enabled;
+      if (patch.isDefault && p.enabled) cf.profiles.forEach((x) => (x.isDefault = x === p));
       if (patch.artifacts !== undefined) p.artifacts = !!patch.artifacts;
       if (patch.chrome !== undefined) {
         if (patch.chrome === null) delete p.chrome;

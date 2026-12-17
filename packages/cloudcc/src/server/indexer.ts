@@ -54,6 +54,11 @@ export function syncProfiles() {
       }
     }
     if (c.profiles.length && !c.profiles.some((p) => p.isDefault)) c.profiles[0].isDefault = true;
+    // at least one profile is always on (older versions let every one be turned off)
+    if (c.profiles.length && !c.profiles.some((p) => p.enabled)) (c.profiles.find((p) => p.isDefault) ?? c.profiles[0]).enabled = true;
+    // the default is one that is on
+    const def = c.profiles.find((p) => p.isDefault);
+    if (def && !def.enabled) { def.isDefault = false; c.profiles.find((p) => p.enabled)!.isDefault = true; }
   });
 }
 

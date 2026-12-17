@@ -511,7 +511,7 @@ function ProfilesSection({ toast }: { toast: (m: string) => void }) {
         {!profiles && <Spinner />}
         {profiles?.map((p) => (
           <div key={p.id} className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
-            <Switch label={`Show ${p.label}`} checked={p.enabled} onChange={(v) => void update(p, { enabled: v })} />
+            <span title={p.enabled && enabled <= 1 ? 'At least one Claude profile has to stay on' : undefined}><Switch label={`Show ${p.label}`} checked={p.enabled} disabled={p.enabled && enabled <= 1} onChange={(v) => void update(p, { enabled: v })} /></span>
             <div className="flex-[1_1_220px] min-w-0">
               <div className="font-medium flex items-center gap-2">{p.label}{p.isDefault && <Badge tone="accent">default</Badge>}</div>
               <div className="text-[13px] text-muted truncate"><span className="font-mono">{p.displayDir}</span> · {plural(p.projectCount, 'project')} · {plural(p.chatCount, 'chat')}</div>
