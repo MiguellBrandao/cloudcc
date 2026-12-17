@@ -1,0 +1,253 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CloudCC</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0C0D0F; --card: #141518; --card-hi: #1A1C20; --line: #26292E; --line-hi: #3A3E45;
+        --text: #ECEAE4; --muted: #9A9DA3; --accent: #F0883E; --ok: #3FB950; --warn: #D29922; --err: #F85149;
+      }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      html, body { min-height: 100%; margin: 0; }
+      body {
+        min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg); color: var(--text);
+        font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "Noto Sans", sans-serif; padding: 32px 20px;
+      }
+      main { width: 100%; max-width: 720px; display: flex; flex-direction: column; align-items: center; gap: 22px; }
+      header { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; -webkit-user-select: none; user-select: none; }
+      .logo { width: 56px; height: 56px; }
+      h1 { font-size: 22px; font-weight: 650; margin: 4px 0 0; letter-spacing: -0.01em; }
+      header p { margin: 0; color: var(--muted); font-size: 15px; }
+
+      .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; }
+      @media (max-width: 640px) { .choices { grid-template-columns: 1fr; } }
+      .choice {
+        position: relative; text-align: left; font: inherit; color: inherit; cursor: pointer; background: var(--card);
+        border: 1.5px solid var(--line); border-radius: 14px; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 8px;
+        transition: border-color .15s, background .15s; -webkit-user-select: none; user-select: none;
+      }
+      .choice:hover { border-color: var(--line-hi); background: var(--card-hi); }
+      .choice[aria-checked="true"] { border-color: var(--accent); background: var(--card-hi); box-shadow: 0 0 0 3px rgba(240, 136, 62, .12); }
+      .choice:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .choice .top { display: flex; align-items: center; justify-content: space-between; }
+      .icon { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: #22252A; color: var(--accent); }
+      .icon svg { width: 20px; height: 20px; }
+      .radio { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--line-hi); display: grid; place-items: center; }
+      .choice[aria-checked="true"] .radio { border-color: var(--accent); }
+      .choice[aria-checked="true"] .radio::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+      .choice h2 { font-size: 15px; font-weight: 620; margin: 4px 0 0; }
+      .choice p { margin: 0; color: var(--muted); font-size: 13px; }
+      .badge {
+        display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; margin-top: 2px; font-size: 12px; font-weight: 550;
+        color: var(--ok); background: rgba(63, 185, 80, .1); border: 1px solid rgba(63, 185, 80, .25); border-radius: 999px; padding: 2px 9px;
+      }
+      .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+
+      .remote { width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+      label { font-size: 13px; font-weight: 600; }
+      input {
+        width: 100%; font: 15px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); background: var(--bg);
+        border: 1.5px solid var(--line-hi); border-radius: 9px; padding: 10px 12px; outline: none;
+      }
+      input:focus { border-color: var(--accent); }
+      input[aria-invalid="true"] { border-color: var(--err); }
+      .small { margin: 0; font-size: 12px; color: var(--muted); }
+      .recent { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+      .recent span.lbl { font-size: 12px; color: var(--muted); margin-right: 2px; }
+      .chip { display: inline-flex; align-items: center; border: 1px solid var(--line-hi); border-radius: 999px; background: #1B1D21; overflow: hidden; }
+      .chip button { font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); background: none; border: 0; padding: 4px 4px 4px 10px; cursor: pointer; }
+      .chip button.x { font-family: inherit; color: var(--muted); padding: 4px 9px 4px 4px; }
+      .chip button:hover { color: var(--accent); }
+      .msg { border-radius: 9px; padding: 9px 12px; font-size: 13px; display: flex; gap: 8px; align-items: flex-start; }
+      .msg.err { color: #FFB4AE; background: rgba(248, 81, 73, .1); border: 1px solid rgba(248, 81, 73, .3); }
+      .msg.warn { color: #F2CC60; background: rgba(210, 153, 34, .1); border: 1px solid rgba(210, 153, 34, .3); }
+
+      footer { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+      .primary {
+        font: inherit; font-size: 15px; font-weight: 650; color: #0C0D0F; background: var(--accent); border: 0; border-radius: 10px;
+        padding: 10px 28px; min-width: 200px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      }
+      .primary:hover { filter: brightness(1.08); }
+      .primary:disabled { opacity: .6; cursor: default; filter: none; }
+      .primary.warn { background: var(--warn); }
+      .spin { width: 14px; height: 14px; border: 2px solid rgba(12, 13, 15, .35); border-top-color: #0C0D0F; border-radius: 50%; animation: s .8s linear infinite; }
+      @keyframes s { to { transform: rotate(360deg); } }
+      footer .small { text-align: center; }
+    </style>
+  </head>
+  <body>
+    <main id="main" hidden>
+      <header>
+        <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#F0883E"/><g fill="none" stroke="#0C0D0F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 22 11 10-11 10"/><path d="M33 44h14"/></g></svg>
+        <h1 data-t="title"></h1>
+        <p data-t="subtitle"></p>
+      </header>
+
+      <div class="choices" role="radiogroup">
+        <div class="choice" id="c-local" role="radio" tabindex="0" aria-checked="false">
+          <div class="top">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
+            <span class="radio"></span>
+          </div>
+          <h2 data-t="local.title"></h2>
+          <p data-t="local.desc"></p>
+          <span class="badge" id="running" hidden data-t="local.running"></span>
+        </div>
+        <div class="choice" id="c-remote" role="radio" tabindex="0" aria-checked="false">
+          <div class="top">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+            <span class="radio"></span>
+          </div>
+          <h2 data-t="remote.title"></h2>
+          <p data-t="remote.desc"></p>
+        </div>
+      </div>
+
+      <section class="remote" id="remote" hidden>
+        <label for="url" data-t="remote.label"></label>
+        <input id="url" type="url" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="https://my-pc.tailnet.ts.net" />
+        <p class="small" data-t="remote.examples"></p>
+        <div class="recent" id="recent" hidden><span class="lbl" data-t="remote.recent"></span></div>
+        <div class="msg err" id="err" hidden role="alert"></div>
+        <div class="msg warn" id="warn" hidden role="alert"></div>
+        <p class="small" data-t="remote.signin"></p>
+      </section>
+
+      <footer>
+        <button class="primary" id="go"></button>
+        <p class="small" data-t="later"></p>
+      </footer>
+    </main>
+    <script>
+      const api = window.cloudccStart;
+      const $ = (id) => document.getElementById(id);
+      document.documentElement.lang = new URLSearchParams(location.search).get('lang') || 'en';
+      let S = {};
+      let mode = 'local';
+      let busy = false;
+      let confirmedInsecure = '';
+      const fmt = (s, p) => s.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in p ? p[k] : m));
+
+      function select(m) {
+        mode = m;
+        $('c-local').setAttribute('aria-checked', String(m === 'local'));
+        $('c-remote').setAttribute('aria-checked', String(m === 'remote'));
+        $('remote').hidden = m !== 'remote';
+        if (m === 'remote') setTimeout(() => $('url').focus(), 0);
+        renderButton();
+      }
+
+      function renderButton(checking) {
+        const b = $('go');
+        b.className = 'primary';
+        b.disabled = busy;
+        b.textContent = '';
+        if (checking) {
+          const sp = document.createElement('span');
+          sp.className = 'spin';
+          b.append(sp, S.checking);
+        } else if (mode === 'remote' && confirmedInsecure) {
+          b.classList.add('warn');
+          b.textContent = S.connectAnyway;
+        } else {
+          b.textContent = mode === 'remote' ? S.connect : S.continue;
+        }
+      }
+
+      function showMessage(kind, text) {
+        $('err').hidden = kind !== 'err';
+        $('warn').hidden = kind !== 'warn';
+        if (kind) $(kind).textContent = text;
+        $('url').setAttribute('aria-invalid', String(kind === 'err'));
+      }
+
+      function renderRecent(list) {
+        const box = $('recent');
+        box.querySelectorAll('.chip').forEach((c) => c.remove());
+        box.hidden = list.length === 0;
+        for (const origin of list) {
+          const chip = document.createElement('span');
+          chip.className = 'chip';
+          const use = document.createElement('button');
+          use.textContent = origin.replace(/^https:\/\//, '');
+          use.title = origin;
+          use.onclick = () => { $('url').value = origin; onInput(); $('url').focus(); };
+          const x = document.createElement('button');
+          x.className = 'x';
+          x.textContent = '×';
+          x.title = S['remote.forget'];
+          x.setAttribute('aria-label', S['remote.forget'] + ' ' + origin);
+          x.onclick = async () => renderRecent(await api.forget(origin));
+          chip.append(use, x);
+          box.append(chip);
+        }
+      }
+
+      function onInput() {
+        confirmedInsecure = '';
+        showMessage(null);
+        renderButton();
+      }
+
+      async function go() {
+        if (busy) return;
+        if (mode === 'local') {
+          busy = true;
+          renderButton();
+          await api.choose({ mode: 'local' });
+          return;
+        }
+        const raw = $('url').value.trim();
+        busy = true;
+        renderButton(true);
+        const r = await api.check(raw).catch(() => ({ ok: false, error: 'unreachable' }));
+        busy = false;
+        if (!r.ok) {
+          confirmedInsecure = '';
+          renderButton();
+          showMessage('err', fmt(S['err.' + r.error] || S['err.unreachable'], { url: r.origin || raw }));
+          return;
+        }
+        if (r.insecure && confirmedInsecure !== r.origin) {
+          confirmedInsecure = r.origin;
+          renderButton();
+          showMessage('warn', S['warn.http']);
+          return;
+        }
+        busy = true;
+        renderButton(true);
+        await api.choose({ mode: 'remote', origin: r.origin });
+      }
+
+      async function init() {
+        if (!api) return;
+        const d = await api.init();
+        S = d.strings;
+        document.querySelectorAll('[data-t]').forEach((el) => (el.textContent = S[el.dataset.t] || ''));
+        $('running').hidden = !d.localRunning;
+        renderRecent(d.recent);
+        const saved = d.current && d.current.mode === 'remote' ? d.current.origin : '';
+        $('url').value = saved || d.recent[0] || '';
+        $('main').hidden = false;
+        // CloudCC running here wins; then the last choice; then a remote used before; else this computer.
+        let pick = 'local';
+        if (!d.localRunning) pick = saved ? 'remote' : d.current && d.current.mode === 'local' ? 'local' : d.recent.length ? 'remote' : 'local';
+        select(pick);
+      }
+
+      for (const [id, m] of [['c-local', 'local'], ['c-remote', 'remote']]) {
+        $(id).onclick = () => select(m);
+        $(id).onkeydown = (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); select(m); } };
+      }
+      $('url').addEventListener('input', onInput);
+      $('url').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); void go(); } });
+      $('go').onclick = () => void go();
+      void init();
+    </script>
+  </body>
+</html>

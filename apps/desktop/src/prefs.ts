@@ -10,6 +10,13 @@ interface Prefs {
   skipServiceUpdate?: string;
   /** The app version already announced as a manual download (unsigned macOS builds). */
   announcedUpdate?: string;
+  /**
+   * What the window connects to: CloudCC on this computer, or a CloudCC running elsewhere (its origin). Unset until
+   * the user chooses on the start screen.
+   */
+  connection?: { mode: 'local' } | { mode: 'remote'; origin: string };
+  /** Remote origins used before, most recent first. */
+  recentRemotes?: string[];
 }
 
 const file = () => path.join(app.getPath('userData'), 'prefs.json');
