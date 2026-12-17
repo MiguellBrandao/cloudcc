@@ -148,7 +148,7 @@ export function SessionPage() {
               profiles={isNew ? overview?.profiles.filter((pr) => pr.enabled).map((pr) => ({ id: pr.id, label: pr.label })) : undefined}
               profileId={profileId}
               onProfile={(id) => { const n = new URLSearchParams(params); n.set('profileId', id); setParams(n, { replace: true }); }}
-              cwd={cwd} title={title}
+              cwd={cwd} title={title} sessionId={createdId ?? routeSession}
               onNewSession={() => navigate(projectId ? `/new?projectId=${projectId}${profileId ? `&profileId=${profileId}` : ''}` : cwd ? `/new?cwd=${encodeURIComponent(cwd)}` : '/new')} />
           </div>
         )}

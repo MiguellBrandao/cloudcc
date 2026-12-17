@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ProfileUsage } from '@shared/api';
 import { api } from './api';
+import { useApp } from './appContext';
 
 // Plan usage for every Claude profile, shared by the sidebar, the phone home and the Usage page.
 let cache: ProfileUsage[] | null = null;
@@ -17,8 +18,19 @@ async function load(fresh = false) {
   return loading;
 }
 
+/** Fetch again now, e.g. after a profile was turned on or off. */
+export function refreshUsage() { return load(); }
+
 export function useUsage() {
   const [, tick] = useState(0);
+  const { overview } = useApp();
+  // The list follows the enabled profiles: reload when they change.
+  const key = overview?.profiles.filter((p) => p.enabled).map((p) => p.id).join(',') ?? '';
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    void load();
+  }, [key]);
   useEffect(() => {
     const f = () => tick((n) => n + 1);
     subs.add(f);
@@ -32,13 +44,19 @@ export function useUsage() {
 export function resetsIn(ts?: number) {
   if (!ts) return '';
   const m = Math.max(0, Math.round((ts - Date.now()) / 60000));
-  if (m < 60) return `${m} min`;
+  if (m < 60) return `${m}m`;
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h} h ${m % 60} min`;
+  if (h < 24) return `${h}h ${m % 60}m`;
   const d = Math.floor(h / 24);
-  return `${d} day${d === 1 ? '' : 's'} ${h % 24} h`;
+  return `${d}d ${h % 24}h`;
+}
+
+/** "Fri, Dec 18 at 9:00 AM" */
+export function resetsAt(ts: number) {
+  const d = new Date(ts);
+  return `${d.toLocaleDateString('en-GB', { weekday: 'short', month: 'short', day: 'numeric' })} at ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
 }
 
 export function barColor(p: number) {
-  return p >= 90 ? 'var(--color-danger)' : p >= 70 ? 'var(--color-accent)' : 'var(--color-ok)';
+  return p >= 90 ? 'var(--color-danger)' : p >= 75 ? 'var(--color-accent)' : 'var(--color-info)';
 }

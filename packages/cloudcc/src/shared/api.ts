@@ -198,7 +198,7 @@ export type ChatEvent =
   | { kind: 'text_delta'; messageId: string; text: string }
   | { kind: 'thinking_delta'; messageId: string; text: string }
   | { kind: 'message'; message: ChatMessage }          // complete user/assistant message (replaces deltas with same id)
-  | { kind: 'permission_request'; requestId: string; toolName: string; input: Record<string, unknown>; reason?: string }
+  | { kind: 'permission_request'; requestId: string; toolName: string; input: Record<string, unknown>; reason?: string; /** what "always allow" adds, e.g. Bash(npm test:*) */ always?: string }
   | { kind: 'permission_resolved'; requestId: string; decision: 'allow' | 'allow_always' | 'deny' }
   | { kind: 'state'; state: 'running' | 'idle' | 'stopped' | 'error'; error?: string }
   | { kind: 'usage'; contextTokens: number; contextWindow: number; costUsd?: number };
@@ -311,6 +311,9 @@ export interface ProfileUsage {
   sevenDay?: UsageWindow;
   sevenDayOpus?: UsageWindow;
   sevenDaySonnet?: UsageWindow;
+  /** limits that apply to one model family, e.g. "Fable" */
+  scoped?: { name: string; window: UsageWindow }[];
+  organization?: string;
   sessionCostUsd?: number;
   error?: string;
   checkedAt: number;
@@ -318,6 +321,25 @@ export interface ProfileUsage {
 
 /** GET /api/mcp?profileId=&projectId=|cwd= -> McpServerInfo[] */
 export interface McpServerInfo { name: string; status: 'connected' | 'failed' | 'needs-auth' | 'pending' | 'disabled'; scope: string; error?: string; version?: string; tools?: number }
+
+/** GET /api/claude-status?profileId=&projectId=|cwd= */
+export interface ClaudeStatus {
+  version?: string;
+  loginMethod?: string;
+  email?: string;
+  organization?: string;
+  mcp: { connected: number; needsAuth: number; failed: number; total: number };
+}
+
+/** GET /api/instructions?profileId=&projectId=|cwd= -> InstructionFile[]; PUT same query + { scope, content } */
+export interface InstructionFile {
+  scope: 'user' | 'project' | 'local';
+  /** short form for display: ~/.claude/CLAUDE.md, ./CLAUDE.md */
+  display: string;
+  path: string;
+  exists: boolean;
+  content?: string;
+}
 
 /** GET /api/commands?profileId=&projectId=|cwd= -> CommandInfo[] */
 export interface CommandInfo { name: string; description: string; argumentHint?: string }

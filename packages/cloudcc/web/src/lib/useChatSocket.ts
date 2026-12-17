@@ -77,7 +77,7 @@ class ChatSocket {
 
 export const chatSocket = new ChatSocket();
 
-export interface PendingPermission { requestId: string; toolName: string; input: Record<string, unknown>; reason?: string }
+export interface PendingPermission { requestId: string; toolName: string; input: Record<string, unknown>; reason?: string; always?: string }
 
 export interface StartParams {
   profileId: string;
@@ -150,7 +150,7 @@ export function useLiveChat(initialLiveId?: string) {
         });
         break;
       case 'permission_request':
-        setPending((p) => (p.some((x) => x.requestId === ev.requestId) ? p : [...p, { requestId: ev.requestId, toolName: ev.toolName, input: ev.input, reason: ev.reason }]));
+        setPending((p) => (p.some((x) => x.requestId === ev.requestId) ? p : [...p, { requestId: ev.requestId, toolName: ev.toolName, input: ev.input, reason: ev.reason, always: ev.always }]));
         break;
       case 'permission_resolved':
         setPending((p) => p.filter((x) => x.requestId !== ev.requestId));
@@ -158,7 +158,7 @@ export function useLiveChat(initialLiveId?: string) {
       case 'state':
         setState(ev.state);
         if (ev.state === 'error') setError(ev.error || 'Something went wrong');
-        if (ev.state !== 'running') setPending((p) => (ev.state === 'stopped' ? [] : p));
+        if (ev.state !== 'running') setPending((p) => (ev.state === 'stopped' || ev.state === 'idle' ? [] : p));
         break;
       case 'usage':
         setUsage({ contextTokens: ev.contextTokens, contextWindow: ev.contextWindow, costUsd: ev.costUsd });
@@ -213,7 +213,10 @@ export function useLiveChat(initialLiveId?: string) {
     chatSocket.send({ type: 'send', liveId: liveRef.current, text, attachments });
   }, []);
 
-  const interrupt = useCallback(() => { if (liveRef.current) chatSocket.send({ type: 'interrupt', liveId: liveRef.current }); }, []);
+  const interrupt = useCallback(() => {
+    setPending([]); // an interrupt denies every open request
+    if (liveRef.current) chatSocket.send({ type: 'interrupt', liveId: liveRef.current });
+  }, []);
   const stop = useCallback(() => { if (liveRef.current) chatSocket.send({ type: 'stop', liveId: liveRef.current }); }, []);
   const setMode = useCallback((m: PermissionMode) => {
     setModeState(m);

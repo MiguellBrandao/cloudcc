@@ -404,6 +404,18 @@ export function createApp() {
     const t = insightTarget(c);
     try { return c.json(await insight.mcpServers(t.profileId, t.cwd)); } catch (e) { throw new HttpError(502, (e as Error).message); }
   });
+  app.get('/api/claude-status', async (c) => {
+    const t = insightTarget(c);
+    try { return c.json(await insight.claudeStatus(t.profileId, t.cwd)); } catch (e) { throw new HttpError(502, (e as Error).message); }
+  });
+  app.get('/api/instructions', (c) => { const t = insightTarget(c); return c.json(insight.instructions(t.profileId, t.cwd)); });
+  app.put('/api/instructions', async (c) => {
+    const t = insightTarget(c);
+    const { scope, content } = await c.req.json<{ scope: 'user' | 'project' | 'local'; content: string }>();
+    if (!['user', 'project', 'local'].includes(scope) || typeof content !== 'string') throw new HttpError(400, 'Bad request');
+    insight.writeInstructions(t.profileId, t.cwd, scope, content);
+    return c.json({ ok: true });
+  });
   app.get('/api/commands', async (c) => {
     const t = insightTarget(c);
     try { return c.json(await insight.commands(t.profileId, t.cwd)); } catch (e) { throw new HttpError(502, (e as Error).message); }

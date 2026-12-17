@@ -180,7 +180,9 @@ export class LiveSession {
     for (const [id, p] of this.pending) {
       p.resolve({ behavior: 'deny', message: 'Interrupted by the user.', interrupt: true });
       this.pending.delete(id);
+      this.emit({ kind: 'permission_resolved', requestId: id, decision: 'deny' });
     }
+    this.register();
     await this.q.interrupt().catch(() => {});
     if (wasWorking) this.notice('info', 'Interrupted. Tell Claude what to do instead.');
   }
@@ -233,10 +235,11 @@ export class LiveSession {
   ): Promise<PermissionResult> {
     return new Promise((resolve) => {
       const requestId = crypto.randomBytes(6).toString('hex');
-      const event: Extract<ChatEvent, { kind: 'permission_request' }> = { kind: 'permission_request', requestId, toolName, input, reason: opts.decisionReason };
+      const always = (opts.suggestions ?? []).flatMap((u) => (u.type === 'addRules' && u.behavior === 'allow' ? u.rules.map((r) => (r.ruleContent ? `${r.toolName}(${r.ruleContent})` : r.toolName)) : []));
+      const event: Extract<ChatEvent, { kind: 'permission_request' }> = { kind: 'permission_request', requestId, toolName, input, reason: opts.decisionReason, always: always.length ? always.join(', ') : undefined };
       this.pending.set(requestId, { resolve, input, suggestions: opts.suggestions, event });
       opts.signal.addEventListener('abort', () => {
-        if (this.pending.delete(requestId)) resolve({ behavior: 'deny', message: 'Cancelled.' });
+        if (this.pending.delete(requestId)) { resolve({ behavior: 'deny', message: 'Cancelled.' }); this.emit({ kind: 'permission_resolved', requestId, decision: 'deny' }); this.register(); }
       });
       this.emit(event);
       this.register();

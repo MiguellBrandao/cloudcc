@@ -24,6 +24,7 @@ export function ChatView(p: {
   profileId?: string;
   onProfile?: (id: string) => void;
   cwd?: string;
+  sessionId?: string;
   title: string;
   onNewSession: () => void;
 }) {
@@ -91,7 +92,7 @@ export function ChatView(p: {
         <div className="chat-col">
           <Composer meta={p.meta} running={running} disabled={false}
             mode={p.mode} onMode={p.setMode} model={p.model} onModel={p.setModel} effort={p.effort} onEffort={p.setEffort}
-            usage={live.usage} projectId={p.projectId} cwd={p.cwd} profileId={p.profileId} title={p.title} messages={messages}
+            usage={live.usage} projectId={p.projectId} cwd={p.cwd} profileId={p.profileId} sessionId={live.sessionId ?? p.sessionId} title={p.title} messages={messages}
             onSend={p.onSend} onStop={live.interrupt} onNewSession={p.onNewSession} onExport={() => exportMarkdown(p.title, messages)} />
         </div>
       </div>

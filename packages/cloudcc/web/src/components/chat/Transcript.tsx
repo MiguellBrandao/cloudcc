@@ -54,7 +54,7 @@ export function toolSummary(name: string, input: Record<string, unknown>): strin
 function lineCount(s: string) { return s ? s.split('\n').length : 0; }
 
 function EditDiff({ input }: { input: Record<string, unknown> }) {
-  const edits: { old_string?: unknown; new_string?: unknown }[] = Array.isArray(input.edits) ? (input.edits as never[]) : [{ old_string: input.old_string, new_string: input.new_string }];
+  const edits: { old_string?: unknown; new_string?: unknown }[] = Array.isArray(input.edits) ? (input.edits as never[]) : [{ old_string: input.old_string, new_string: input.new_string ?? input.content }];
   return (
     <div className="bg-deep py-2 overflow-x-auto whitespace-pre font-mono text-[12px] leading-[1.7]">
       {edits.map((e, i) => (
@@ -194,33 +194,81 @@ function Thinking({ text, live }: { text: string; live?: boolean }) {
   );
 }
 
+/** "Bash(npm test:*)" -> "npm test" commands; "Edit" -> Edit; falls back to the command's first word. */
+function alwaysText(req: PendingPermission): React.ReactNode {
+  const rule = req.always?.split(', ')[0];
+  const m = rule && /^(\w+)\((.+)\)$/.exec(rule);
+  if (m && m[1] === 'Bash') return <>Always allow <code className="font-mono text-[12.5px]">{m[2].replace(/:\*$/, '')}</code>{m[2].endsWith(':*') ? ' commands' : ''}</>;
+  if (m) return <>Always allow {m[1]} <code className="font-mono text-[12.5px]">{shortPath(m[2])}</code></>;
+  if (rule) return <>Always allow {rule}</>;
+  if (req.toolName === 'Bash') {
+    const first = str(req.input.command).replace(/^(\s*\w+=('[^']*'|"[^"]*"|\S*)\s+)+/, '').trim().split(/\s+/)[0];
+    return first ? <>Always allow <code className="font-mono text-[12.5px]">{first.slice(0, 24)}</code> commands</> : 'Always allow';
+  }
+  return <>Always allow {req.toolName}</>;
+}
+
+const PREVIEW_LINES = 12;
+
 export function PermissionCard({ req, onRespond }: { req: PendingPermission; onRespond: (decision: 'allow' | 'allow_always' | 'deny', message?: string) => void }) {
   const [denying, setDenying] = useState(false);
   const [msg, setMsg] = useState('');
+  const [full, setFull] = useState(false);
   const isBash = req.toolName === 'Bash';
-  const detail = isBash ? str(req.input.command) : toolSummary(req.toolName, req.input);
-  const alwaysLabel = isBash ? `Always allow "${str(req.input.command).split(/\s+/).slice(0, 2).join(' ')}"` : `Always allow ${req.toolName}`;
+  const isEdit = /edit|write/i.test(req.toolName) && (req.input.old_string !== undefined || req.input.content !== undefined);
+  const detail = isBash ? str(req.input.command) : isEdit ? '' : toolSummary(req.toolName, req.input);
+  const lines = detail.split('\n');
+  const long = lines.length > PREVIEW_LINES;
+  const shown = long && !full ? lines.slice(0, PREVIEW_LINES).join('\n') : detail;
+  const file = str(req.input.file_path);
+  const title = isBash ? 'Allow Claude to run this command?'
+    : isEdit ? <>Allow Claude to {req.input.old_string !== undefined ? 'edit' : 'write'} <span className="font-mono text-[13.5px]">{shortPath(file)}</span>?</>
+      : <>Allow Claude to use {req.toolName}?</>;
+  const what = isBash ? str(req.input.description) : '';
   return (
-    <div className="border border-accent bg-accent-bg rounded-xl px-4 py-3.5 flex flex-col gap-2.5" role="group" aria-label="Permission request">
-      <div className="flex items-center gap-2 text-[14px] font-semibold"><ShieldCheck size={16} className="text-accent" />
-        {isBash ? 'Claude wants to run a command' : `Claude wants to use ${req.toolName}`}</div>
-      {req.reason && <div className="text-[13px] text-muted">{req.reason}</div>}
-      {detail && <div className="font-mono text-[13px] bg-deep rounded-lg px-3 py-2.5 overflow-x-auto whitespace-pre-wrap break-all">{detail}</div>}
-      {/edit/i.test(req.toolName) && req.input.old_string !== undefined && <div className="rounded-lg overflow-hidden border border-line"><EditDiff input={req.input} /></div>}
-      {!denying ? (
-        <div className="grid grid-cols-2 min-[900px]:flex min-[900px]:flex-wrap gap-2">
-          <button type="button" onClick={() => onRespond('allow')} className="bg-fg text-bg border-0 rounded-[10px] px-4 min-h-12 min-[900px]:min-h-10 text-[15px] min-[900px]:text-[14px] font-semibold">Allow</button>
-          <button type="button" onClick={() => setDenying(true)} className="min-[900px]:order-last bg-transparent text-fg min-[900px]:text-soft border border-line2 rounded-[10px] px-4 min-h-12 min-[900px]:min-h-10 text-[15px] min-[900px]:text-[14px]">Deny</button>
-          <button type="button" onClick={() => onRespond('allow_always')} className="col-span-2 bg-transparent text-soft min-[900px]:text-fg border border-line2 rounded-[10px] px-4 min-h-10 text-[14px] max-w-full truncate">{alwaysLabel}</button>
+    <div className="rounded-xl border border-line2 bg-surface overflow-hidden shadow-[0_8px_28px_rgba(0,0,0,.25)]" role="group" aria-label="Permission request">
+      <div className="h-[3px] bg-accent" />
+      <div className="px-4 pt-3.5 pb-3 flex flex-col gap-3">
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 w-8 h-8 rounded-lg bg-accent-bg text-accent inline-flex items-center justify-center shrink-0">{isBash ? <Terminal size={16} /> : isEdit ? <Pencil size={15} /> : <ShieldCheck size={16} />}</span>
+          <div className="flex-1 min-w-0">
+            <div className="text-[14.5px] font-semibold text-fg leading-snug">{title}</div>
+            {(what || req.reason) && <div className="text-[13px] text-muted mt-0.5">{what || req.reason}</div>}
+          </div>
+          <span className="shrink-0 text-[11.5px] font-mono text-dim border border-line2 rounded-md px-1.5 py-0.5 max-[520px]:hidden">{req.toolName}</span>
         </div>
-      ) : (
-        <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); onRespond('deny', msg.trim() || undefined); }}>
-          <input value={msg} onChange={(e) => setMsg(e.target.value)} autoFocus placeholder="Tell Claude what to do instead (optional)"
-            className="flex-1 min-w-[200px] bg-bg border border-line2 rounded-lg px-3 min-h-10 text-fg text-[14px] outline-none focus:border-accent" />
-          <button type="submit" className="bg-transparent text-fg border border-line2 rounded-lg px-4 min-h-10 text-[14px]">Deny</button>
-          <button type="button" onClick={() => setDenying(false)} className="bg-transparent text-muted border-0 px-2 min-h-10 text-[14px]">Cancel</button>
-        </form>
-      )}
+        {what && req.reason && <div className="flex items-start gap-2 text-[12.5px] text-accent/90 -mt-1"><ShieldAlert size={14} className="mt-px shrink-0" />{req.reason}</div>}
+        {detail && (
+          <div className="rounded-lg bg-deep border border-line overflow-hidden">
+            <pre className="m-0 px-3 py-2.5 font-mono text-[12.5px] leading-relaxed text-fg overflow-x-auto whitespace-pre-wrap break-words max-h-[360px] overflow-y-auto">
+              {isBash && <span className="text-accent select-none">$ </span>}{shown}
+            </pre>
+            {long && (
+              <button type="button" onClick={() => setFull((v) => !v)} className="w-full border-0 border-t border-line bg-transparent text-[12px] text-muted hover:text-fg py-1.5">
+                {full ? 'Show less' : `Show all ${lines.length} lines`}
+              </button>
+            )}
+          </div>
+        )}
+        {isEdit && <div className="rounded-lg overflow-hidden border border-line max-h-[360px] overflow-y-auto"><EditDiff input={req.input} /></div>}
+        {!denying ? (
+          <div className="flex flex-wrap gap-2 max-[899px]:grid max-[899px]:grid-cols-2">
+            <button type="button" onClick={() => onRespond('allow')}
+              className="bg-accent text-white border-0 rounded-[10px] px-5 min-h-10 max-[899px]:min-h-12 text-[14px] font-semibold hover:brightness-110">Allow</button>
+            <button type="button" onClick={() => setDenying(true)}
+              className="min-[900px]:order-last min-[900px]:ml-auto bg-transparent text-soft hover:text-fg border border-line2 rounded-[10px] px-4 min-h-10 max-[899px]:min-h-12 text-[14px]">Deny</button>
+            <button type="button" onClick={() => onRespond('allow_always')}
+              className="max-[899px]:col-span-2 bg-raised text-fg border-0 rounded-[10px] px-4 min-h-10 text-[13.5px] max-w-full truncate hover:bg-hover">{alwaysText(req)}</button>
+          </div>
+        ) : (
+          <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); onRespond('deny', msg.trim() || undefined); }}>
+            <input value={msg} onChange={(e) => setMsg(e.target.value)} autoFocus placeholder="Tell Claude what to do instead (optional)"
+              className="flex-1 min-w-[200px] bg-bg border border-line2 rounded-lg px-3 min-h-10 text-fg text-[14px] outline-none focus:border-accent" />
+            <button type="submit" className="bg-transparent text-fg border border-line2 rounded-lg px-4 min-h-10 text-[14px]">Deny</button>
+            <button type="button" onClick={() => setDenying(false)} className="bg-transparent text-muted border-0 px-2 min-h-10 text-[14px]">Cancel</button>
+          </form>
+        )}
+      </div>
     </div>
   );
 }

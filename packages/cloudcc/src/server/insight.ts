@@ -1,7 +1,8 @@
 import os from 'node:os';
 import path from 'node:path';
 import { query, type Query, type SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
-import type { CommandInfo, McpServerInfo, ProfileUsage, UsageWindow } from '../shared/api.js';
+import fs from 'node:fs';
+import type { ClaudeStatus, CommandInfo, InstructionFile, McpServerInfo, ProfileUsage, UsageWindow } from '../shared/api.js';
 import { getConfig } from './store.js';
 import { profileById, profileIdFor } from './indexer.js';
 import { liveForCwd } from './live.js';
@@ -84,6 +85,10 @@ export async function profileUsage(profileId: string, fresh = false): Promise<Pr
       sevenDay: windowOf(rl?.seven_day),
       sevenDayOpus: windowOf(rl?.seven_day_opus),
       sevenDaySonnet: windowOf(rl?.seven_day_sonnet),
+      scoped: ((rl?.model_scoped ?? []) as unknown as ({ display_name: string } & NonNullable<Parameters<typeof windowOf>[0]>)[])
+        .map((m) => ({ name: m.display_name, window: windowOf(m) }))
+        .filter((m): m is { name: string; window: UsageWindow } => !!m.window),
+      organization: acct?.organization,
       sessionCostUsd: u.session?.total_cost_usd,
       checkedAt: Date.now(),
     };
@@ -133,4 +138,70 @@ export async function commands(profileId: string, cwd: string): Promise<CommandI
   const data = list.map((c) => ({ name: c.name, description: c.description, argumentHint: (c as { argumentHint?: string }).argumentHint }));
   commandCache.set(key, { at: Date.now(), data });
   return data;
+}
+
+// ---- status ----
+
+function loginMethod(a: { subscriptionType?: string; apiKeySource?: string; tokenSource?: string; apiProvider?: string } | undefined) {
+  if (!a) return undefined;
+  if (a.apiProvider && a.apiProvider !== 'firstParty') return { bedrock: 'Amazon Bedrock', vertex: 'Google Vertex AI', foundry: 'Microsoft Foundry', gateway: 'Gateway' }[a.apiProvider] ?? a.apiProvider;
+  if (a.subscriptionType) return `${/^claude/i.test(a.subscriptionType) ? '' : 'Claude '}${a.subscriptionType[0].toUpperCase()}${a.subscriptionType.slice(1)} account`;
+  if (a.apiKeySource) return `API key (${a.apiKeySource})`;
+  return a.tokenSource;
+}
+
+export async function claudeStatus(profileId: string, cwd: string): Promise<ClaudeStatus> {
+  const q = probe(profileId, cwd);
+  const [init, mcp] = await Promise.all([
+    withTimeout(q.initializationResult(), 30_000, 'Reading status'),
+    q.mcpServerStatus().catch(() => []),
+  ]);
+  const acct = init.account;
+  return {
+    version: (init as { claude_code_version?: string }).claude_code_version,
+    loginMethod: loginMethod(acct),
+    email: acct?.email,
+    organization: acct?.organization,
+    mcp: {
+      connected: mcp.filter((s) => s.status === 'connected').length,
+      needsAuth: mcp.filter((s) => s.status === 'needs-auth').length,
+      failed: mcp.filter((s) => s.status === 'failed').length,
+      total: mcp.length,
+    },
+  };
+}
+
+// ---- CLAUDE.md instructions ----
+
+function tilde(p: string) {
+  const home = os.homedir();
+  return p.startsWith(home + path.sep) ? '~' + p.slice(home.length) : p;
+}
+
+function instructionPaths(profileId: string, cwd: string): Omit<InstructionFile, 'exists' | 'content'>[] {
+  const prof = profileById(profileId);
+  const userDir = prof?.dir ?? path.join(os.homedir(), '.claude');
+  // Claude Code reads ./CLAUDE.md or ./.claude/CLAUDE.md; edit the one that exists, else the root one.
+  const nested = path.join(cwd, '.claude', 'CLAUDE.md');
+  const project = !fs.existsSync(path.join(cwd, 'CLAUDE.md')) && fs.existsSync(nested) ? nested : path.join(cwd, 'CLAUDE.md');
+  return [
+    { scope: 'user', path: path.join(userDir, 'CLAUDE.md'), display: tilde(path.join(userDir, 'CLAUDE.md')) },
+    { scope: 'project', path: project, display: './' + path.relative(cwd, project) },
+    { scope: 'local', path: path.join(cwd, 'CLAUDE.local.md'), display: './CLAUDE.local.md' },
+  ];
+}
+
+export function instructions(profileId: string, cwd: string): InstructionFile[] {
+  return instructionPaths(profileId, cwd).map((f) => {
+    let content: string | undefined;
+    try { content = fs.readFileSync(f.path, 'utf8').slice(0, 512 * 1024); } catch { /* missing */ }
+    return { ...f, exists: content !== undefined, content };
+  });
+}
+
+export function writeInstructions(profileId: string, cwd: string, scope: InstructionFile['scope'], content: string) {
+  const f = instructionPaths(profileId, cwd).find((x) => x.scope === scope);
+  if (!f) throw new Error('Unknown scope');
+  fs.mkdirSync(path.dirname(f.path), { recursive: true });
+  fs.writeFileSync(f.path, content);
 }

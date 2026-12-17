@@ -1,8 +1,9 @@
-import { Link } from 'react-router';
-import { Gauge } from 'lucide-react';
+import { useState } from 'react';
+import { ChevronRight, Gauge, RefreshCw } from 'lucide-react';
 import type { ProfileUsage, UsageWindow } from '@shared/api';
-import { barColor, resetsIn, useUsage } from '../lib/usage';
-import { cx } from './ui';
+import { barColor, resetsAt, resetsIn, useUsage } from '../lib/usage';
+import { FloatBox } from './FloatBox';
+import { cx, Spinner } from './ui';
 
 export function Bar({ w, className }: { w?: UsageWindow; className?: string }) {
   const p = Math.min(100, Math.max(0, w?.percent ?? 0));
@@ -15,68 +16,154 @@ export function Bar({ w, className }: { w?: UsageWindow; className?: string }) {
 
 function headline(u: ProfileUsage) {
   // The window closest to its limit is what matters right now.
-  const w = [u.fiveHour, u.sevenDay].filter(Boolean).sort((a, b) => b!.percent - a!.percent)[0];
-  return w;
+  return [u.fiveHour, u.sevenDay, ...(u.scoped ?? []).map((s) => s.window)].filter(Boolean).sort((a, b) => b!.percent - a!.percent)[0];
 }
 
-/** Sidebar: one compact bar per profile; opens the Usage page. */
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+/** Sidebar: one compact bar per profile; opens the usage box. */
 export function SidebarUsage() {
   const { usage } = useUsage();
-  if (!usage) return null;
-  const shown = usage.filter((u) => u.available);
+  const [open, setOpen] = useState(false);
+  const shown = usage?.filter((u) => u.available) ?? [];
   if (!shown.length) return null;
-  const multi = usage.length > 1;
+  const multi = shown.length > 1;
   return (
-    <Link to="/usage" className="shrink-0 no-underline text-inherit flex flex-col gap-2 rounded-lg px-2.5 py-2 hover:bg-hover" title="Plan usage">
-      {shown.slice(0, 3).map((u) => {
-        const w = headline(u);
-        return (
-          <span key={u.profileId} className="flex flex-col gap-1">
-            <span className="flex items-center gap-1.5 text-[12px] text-muted">
-              <Gauge size={13} className="shrink-0" />
-              <span className="flex-1 truncate">{multi ? u.label : 'Usage'}{w === u.sevenDay ? ' · week' : ' · 5h'}</span>
-              <span className="text-soft tabular-nums">{Math.round(w?.percent ?? 0)}%</span>
+    <>
+      <button type="button" onClick={() => setOpen(true)} title="Plan usage"
+        className="shrink-0 w-full text-left bg-transparent border-0 text-inherit flex flex-col gap-2 rounded-lg px-2.5 py-2 hover:bg-hover">
+        {shown.slice(0, 3).map((u) => {
+          const w = headline(u);
+          return (
+            <span key={u.profileId} className="flex flex-col gap-1">
+              <span className="flex items-center gap-1.5 text-[12px] text-muted">
+                <Gauge size={13} className="shrink-0" />
+                <span className="flex-1 truncate">{multi ? u.label : 'Usage'}</span>
+                <span className="text-soft tabular-nums">{Math.round(w?.percent ?? 0)}%</span>
+              </span>
+              <Bar w={w} />
             </span>
-            <Bar w={w} />
-          </span>
-        );
-      })}
-    </Link>
+          );
+        })}
+      </button>
+      {open && <UsageBox place="sidebar" onClose={() => setOpen(false)} />}
+    </>
   );
 }
 
-/** Phone home: a small card with the same numbers. */
+/** Phone home: a small card with the same numbers; opens the usage sheet. */
 export function UsageStrip() {
   const { usage } = useUsage();
+  const [open, setOpen] = useState(false);
   const shown = usage?.filter((u) => u.available) ?? [];
   if (!shown.length) return null;
   return (
-    <Link to="/usage" className="no-underline text-fg flex flex-col gap-2.5 bg-surface border border-line rounded-2xl px-4 py-3">
-      {shown.slice(0, 3).map((u) => (
-        <span key={u.profileId} className="flex flex-col gap-1.5">
-          <span className="flex items-center gap-2 text-[13px]">
-            <Gauge size={14} className="text-muted" />
-            <span className="flex-1 truncate text-soft">{usage!.length > 1 ? u.label : 'Plan usage'}</span>
-            <span className="text-muted">5h <b className="text-fg font-medium tabular-nums">{Math.round(u.fiveHour?.percent ?? 0)}%</b></span>
-            <span className="text-muted">week <b className="text-fg font-medium tabular-nums">{Math.round(u.sevenDay?.percent ?? 0)}%</b></span>
-          </span>
-          <Bar w={headline(u)} />
-        </span>
-      ))}
-    </Link>
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="w-full text-left text-fg flex flex-col gap-3 bg-surface border border-line rounded-2xl px-4 py-3.5">
+        {shown.slice(0, 3).map((u) => {
+          const w = headline(u);
+          return (
+            <span key={u.profileId} className="flex flex-col gap-1.5">
+              <span className="flex items-center gap-2 text-[13.5px]">
+                <Gauge size={15} className="text-muted shrink-0" />
+                <span className="flex-1 truncate text-soft">{shown.length > 1 ? u.label : 'Plan usage'}</span>
+                <span className="font-semibold tabular-nums">{Math.round(w?.percent ?? 0)}%</span>
+                <ChevronRight size={15} className="text-dim" />
+              </span>
+              <Bar w={w} />
+            </span>
+          );
+        })}
+      </button>
+      {open && <UsageBox onClose={() => setOpen(false)} />}
+    </>
   );
 }
 
-export function WindowRow({ title, w }: { title: string; w?: UsageWindow }) {
+/** The "Account and usage" box, like /usage in Claude Code. */
+export function UsageBox({ onClose, place = 'composer', profileId }: { onClose: () => void; place?: 'composer' | 'sidebar' | 'center'; profileId?: string }) {
+  const { refresh, loading } = useUsage();
+  return (
+    <FloatBox title="Account and usage" onClose={onClose} place={place} width={420}
+      footer={(
+        <div className="flex items-center gap-3 text-[13px]">
+          <a href="https://claude.ai/settings/usage" target="_blank" rel="noopener noreferrer" className="flex-1 text-info no-underline hover:underline">Manage usage on claude.ai</a>
+          <button type="button" onClick={() => void refresh()} className="inline-flex items-center gap-1.5 bg-transparent border-0 text-muted hover:text-fg text-[12.5px]">
+            {loading ? <Spinner size={12} /> : <RefreshCw size={12} />}Refresh
+          </button>
+        </div>
+      )}>
+      <UsageContent profileId={profileId} />
+    </FloatBox>
+  );
+}
+
+export function UsageContent({ profileId }: { profileId?: string }) {
+  const { usage, error } = useUsage();
+  const [sel, setSel] = useState<string | undefined>(profileId);
+  if (!usage) return error ? <div className="px-4 pb-4 text-[13px] text-del">{error}</div> : <div className="flex items-center gap-2 px-4 pb-4 text-[13px] text-muted"><Spinner size={14} />Asking Claude Code…</div>;
+  if (!usage.length) return <div className="px-4 pb-4 text-[13px] text-muted">No Claude profile is turned on. Turn one on in Settings, Claude profiles.</div>;
+  const current = usage.find((u) => u.profileId === sel) ?? usage[0];
+  return (
+    <div className="flex flex-col min-h-0">
+      {usage.length > 1 && (
+        <div className="flex gap-1 mx-4 mb-2 p-1 rounded-lg bg-sunken border border-line shrink-0 overflow-x-auto" role="tablist">
+          {usage.map((u) => {
+            const w = u.available ? headline(u) : undefined;
+            return (
+              <button key={u.profileId} type="button" role="tab" aria-selected={u.profileId === current.profileId} onClick={() => setSel(u.profileId)}
+                className={cx('flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 rounded-md border-0 px-2.5 min-h-8 text-[13px] whitespace-nowrap',
+                  u.profileId === current.profileId ? 'bg-raised text-fg' : 'bg-transparent text-muted hover:text-fg')}>
+                <span className="truncate">{u.label}</span>
+                {w && <span className="tabular-nums text-[11.5px]" style={{ color: barColor(w.percent) }}>{Math.round(w.percent)}%</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <div className="overflow-y-auto px-4 pb-4">
+        <ProfileUsageView u={current} />
+      </div>
+    </div>
+  );
+}
+
+function ProfileUsageView({ u }: { u: ProfileUsage }) {
+  const plan = u.plan ? `Claude ${cap(u.plan)}` : null;
+  return (
+    <div className="flex flex-col">
+      <div className="pb-3 border-b border-line">
+        <div className="font-semibold text-[14px] text-fg truncate">{u.email ?? u.label}</div>
+        <div className="text-[13px] text-muted truncate">{[plan, u.organization].filter(Boolean).join(' · ') || 'Claude account'}</div>
+      </div>
+      {u.available ? (
+        <div className="flex flex-col gap-4 pt-3.5">
+          <LimitRow title="5-hour limit" w={u.fiveHour} />
+          <LimitRow title="Weekly limit" w={u.sevenDay} />
+          <LimitRow title="Opus limit" w={u.sevenDayOpus} />
+          <LimitRow title="Sonnet limit" w={u.sevenDaySonnet} />
+          {u.scoped?.map((s) => <LimitRow key={s.name} title={`${s.name} limit`} w={s.window} />)}
+        </div>
+      ) : (
+        <div className="pt-3.5 text-[13px] text-muted">{u.error ? `Could not read usage: ${u.error}` : 'Plan limits do not apply to this account (API key or a cloud provider).'}</div>
+      )}
+    </div>
+  );
+}
+
+function LimitRow({ title, w }: { title: string; w?: UsageWindow }) {
   if (!w) return null;
+  const pct = Math.round(w.percent);
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-baseline gap-2 text-[14px]">
-        <span className="flex-1 text-soft">{title}</span>
-        <span className="font-semibold tabular-nums" style={{ color: w.blocked ? 'var(--color-danger)' : undefined }}>{Math.round(w.percent)}%{w.blocked ? ' · limit reached' : ''}</span>
+      <div className="flex items-baseline gap-2 text-[13.5px]">
+        <span className="flex-1 text-fg">{title}</span>
+        <span className={cx('tabular-nums', pct > 0 ? 'font-semibold text-fg' : 'text-muted')} style={{ color: w.blocked ? 'var(--color-danger)' : undefined }}>
+          {w.blocked ? 'Limit reached' : `${pct}%`}
+        </span>
       </div>
+      {w.resetsAt && <div className="text-[12px] text-muted -mt-1">Resets {resetsAt(w.resetsAt)} · in {resetsIn(w.resetsAt)}</div>}
       <Bar w={w} className="h-2" />
-      {w.resetsAt && <div className="text-[12px] text-dim">Resets in {resetsIn(w.resetsAt)} · {new Date(w.resetsAt).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</div>}
     </div>
   );
 }
