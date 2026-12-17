@@ -27,7 +27,10 @@ export interface StatusResponse {
 export interface SetupAccountRequest { token: string; username: string; password: string }
 /** Password rules enforced by the server; the UI mirrors them. */
 export interface PasswordCheck {
-  minLength: boolean;      // >= 12
+  minLength: boolean;      // >= 6
+  hasLetter: boolean;      // at least one letter
+  hasNumber: boolean;      // at least one digit
+  hasSymbol: boolean;      // at least one character that is not a letter or digit
   notCommon: boolean;      // not in the common-password list
   notUsername: boolean;    // does not contain the username
 }

@@ -333,7 +333,7 @@ function ChangePassword({ open, onClose, onDone }: { open: boolean; onClose: () 
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const ok = next.length >= 12 && next === confirm && !!current;
+  const ok = next.length >= 6 && /\p{L}/u.test(next) && /\p{N}/u.test(next) && /[^\p{L}\p{N}]/u.test(next) && next === confirm && !!current;
   return (
     <Modal open={open} onClose={onClose} title="Change password" footer={<>
       <Button variant="ghost" onClick={onClose}>Cancel</Button>
@@ -343,7 +343,7 @@ function ChangePassword({ open, onClose, onDone }: { open: boolean; onClose: () 
       }}>Change password</Button></>}>
       <div className="flex flex-col gap-3">
         <TextInput label="Current password" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
-        <TextInput label="New password" type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" hint="At least 12 characters, not a common password." />
+        <TextInput label="New password" type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" hint="At least 6 characters, with a letter, a number and a symbol." />
         <TextInput label="Confirm new password" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
         {error && <ErrorNote>{error}</ErrorNote>}
       </div>

@@ -121,7 +121,7 @@ The link carries a token, so nobody else on your network can claim your CloudCC 
 
 The setup takes about two minutes:
 
-1. **Create your account.** A username and a password of at least 12 characters, not a common one and not your username. You can show the password while typing, and there is a confirmation field and a strength meter.
+1. **Create your account.** A username and a password of at least 6 characters with a letter, a number and a symbol, not a common one and not your username. You can show the password while typing, and there is a confirmation field and a strength meter.
 
    <img src="https://raw.githubusercontent.com/MiguellBrandao/cloudcc/main/docs/images/setup.png" alt="Setup, step 1: create your account" width="100%">
 
@@ -249,7 +249,7 @@ CloudCC gives whoever signs in a terminal on your computer. It is built with tha
 
 - **Localhost only by default.** LAN and remote access are opt-in.
 - **One-time setup link.** Only someone who can see your terminal can create the account.
-- **Strong passwords.** At least 12 characters, checked against common passwords and your username, hashed with Argon2id.
+- **Strong passwords.** At least 6 characters with a letter, a number and a symbol, checked against common passwords and your username, hashed with Argon2id.
 - **Two-factor authentication** with any TOTP app, plus single-use recovery codes.
 - **Lockout**: 5 failed sign-ins lock the account for 15 minutes.
 - **Device sessions**: 30-day HttpOnly, SameSite cookies, listed in Settings, revocable one by one. Changing the password signs out every other device.

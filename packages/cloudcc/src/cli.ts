@@ -187,7 +187,7 @@ program
     const pw = await askHidden('New password: ');
     const again = await askHidden('Repeat it: ');
     if (pw !== again) return console.log(pc.red('The passwords do not match.'));
-    if (!auth.passwordAcceptable(cfg.user.username, pw)) return console.log(pc.red('Use at least 12 characters, not a common password, and not your username.'));
+    if (!auth.passwordAcceptable(cfg.user.username, pw)) return console.log(pc.red('Use at least 6 characters with a letter, a number and a symbol; not a common password and not your username.'));
     const passwordHash = await auth.hashPassword(pw);
     updateConfig((c) => {
       c.user!.passwordHash = passwordHash;

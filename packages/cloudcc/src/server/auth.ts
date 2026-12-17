@@ -11,39 +11,48 @@ const SESSION_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 30; // 30 days
 const MAX_FAILED = 5;
 const LOCK_MS = 15 * 60 * 1000;
 
-// A short list of the most common passwords. Long, unique passwords are what really matters,
-// and the 12-character minimum already rules out most of the leaked-password lists.
+export const MIN_PASSWORD_LENGTH = 6;
+
+// A short local list of the passwords that top every leaked-password ranking (and their usual
+// "add a number and a symbol" variants). It is not a full breach database: CloudCC never sends
+// the password anywhere to check it.
 const COMMON = new Set(
-  `123456789012 password1234 password12345 qwertyuiop12 123123123123 iloveyou1234 admin1234567 welcome12345
-   passw0rd1234 letmein12345 qwerty123456 abc123456789 111111111111 000000000000 password123! changeme1234
-   correcthorsebatterystaple trustno112345 superman1234 football1234 baseball1234 monkey123456 dragon123456
-   sunshine1234 princess1234 starwars1234 whatever1234 qazwsxedcrfv 1q2w3e4r5t6y zaq12wsxcde3 asdfghjkl123`
+  `password passw0rd p@ssw0rd p@ssword password1 password1! password123 password123! pass123! qwerty qwerty1!
+   qwerty123 qwerty123! abc123 abc123! abc@123 admin admin1! admin123 admin@123 admin123! welcome welcome1!
+   welcome123 welcome@123 letmein letmein1! iloveyou iloveyou1! monkey dragon football baseball sunshine
+   princess superman starwars whatever trustno1 changeme changeme1! test123! test@123 user123! root123!
+   123456 1234567 12345678 123456789 1234567890 111111 000000 123123 654321 a1b2c3 a1b2c3! 1q2w3e 1q2w3e!
+   1q2w3e4r 1q2w3e4r! zaq12wsx zaq1@wsx qazwsx qazwsx1! asdfgh asdf123! senha senha123 senha@123 senha123!`
     .split(/\s+/)
     .filter(Boolean),
 );
 
 export function checkPassword(username: string, password: string): PasswordCheckResponse {
-  const minLength = password.length >= 12;
   const lower = password.toLowerCase();
-  const notCommon = !COMMON.has(lower) && !/^(.)\1+$/.test(password) && !/^(0123456789|1234567890)+/.test(password);
+  const minLength = password.length >= MIN_PASSWORD_LENGTH;
+  const hasLetter = /\p{L}/u.test(password);
+  const hasNumber = /\p{N}/u.test(password);
+  const hasSymbol = /[^\p{L}\p{N}]/u.test(password);
+  const notCommon = !COMMON.has(lower) && !/^(.)\1+$/.test(password);
   const notUsername = !username || !lower.includes(username.toLowerCase());
   let classes = 0;
   if (/[a-z]/.test(password)) classes++;
   if (/[A-Z]/.test(password)) classes++;
-  if (/[0-9]/.test(password)) classes++;
-  if (/[^a-zA-Z0-9]/.test(password)) classes++;
+  if (hasNumber) classes++;
+  if (hasSymbol) classes++;
+  // Strength meter only (the rules above decide what is accepted): mostly length, then variety.
   let score = 0;
-  if (password.length >= 8) score++;
   if (minLength) score++;
-  if (password.length >= 16 || (minLength && classes >= 3)) score++;
-  if (password.length >= 20 && classes >= 2) score++;
+  if (password.length >= 8 && classes >= 3) score++;
+  if (password.length >= 10 && classes >= 3) score++;
+  if (password.length >= 14 && classes >= 3) score++;
   if (!notCommon || !notUsername) score = Math.min(score, 1);
-  return { minLength, notCommon, notUsername, score: score as PasswordCheckResponse['score'] };
+  return { minLength, hasLetter, hasNumber, hasSymbol, notCommon, notUsername, score: score as PasswordCheckResponse['score'] };
 }
 
 export function passwordAcceptable(username: string, password: string) {
   const c = checkPassword(username, password);
-  return c.minLength && c.notCommon && c.notUsername;
+  return c.minLength && c.hasLetter && c.hasNumber && c.hasSymbol && c.notCommon && c.notUsername;
 }
 
 export async function hashPassword(password: string) {

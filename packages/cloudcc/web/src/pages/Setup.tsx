@@ -65,7 +65,7 @@ export function SetupPage({ status, onStatus }: { status: StatusResponse; onStat
   if (!tokenValid) return <NoToken />;
 
   const matches = password.length > 0 && password === confirm;
-  const accountOk = !!username.trim() && !!check && check.minLength && check.notCommon && check.notUsername && matches;
+  const accountOk = !!username.trim() && !!check && check.minLength && check.hasLetter && check.hasNumber && check.hasSymbol && check.notCommon && check.notUsername && matches;
 
   const next = async () => {
     setError(null);
@@ -145,8 +145,9 @@ export function SetupPage({ status, onStatus }: { status: StatusResponse; onStat
               autoComplete="new-password" inputClassName="font-mono"
               right={confirm ? <span className={cx('mr-3 inline-flex', matches ? 'text-ok' : 'text-danger')}>{matches ? <CircleCheck size={18} /> : <X size={18} />}</span> : undefined} />
             <ul className="list-none m-0 px-4 py-3.5 bg-[#121417] border border-line rounded-xl flex flex-col gap-2 text-[13px] text-soft">
-              <Req ok={!!check?.minLength}>At least 12 characters</Req>
-              <Req ok={!!check?.notCommon && !!password}>Not a common or leaked password</Req>
+              <Req ok={!!check?.minLength}>At least 6 characters</Req>
+              <Req ok={!!check?.hasLetter && !!check?.hasNumber && !!check?.hasSymbol}>A letter, a number and a symbol</Req>
+              <Req ok={!!check?.notCommon && !!password}>Not a common password</Req>
               <Req ok={!!check?.notUsername && !!password}>Different from your username</Req>
               <Req ok={matches}>Both passwords match</Req>
             </ul>
