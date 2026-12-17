@@ -4,8 +4,10 @@ import type { LoginResponse } from '@shared/api';
 import { api, errMsg } from '../lib/api';
 import { Button, ErrorNote, Logo, TextInput } from '../components/ui';
 import { passkeySupport, signInWithPasskey } from '../lib/passkey';
+import { useTranslation } from 'react-i18next';
 
 export function LoginPage({ onLoggedIn, passkey }: { onLoggedIn: () => Promise<void>; passkey: boolean }) {
+  const { t } = useTranslation('auth');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
@@ -38,28 +40,28 @@ export function LoginPage({ onLoggedIn, passkey }: { onLoggedIn: () => Promise<v
       <form onSubmit={submit} className="w-full max-w-[400px] flex flex-col gap-5">
         <Logo size={32} />
         <div>
-          <h1 className="m-0 font-display text-[30px] tracking-tight">{needTotp ? 'Two-factor code' : 'Sign in'}</h1>
-          <p className="m-0 mt-1.5 text-[15px] text-muted">{needTotp ? 'Open your authenticator app and type the 6-digit code, or use a recovery code.' : 'Welcome back to your CloudCC.'}</p>
+          <h1 className="m-0 font-display text-[30px] tracking-tight">{needTotp ? t('login.totpTitle') : t('login.title')}</h1>
+          <p className="m-0 mt-1.5 text-[15px] text-muted">{needTotp ? t('login.totpSubtitle') : t('login.subtitle')}</p>
         </div>
         {!needTotp ? (
           <>
-            <TextInput label="Username" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoFocus required />
-            <TextInput label="Password" type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required
-              right={<button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'} className="w-10 h-10 mr-1 rounded-lg text-muted hover:text-fg inline-flex items-center justify-center">{show ? <EyeOff size={18} /> : <Eye size={18} />}</button>} />
+            <TextInput label={t('login.username')} value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoFocus required />
+            <TextInput label={t('login.password')} type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required
+              right={<button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? t('login.hidePassword') : t('login.showPassword')} className="w-10 h-10 mr-1 rounded-lg text-muted hover:text-fg inline-flex items-center justify-center">{show ? <EyeOff size={18} /> : <Eye size={18} />}</button>} />
           </>
         ) : (
-          <TextInput label="Code" value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" autoFocus inputClassName="font-mono tracking-[.2em]"
+          <TextInput label={t('login.code')} value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" autoFocus inputClassName="font-mono tracking-[.2em]"
             right={<ShieldCheck size={18} className="mr-3 text-accent" />} />
         )}
         {error && <ErrorNote>{error}</ErrorNote>}
-        <Button type="submit" variant="primary" size="lg" loading={busy}>{needTotp ? 'Verify' : 'Sign in'}</Button>
+        <Button type="submit" variant="primary" size="lg" loading={busy}>{needTotp ? t('login.verify') : t('login.signIn')}</Button>
         {showPasskey && (
           <>
-            <div className="flex items-center gap-3 text-[12px] text-dim"><span className="flex-1 h-px bg-line" />or<span className="flex-1 h-px bg-line" /></div>
-            <Button variant="secondary" size="lg" loading={pkBusy} onClick={passkeyLogin}><Fingerprint size={17} />Sign in with a passkey</Button>
+            <div className="flex items-center gap-3 text-[12px] text-dim"><span className="flex-1 h-px bg-line" />{t('login.or')}<span className="flex-1 h-px bg-line" /></div>
+            <Button variant="secondary" size="lg" loading={pkBusy} onClick={passkeyLogin}><Fingerprint size={17} />{t('login.passkey')}</Button>
           </>
         )}
-        {needTotp && <button type="button" className="text-muted text-[14px] underline bg-transparent border-0" onClick={() => { setNeedTotp(false); setCode(''); }}>Use a different account</button>}
+        {needTotp && <button type="button" className="text-muted text-[14px] underline bg-transparent border-0" onClick={() => { setNeedTotp(false); setCode(''); }}>{t('login.differentAccount')}</button>}
       </form>
     </div>
   );

@@ -7,28 +7,33 @@ import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Folder, FolderOpen, Hist
 import type { FileEntry, ShellClientMessage, TerminalInfo } from '@shared/api';
 import { api, errMsg, qs } from '../lib/api';
 import { useIsMobile } from '../lib/useMedia';
+import { Trans, useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { FloatBox } from './FloatBox';
 import { Button, cx, useDialog } from './ui';
 
 /** Terminals belong to a project (projectId) or, for chats outside a project, to their folder (root). */
 export interface TerminalScope { projectId?: string; root?: string }
 
-const KEYS: { label: string; data: string; aria?: string; icon?: React.ReactNode }[] = [
-  { label: 'Esc', data: '\x1b' },
-  { label: 'Tab', data: '\t' },
-  { label: '⇧Tab mode', data: '\x1b[Z', aria: 'Shift Tab, change mode' },
-  { label: 'Ctrl+C', data: '\x03' },
-  { label: '', data: '\x1b[A', aria: 'Arrow up', icon: <ArrowUp size={15} /> },
-  { label: '', data: '\x1b[B', aria: 'Arrow down', icon: <ArrowDown size={15} /> },
-  { label: 'Enter', data: '\r' },
+// label/aria: plain key names stay as they are; `t:` marks a terminal namespace key
+const KEYS: { id: string; label: string; data: string; aria?: string; icon?: React.ReactNode }[] = [
+  { id: 'esc', label: 'Esc', data: '\x1b' },
+  { id: 'tab', label: 'Tab', data: '\t' },
+  { id: 'shiftTab', label: 't:keys.shiftTabMode', data: '\x1b[Z', aria: 't:keys.shiftTabAria' },
+  { id: 'ctrlC', label: 'Ctrl+C', data: '\x03' },
+  { id: 'up', label: '', data: '\x1b[A', aria: 't:keys.arrowUp', icon: <ArrowUp size={15} /> },
+  { id: 'down', label: '', data: '\x1b[B', aria: 't:keys.arrowDown', icon: <ArrowDown size={15} /> },
+  { id: 'enter', label: 'Enter', data: '\r' },
 ];
+const keyText = (s: string) => (s.startsWith('t:') ? i18n.t(`terminal:${s.slice(2)}` as 'terminal:keys.arrowUp') : s);
 
 const scopeKey = (s: TerminalScope) => s.projectId ?? `dir:${s.root ?? ''}`;
 const rememberKey = (s: TerminalScope) => `cloudcc.term.${scopeKey(s)}`;
 
 /** The status dot: green while a command runs, grey at the prompt, red after a failure, hollow after a clean exit. */
 export function TermDot({ t, className }: { t: Pick<TerminalInfo, 'state' | 'exitCode'>; className?: string }) {
-  const title = t.state === 'running' ? 'Running' : t.state === 'idle' ? 'Idle' : `Exited with code ${t.exitCode ?? 0}`;
+  const { t: tr } = useTranslation(['terminal', 'common']);
+  const title = t.state === 'running' ? tr('state.running') : t.state === 'idle' ? tr('state.idle') : tr('state.exitedWithCode', { code: t.exitCode ?? 0 });
   return (
     <span title={title} aria-label={title} className={cx('shrink-0 w-[7px] h-[7px] rounded-full',
       t.state === 'running' ? 'bg-ok' : t.state === 'idle' ? 'bg-dim/70' : t.exitCode ? 'bg-danger' : 'border border-dim bg-transparent', className)} />
@@ -51,6 +56,7 @@ export function TerminalView({ scope, profileId, sessionId, initialTerm, resumeR
   resumeRequest?: number;
   visible?: boolean;
 }) {
+  const { t: tr } = useTranslation(['terminal', 'common']);
   const mobile = useIsMobile();
   const dialog = useDialog();
   const [terms, setTerms] = useState<TerminalInfo[] | null>(null);
@@ -128,9 +134,9 @@ export function TerminalView({ scope, profileId, sessionId, initialTerm, resumeR
     if (!sessionId) return;
     const open = terms?.find((t) => t.resume === sessionId && t.state !== 'exited');
     if (open) { setActive(open.id); return; }
-    const ok = await dialog.confirm('Open this chat in the CLI?',
-      <p className="m-0 text-[14px] text-soft leading-relaxed">The conversation continues in a Claude Code terminal. While it is open there, the chat here is read only, so the two never write at the same time. Leave Claude in the terminal (<span className="font-mono">/exit</span>) to write here again.</p>,
-      { confirmLabel: 'Open in terminal' });
+    const ok = await dialog.confirm(tr('continueInCli.title'),
+      <p className="m-0 text-[14px] text-soft leading-relaxed"><Trans t={tr} i18nKey="continueInCli.body" components={{ mono: <span className="font-mono" /> }} /></p>,
+      { confirmLabel: tr('continueInCli.confirm') });
     if (ok) await create({ kind: 'claude', resume: sessionId });
   };
 
@@ -145,9 +151,9 @@ export function TerminalView({ scope, profileId, sessionId, initialTerm, resumeR
 
   const close = async (t: TerminalInfo) => {
     if (t.state === 'running') {
-      const ok = await dialog.confirm('Close this terminal?',
-        <p className="m-0 text-[14px] text-soft leading-relaxed"><span className="font-mono text-fg">{t.process}</span> is still running in it. Closing the terminal stops it.</p>,
-        { confirmLabel: 'Close terminal', danger: true });
+      const ok = await dialog.confirm(tr('close.title'),
+        <p className="m-0 text-[14px] text-soft leading-relaxed"><Trans t={tr} i18nKey="close.body" values={{ process: t.process }} components={{ mono: <span className="font-mono text-fg" /> }} /></p>,
+        { confirmLabel: tr('close.confirm'), danger: true });
       if (!ok) return;
     }
     try {
@@ -158,9 +164,9 @@ export function TerminalView({ scope, profileId, sessionId, initialTerm, resumeR
   };
 
   const rename = async (t: TerminalInfo) => {
-    const label = await dialog.prompt('Rename terminal', t.renamed ? t.label : '', {
-      confirmLabel: 'Rename', placeholder: t.process,
-      body: <p className="m-0 text-[13px] text-muted">Leave it empty to show the program that runs in it.</p>,
+    const label = await dialog.prompt(tr('rename.title'), t.renamed ? t.label : '', {
+      confirmLabel: tr('common:actions.rename'), placeholder: t.process,
+      body: <p className="m-0 text-[13px] text-muted">{tr('rename.body')}</p>,
     });
     if (label === null) return;
     try {
@@ -177,22 +183,22 @@ export function TerminalView({ scope, profileId, sessionId, initialTerm, resumeR
     <div className="flex flex-col p-1">
       {sessionId && (
         <>
-          <MenuItem icon={<History size={15} className="text-accent" />} title="Open this chat in the CLI" note="Continue this conversation in Claude Code" onClick={() => void continueInCli()} />
+          <MenuItem icon={<History size={15} className="text-accent" />} title={tr('menu.openChatInCli')} note={tr('menu.openChatInCliNote')} onClick={() => void continueInCli()} />
           <div className="h-px bg-line mx-2 my-1" />
         </>
       )}
-      <MenuItem icon={<Terminal size={15} />} title="Terminal" note="At the project root" onClick={() => void create({ kind: 'shell' })} />
-      {scope.projectId && <MenuItem icon={<FolderOpen size={15} />} title="Terminal in folder…" note="Pick a folder inside the project" onClick={() => { setMenuOpen(false); setPickerOpen(true); }} />}
+      <MenuItem icon={<Terminal size={15} />} title={tr('menu.terminal')} note={tr('menu.terminalNote')} onClick={() => void create({ kind: 'shell' })} />
+      {scope.projectId && <MenuItem icon={<FolderOpen size={15} />} title={tr('menu.terminalInFolder')} note={tr('menu.terminalInFolderNote')} onClick={() => { setMenuOpen(false); setPickerOpen(true); }} />}
       {/* a new CLI session only makes sense outside a chat; in a chat it is this chat that moves to the CLI */}
-      {!sessionId && <MenuItem icon={<Sparkles size={15} className="text-accent" />} title="Claude Code (CLI)" note="A new Claude session in the terminal" onClick={() => void create({ kind: 'claude' })} />}
+      {!sessionId && <MenuItem icon={<Sparkles size={15} className="text-accent" />} title={tr('menu.claudeCli')} note={tr('menu.claudeCliNote')} onClick={() => void create({ kind: 'claude' })} />}
     </div>
   );
 
   const plusButtons = (
     <div className="relative shrink-0 flex items-center">
-      <button type="button" aria-label="New terminal" title="New terminal" onClick={() => void create({ kind: 'shell' })}
+      <button type="button" aria-label={tr('newTerminal')} title={tr('newTerminal')} onClick={() => void create({ kind: 'shell' })}
         className="w-9 h-9 bg-transparent border-0 text-muted hover:text-fg inline-flex items-center justify-center rounded-md hover:bg-hover"><Plus size={16} /></button>
-      <button type="button" aria-label="More kinds of terminal" aria-expanded={menuOpen} title="More"
+      <button type="button" aria-label={tr('moreKinds')} aria-expanded={menuOpen} title={tr('common:actions.more')}
         onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenuAt({ x: r.left, y: r.bottom }); setMenuOpen((v) => !v); }}
         className="w-6 h-9 bg-transparent border-0 text-muted hover:text-fg inline-flex items-center justify-center rounded-md hover:bg-hover"><ChevronDown size={14} /></button>
       {/* drawn over the page: the tab strip scrolls sideways and would clip it */}
@@ -212,11 +218,11 @@ export function TerminalView({ scope, profileId, sessionId, initialTerm, resumeR
       {dialog.element}
       {mobile ? (
         <div className="flex items-center gap-1 px-2.5 py-1.5 bg-bg border-b border-line shrink-0">
-          <button type="button" onClick={() => setListOpen(true)} aria-label="Choose a terminal"
+          <button type="button" onClick={() => setListOpen(true)} aria-label={tr('chooseTerminal')}
             className="flex-1 min-w-0 flex items-center gap-2 bg-surface border border-line rounded-lg px-3 min-h-9 text-[13px] font-mono text-fg">
             {current && <TermDot t={current} />}
             {current?.kind === 'claude' ? <Sparkles size={13} className="text-accent shrink-0" /> : <Terminal size={13} className="shrink-0 text-muted" />}
-            <span className="truncate">{current ? current.label : 'Terminal'}</span>
+            <span className="truncate">{current ? current.label : tr('terminal')}</span>
             {current && relCwd(current) && <span className="truncate text-dim">./{relCwd(current)}</span>}
             <span className="flex-1" />
             {list.length > 1 && <span className="text-[11px] text-dim">{index + 1}/{list.length}</span>}
@@ -225,29 +231,29 @@ export function TerminalView({ scope, profileId, sessionId, initialTerm, resumeR
           {plusButtons}
         </div>
       ) : (
-        <div role="tablist" aria-label="Terminals" className="flex items-center gap-0.5 px-3 pt-2 bg-bg border-b border-line overflow-x-auto shrink-0">
+        <div role="tablist" aria-label={tr('terminals')} className="flex items-center gap-0.5 px-3 pt-2 bg-bg border-b border-line overflow-x-auto shrink-0">
           {list.map((t) => (
             <div key={t.id} role="tab" aria-selected={active === t.id}
               className={cx('group shrink-0 flex items-center gap-2 pl-3 pr-1 min-h-9 font-mono text-[12px] rounded-t-lg border border-b-0', active === t.id ? 'bg-[#08090A] border-line text-fg' : 'border-transparent text-muted hover:text-soft')}>
-              <button type="button" onClick={() => setActive(t.id)} onDoubleClick={() => void rename(t)} title={`${t.label}${relCwd(t) ? ` · ./${relCwd(t)}` : ''} · double-click to rename`}
+              <button type="button" onClick={() => setActive(t.id)} onDoubleClick={() => void rename(t)} title={tr('tabTitle', { label: t.label, cwd: relCwd(t) ? ` · ./${relCwd(t)}` : '' })}
                 className="bg-transparent border-0 p-0 text-inherit inline-flex items-center gap-2 max-w-[220px]">
                 <TermDot t={t} />
                 {t.kind === 'claude' ? <Sparkles size={13} className="text-accent shrink-0" /> : <Terminal size={13} className="shrink-0" />}
                 <span className="truncate">{t.label}</span>
                 {relCwd(t) && <span className="truncate text-dim">./{relCwd(t)}</span>}
-                {t.state === 'exited' && <span className="text-dim">exited</span>}
+                {t.state === 'exited' && <span className="text-dim">{tr('state.exited')}</span>}
               </button>
-              <button type="button" aria-label={`Close ${t.label}`} title="Close" onClick={() => void close(t)}
+              <button type="button" aria-label={tr('close.aria', { label: t.label })} title={tr('common:actions.close')} onClick={() => void close(t)}
                 className="w-6 h-6 rounded bg-transparent border-0 text-dim hover:text-fg hover:bg-hover inline-flex items-center justify-center"><X size={12} /></button>
             </div>
           ))}
           {plusButtons}
           <span className="flex-1" />
-          {current && <span className="font-mono text-[11px] text-dim pr-2 truncate max-w-[40%]" title={current.cwd}>{current.state === 'exited' ? `exited · code ${current.exitCode ?? 0}` : current.state === 'running' ? `running ${current.process}` : 'idle'}</span>}
+          {current && <span className="font-mono text-[11px] text-dim pr-2 truncate max-w-[40%]" title={current.cwd}>{current.state === 'exited' ? tr('state.exitedCode', { code: current.exitCode ?? 0 }) : current.state === 'running' ? tr('state.runningProcess', { process: current.process }) : tr('state.idleShort')}</span>}
         </div>
       )}
 
-      {error && <div role="alert" className="px-4 py-2 text-[13px] text-danger bg-danger-bg border-b border-danger-line shrink-0 flex items-center gap-2"><span className="flex-1">{error}</span><button type="button" aria-label="Dismiss" onClick={() => setError(null)} className="bg-transparent border-0 text-danger"><X size={14} /></button></div>}
+      {error && <div role="alert" className="px-4 py-2 text-[13px] text-danger bg-danger-bg border-b border-danger-line shrink-0 flex items-center gap-2"><span className="flex-1">{error}</span><button type="button" aria-label={tr('dismiss')} onClick={() => setError(null)} className="bg-transparent border-0 text-danger"><X size={14} /></button></div>}
 
       <div className="flex-1 min-h-0 relative">
         {list.filter((t) => seen.has(t.id)).map((t) => (
@@ -256,23 +262,23 @@ export function TerminalView({ scope, profileId, sessionId, initialTerm, resumeR
         {terms && !list.length && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-muted text-[14px]">
             <Terminal size={26} />
-            <span>No terminals open in this project.</span>
-            <Button variant="secondary" onClick={() => void create({ kind: 'shell' })}><Plus size={15} />New terminal</Button>
+            <span>{tr('emptyProject')}</span>
+            <Button variant="secondary" onClick={() => void create({ kind: 'shell' })}><Plus size={15} />{tr('newTerminal')}</Button>
           </div>
         )}
       </div>
-      <div aria-label="Quick keys" className="flex gap-1.5 px-3 py-2.5 border-t border-line bg-bg overflow-x-auto shrink-0">
+      <div aria-label={tr('keys.quickKeys')} className="flex gap-1.5 px-3 py-2.5 border-t border-line bg-bg overflow-x-auto shrink-0">
         {KEYS.map((k) => (
-          <button key={k.aria ?? k.label} type="button" aria-label={k.aria ?? k.label} onClick={() => active && senders.current[active]?.(k.data)}
-            className="shrink-0 bg-surface border border-line text-fg rounded-lg px-3 min-h-10 min-w-10 font-mono text-[12px] inline-flex items-center justify-center">{k.icon ?? k.label}</button>
+          <button key={k.id} type="button" aria-label={keyText(k.aria ?? k.label)} onClick={() => active && senders.current[active]?.(k.data)}
+            className="shrink-0 bg-surface border border-line text-fg rounded-lg px-3 min-h-10 min-w-10 font-mono text-[12px] inline-flex items-center justify-center">{k.icon ?? keyText(k.label)}</button>
         ))}
       </div>
 
-      {menuOpen && mobile && <FloatBox title="New terminal" onClose={() => setMenuOpen(false)}>{menuItems}</FloatBox>}
+      {menuOpen && mobile && <FloatBox title={tr('newTerminal')} onClose={() => setMenuOpen(false)}>{menuItems}</FloatBox>}
 
       {listOpen && (
-        <FloatBox title="Terminals" onClose={() => setListOpen(false)}
-          footer={<button type="button" onClick={() => { setListOpen(false); setMenuOpen(true); }} className="w-full inline-flex items-center justify-center gap-2 bg-transparent border-0 text-soft min-h-10 text-[14px]"><Plus size={15} />New terminal</button>}>
+        <FloatBox title={tr('terminals')} onClose={() => setListOpen(false)}
+          footer={<button type="button" onClick={() => { setListOpen(false); setMenuOpen(true); }} className="w-full inline-flex items-center justify-center gap-2 bg-transparent border-0 text-soft min-h-10 text-[14px]"><Plus size={15} />{tr('newTerminal')}</button>}>
           <div className="flex flex-col p-1 overflow-y-auto">
             {list.map((t) => (
               <div key={t.id} className={cx('flex items-center gap-1 rounded-lg', active === t.id && 'bg-hover')}>
@@ -281,14 +287,14 @@ export function TerminalView({ scope, profileId, sessionId, initialTerm, resumeR
                   {t.kind === 'claude' ? <Sparkles size={15} className="text-accent shrink-0" /> : <Terminal size={15} className="shrink-0 text-muted" />}
                   <span className="flex-1 min-w-0">
                     <span className="block font-mono text-[14px] truncate">{t.label}</span>
-                    <span className="block text-[12px] text-muted truncate">{t.state === 'exited' ? `exited · code ${t.exitCode ?? 0}` : t.state === 'running' ? `running ${t.process}` : 'idle'}{relCwd(t) ? ` · ./${relCwd(t)}` : ''}</span>
+                    <span className="block text-[12px] text-muted truncate">{t.state === 'exited' ? tr('state.exitedCode', { code: t.exitCode ?? 0 }) : t.state === 'running' ? tr('state.runningProcess', { process: t.process }) : tr('state.idleShort')}{relCwd(t) ? ` · ./${relCwd(t)}` : ''}</span>
                   </span>
                 </button>
-                <button type="button" aria-label={`Rename ${t.label}`} onClick={() => void rename(t)} className="w-10 h-10 bg-transparent border-0 text-muted inline-flex items-center justify-center"><Pencil size={15} /></button>
-                <button type="button" aria-label={`Close ${t.label}`} onClick={() => void close(t)} className="w-10 h-10 bg-transparent border-0 text-muted inline-flex items-center justify-center"><X size={16} /></button>
+                <button type="button" aria-label={tr('rename.aria', { label: t.label })} onClick={() => void rename(t)} className="w-10 h-10 bg-transparent border-0 text-muted inline-flex items-center justify-center"><Pencil size={15} /></button>
+                <button type="button" aria-label={tr('close.aria', { label: t.label })} onClick={() => void close(t)} className="w-10 h-10 bg-transparent border-0 text-muted inline-flex items-center justify-center"><X size={16} /></button>
               </div>
             ))}
-            {!list.length && <div className="px-3 py-4 text-[14px] text-muted">No terminals open.</div>}
+            {!list.length && <div className="px-3 py-4 text-[14px] text-muted">{tr('empty')}</div>}
           </div>
         </FloatBox>
       )}
@@ -311,6 +317,7 @@ function MenuItem({ icon, title, note, onClick }: { icon: React.ReactNode; title
 
 /** Pick a folder inside the project for a new terminal. */
 function FolderPicker({ projectId, onClose, onPick }: { projectId: string; onClose: () => void; onPick: (path: string) => void }) {
+  const { t } = useTranslation(['terminal', 'common']);
   const [dir, setDir] = useState('');
   const [entries, setEntries] = useState<FileEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -324,13 +331,13 @@ function FolderPicker({ projectId, onClose, onPick }: { projectId: string; onClo
   }, [projectId, dir]);
   const parts = dir ? dir.split('/') : [];
   return (
-    <FloatBox title="Open a terminal in…" place="center" width={480} onClose={onClose}
+    <FloatBox title={t('picker.title')} place="center" width={480} onClose={onClose}
       footer={<div className="flex items-center gap-2 justify-end">
-        <Button variant="ghost" onClick={onClose}>Cancel</Button>
-        <Button variant="primary" onClick={() => onPick(dir)}><Terminal size={15} />Open here</Button>
+        <Button variant="ghost" onClick={onClose}>{t('common:actions.cancel')}</Button>
+        <Button variant="primary" onClick={() => onPick(dir)}><Terminal size={15} />{t('picker.openHere')}</Button>
       </div>}>
       <div className="px-4 pb-2 flex items-center gap-1 flex-wrap font-mono text-[12px] text-muted">
-        <button type="button" onClick={() => setDir('')} className={cx('bg-transparent border-0 p-0', dir ? 'text-soft hover:text-fg' : 'text-fg')}>project root</button>
+        <button type="button" onClick={() => setDir('')} className={cx('bg-transparent border-0 p-0', dir ? 'text-soft hover:text-fg' : 'text-fg')}>{t('picker.projectRoot')}</button>
         {parts.map((p, i) => (
           <span key={i} className="inline-flex items-center gap-1"><ChevronRight size={12} />
             <button type="button" onClick={() => setDir(parts.slice(0, i + 1).join('/'))} className={cx('bg-transparent border-0 p-0', i === parts.length - 1 ? 'text-fg' : 'text-soft hover:text-fg')}>{p}</button>
@@ -339,8 +346,8 @@ function FolderPicker({ projectId, onClose, onPick }: { projectId: string; onClo
       </div>
       <div className="flex flex-col px-1 pb-2 overflow-y-auto min-h-[160px]">
         {error && <div className="px-3 py-2 text-[13px] text-danger">{error}</div>}
-        {!entries && !error && <div className="px-3 py-2 text-[13px] text-muted">Loading…</div>}
-        {entries && !entries.length && <div className="px-3 py-2 text-[13px] text-muted">No folders inside. Open the terminal here.</div>}
+        {!entries && !error && <div className="px-3 py-2 text-[13px] text-muted">{t('common:status.loading')}</div>}
+        {entries && !entries.length && <div className="px-3 py-2 text-[13px] text-muted">{t('picker.noFolders')}</div>}
         {entries?.map((e) => (
           <button key={e.path} type="button" onClick={() => setDir(e.path)} className="flex items-center gap-2.5 px-3 min-h-10 rounded-lg bg-transparent border-0 text-left text-soft hover:bg-hover hover:text-fg text-[14px]">
             <Folder size={15} className="text-muted shrink-0" /><span className="flex-1 truncate">{e.name}</span><ChevronRight size={14} className="text-dim" />
@@ -393,8 +400,8 @@ function TermPane({ id, visible, register }: { id: string; visible: boolean; reg
       ws.onclose = (e) => {
         if (closed) return;
         if (e.code === 4000) return; // exited: the replay already says so
-        if (e.code === 4404) { term.write('\r\n\x1b[90m[this terminal was closed]\x1b[0m\r\n'); return; }
-        term.write('\r\n\x1b[90m[connection lost, reconnecting…]\x1b[0m\r\n');
+        if (e.code === 4404) { term.write(`\r\n\x1b[90m${i18n.t('terminal:pane.closed')}\x1b[0m\r\n`); return; }
+        term.write(`\r\n\x1b[90m${i18n.t('terminal:pane.reconnecting')}\x1b[0m\r\n`);
         timer = setTimeout(connect, Math.min(8000, 600 * 2 ** retry++));
       };
     };

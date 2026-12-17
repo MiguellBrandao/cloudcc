@@ -1,0 +1,55 @@
+{
+  "search": "Pesquisar",
+  "seeAll": "Ver tudo",
+  "newSession": "Nova sessão",
+  "newChat": "Nova conversa",
+  "status": {
+    "running": "a correr",
+    "waiting": "à espera",
+    "idle": "inativa"
+  },
+  "card": {
+    "needsApproval": "precisa de aprovação",
+    "inAnotherApp": "noutra app",
+    "pid": "PID {{pid}}",
+    "working": "a trabalhar",
+    "running": "a correr"
+  },
+  "projects": {
+    "title": "Projetos",
+    "subtitle_one": "{{count}} projeto · pastas onde usaste o Claude Code",
+    "subtitle_other": "{{count}} projetos · pastas onde usaste o Claude Code",
+    "search": "Pesquisar projetos…",
+    "sortRecent": "Recentes",
+    "sortName": "Nome",
+    "noMatching": "Nenhum projeto corresponde",
+    "none": "Ainda sem projetos",
+    "tryAnother": "Experimenta outro nome ou pasta.",
+    "explain": "Os projetos aparecem quando usas o Claude Code numa pasta de código (com git, package.json, CLAUDE.md…)."
+  },
+  "chats": {
+    "title": "Conversas",
+    "subtitle_one": "{{count}} conversa · sessões iniciadas fora de uma pasta de projeto",
+    "subtitle_other": "{{count}} conversas · sessões iniciadas fora de uma pasta de projeto",
+    "search": "Pesquisar conversas…",
+    "noMatching": "Nenhuma conversa corresponde",
+    "none": "Ainda sem conversas",
+    "tryOther": "Experimenta outras palavras.",
+    "explain": "As conversas são sessões do Claude Code iniciadas fora de uma pasta de projeto, por exemplo na tua pasta pessoal."
+  },
+  "running": {
+    "title": "A correr",
+    "sessionsWorking_one": "{{count}} sessão a trabalhar",
+    "sessionsWorking_other": "{{count}} sessões a trabalhar",
+    "waitingForYou": "{{count}} à tua espera",
+    "terminals_one": "{{count}} terminal a correr um comando",
+    "terminals_other": "{{count}} terminais a correr um comando",
+    "updates": "{{parts}} · atualiza sozinho",
+    "explainShort": "Sessões e terminais a trabalhar agora, aqui ou noutra app",
+    "waitingApproval": "À espera da tua aprovação",
+    "working": "A trabalhar",
+    "terminalsTitle": "Terminais",
+    "nothing": "Nada está a correr",
+    "explain": "Quando o Claude está a trabalhar numa sessão, iniciada aqui ou num terminal ou editor deste computador, ela aparece aqui. O mesmo acontece com os comandos a correr nos terminais do CloudCC."
+  }
+}

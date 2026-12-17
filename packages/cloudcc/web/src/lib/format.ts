@@ -1,28 +1,48 @@
+import i18n, { locale } from '../i18n';
+
 export function timeAgo(ts: number): string {
   if (!ts) return '';
+  const t = i18n.t;
   const s = Math.max(0, (Date.now() - ts) / 1000);
-  if (s < 45) return 'now';
-  if (s < 3600) return `${Math.round(s / 60)} min ago`;
-  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  if (s < 45) return t('time.now');
+  if (s < 3600) return t('time.ago.minutes', { count: Math.round(s / 60) });
+  if (s < 86400) return t('time.ago.hours', { count: Math.round(s / 3600) });
   const d = Math.round(s / 86400);
-  if (d === 1) return 'yesterday';
-  if (d < 7) return `${d} days ago`;
-  if (d < 30) return `${Math.round(d / 7)} wk ago`;
-  return new Date(ts).toLocaleDateString();
+  if (d === 1) return t('time.ago.yesterday');
+  if (d < 7) return t('time.ago.days', { count: d });
+  if (d < 30) return t('time.ago.weeks', { count: Math.round(d / 7) });
+  return new Date(ts).toLocaleDateString(locale());
 }
 
 export function greeting(): string {
   const h = new Date().getHours();
-  if (h < 5) return 'Good night';
-  if (h < 12) return 'Good morning';
-  if (h < 18) return 'Good afternoon';
-  return 'Good evening';
+  if (h < 5) return i18n.t('greeting.night');
+  if (h < 12) return i18n.t('greeting.morning');
+  if (h < 18) return i18n.t('greeting.afternoon');
+  return i18n.t('greeting.evening');
+}
+
+/** A number in the active language's style, e.g. 1,234.5 or 1.234,5. */
+export function formatNumber(n: number, opts?: Intl.NumberFormatOptions): string {
+  return n.toLocaleString(locale(), opts);
 }
 
 export function formatBytes(n: number): string {
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+  if (n < 1024) return i18n.t('units.bytes', { value: formatNumber(n) });
+  const one = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+  if (n < 1024 * 1024) return i18n.t('units.kilobytes', { value: formatNumber(n / 1024, one) });
+  return i18n.t('units.megabytes', { value: formatNumber(n / 1024 / 1024, one) });
+}
+
+/** Date and time in the active language. */
+export function formatDateTime(ts: number | Date, opts: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' }): string {
+  return new Date(ts).toLocaleString(locale(), opts);
+}
+export function formatDate(ts: number | Date, opts?: Intl.DateTimeFormatOptions): string {
+  return new Date(ts).toLocaleDateString(locale(), opts);
+}
+export function formatTime(ts: number | Date, opts: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' }): string {
+  return new Date(ts).toLocaleTimeString(locale(), opts);
 }
 
 let homeDir = '';
@@ -51,16 +71,13 @@ export function fileToBase64(file: Blob): Promise<string> {
   });
 }
 
-export function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? '' : 's'}`;
-}
-
 /** How long something has run: "40s", "12 min", "2 h 5 min". */
 export function runningFor(since: number): string {
+  const t = i18n.t;
   const s = Math.max(0, Math.floor((Date.now() - since) / 1000));
-  if (s < 60) return `${s}s`;
+  if (s < 60) return t('time.seconds', { count: s });
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m} min`;
+  if (m < 60) return t('time.minutes', { count: m });
   const h = Math.floor(m / 60);
-  return m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
+  return m % 60 ? t('time.hoursMinutes', { hours: h, minutes: m % 60 }) : t('time.hours', { count: h });
 }

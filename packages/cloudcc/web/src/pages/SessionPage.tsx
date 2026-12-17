@@ -13,8 +13,10 @@ import { ChatView } from '../components/chat/ChatView';
 import { FilesView, TerminalView } from '../components/lazy';
 import { GitView } from '../components/GitView';
 import { ErrorNote, Loading, useDialog } from '../components/ui';
+import { useTranslation } from 'react-i18next';
 
 export function SessionPage() {
+  const { t: tr } = useTranslation(['chat', 'common']);
   const { profileId: routeProfile, sessionId: routeSession } = useParams();
   const [params, setParams] = useSearchParams();
   const { overview, meta, refreshOverview } = useApp();
@@ -88,7 +90,7 @@ export function SessionPage() {
   const setUltracode = (u: boolean) => { setUltracodeState(u); setLastModel({ ultracode: u }); live.setFlags(effort, u); };
 
   const onSend = (text: string, attachments: Attachment[]) => {
-    if (!profileId || !cwd) { live.setError('This session has no folder to run in.'); return; }
+    if (!profileId || !cwd) { live.setError(tr('session.noFolder')); return; }
     if (live.liveId && live.state !== 'stopped' && live.state !== 'error') live.send(text, attachments);
     else live.start({ profileId, cwd, resume: createdId ?? routeSession, model: effectiveModel, effort, permissionMode: mode, ultracode, text, attachments });
   };
@@ -133,20 +135,20 @@ export function SessionPage() {
   }, [projectId, tab]);
 
   const statusInfo = useMemo(() => {
-    if (live.pending.length || session?.status === 'waiting') return { label: 'needs approval', color: 'var(--color-accent)', pulse: true };
-    if (live.state === 'running' || live.state === 'starting') return { label: 'running', color: '#3FB97A', pulse: true };
-    if (external) return { label: 'running elsewhere', color: '#3FB97A', pulse: true };
-    if (isNew && !live.liveId) return { label: 'new', color: 'var(--color-muted)' };
-    return { label: live.liveId && live.state === 'idle' ? 'idle' : 'stopped', color: 'var(--color-muted)' };
-  }, [live.pending.length, live.state, live.liveId, session?.status, external, isNew]);
+    if (live.pending.length || session?.status === 'waiting') return { label: tr('session.status.needsApproval'), color: 'var(--color-accent)', pulse: true };
+    if (live.state === 'running' || live.state === 'starting') return { label: tr('session.status.running'), color: '#3FB97A', pulse: true };
+    if (external) return { label: tr('session.status.runningElsewhere'), color: '#3FB97A', pulse: true };
+    if (isNew && !live.liveId) return { label: tr('session.status.new'), color: 'var(--color-muted)' };
+    return { label: live.liveId && live.state === 'idle' ? tr('session.status.idle') : tr('session.status.stopped'), color: 'var(--color-muted)' };
+  }, [live.pending.length, live.state, live.liveId, session?.status, external, isNew, tr]);
 
   if (error && !transcript) return <div className="p-6"><ErrorNote>{error}</ErrorNote></div>;
-  if (!isNew && !transcript) return <Loading label="Loading session…" />;
+  if (!isNew && !transcript) return <Loading label={tr('session.loading')} />;
   if (isNew && !overview) return <Loading />;
-  if (isNew && qProject && !project) return <Loading label="Opening project…" />;
+  if (isNew && qProject && !project) return <Loading label={tr('session.openingProject')} />;
   if (isNew && !cwd) return <NewSessionPicker />;
 
-  const title = session?.title || (isNew ? (createdId ? 'New session' : 'New session') : 'Session');
+  const title = session?.title || (isNew ? tr('session.newTitle') : tr('session.untitled'));
   const ctxPct = live.usage && live.usage.contextWindow ? Math.round((live.usage.contextTokens / live.usage.contextWindow) * 100) : undefined;
   const backTo = projectId ? `/p/${projectId}` : '/chats';
   const sessionKey = createdId ?? routeSession;
@@ -154,7 +156,7 @@ export function SessionPage() {
 
   const menu = routeProfile && routeSession && session ? {
     onRename: async () => {
-      const t = await dialog.prompt('Rename session', session.title, { confirmLabel: 'Rename' });
+      const t = await dialog.prompt(tr('session.rename'), session.title, { confirmLabel: tr('common:actions.rename') });
       if (t) { await api.put(`/api/sessions/${routeProfile}/${routeSession}`, { title: t }); await loadTranscript(); void refreshOverview(); }
     },
     onPin: async () => { await api.put(`/api/sessions/${routeProfile}/${routeSession}`, { pinned: !session.pinned }); await loadTranscript(); void refreshOverview(); },
@@ -201,6 +203,7 @@ export function SessionPage() {
 
 /** /new without a folder: pick a project, or start a loose chat in the home folder. */
 function NewSessionPicker() {
+  const { t } = useTranslation(['chat', 'common']);
   const { overview, status, profileFilter } = useApp();
   const navigate = useNavigate();
   const [q, setQ] = useState('');
@@ -211,21 +214,21 @@ function NewSessionPicker() {
   return (
     <div className="flex-1 flex flex-col min-h-0">
       <header className="flex items-center gap-3 px-3 min-[900px]:px-8 pb-3 pt-[max(10px,env(safe-area-inset-top))] min-[900px]:pt-6 border-b border-line shrink-0">
-        <Link to="/" aria-label="Back" className="w-10 h-10 rounded-[10px] min-[900px]:border border-line text-fg inline-flex items-center justify-center shrink-0"><ArrowLeft size={20} /></Link>
-        <div className="min-w-0"><h1 className="m-0 font-display text-[20px] min-[900px]:text-[24px] font-bold">New session</h1><div className="text-[13px] text-muted">Where should Claude work?</div></div>
+        <Link to="/" aria-label={t('common:actions.back')} className="w-10 h-10 rounded-[10px] min-[900px]:border border-line text-fg inline-flex items-center justify-center shrink-0"><ArrowLeft size={20} /></Link>
+        <div className="min-w-0"><h1 className="m-0 font-display text-[20px] min-[900px]:text-[24px] font-bold">{t('session.newTitle')}</h1><div className="text-[13px] text-muted">{t('picker.where')}</div></div>
       </header>
       <div className="flex-1 overflow-y-auto px-4 min-[900px]:px-8 py-4 flex flex-col gap-3 max-w-[900px] w-full box-border">
         <label className="flex items-center gap-2.5 bg-surface border border-line rounded-[12px] px-3.5 min-h-12 text-muted focus-within:border-accent">
-          <Search size={17} /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a project…" aria-label="Find a project" className="flex-1 min-w-0 bg-transparent border-0 outline-none focus-visible:outline-none text-fg text-[15px]" />
+          <Search size={17} /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('picker.findPlaceholder')} aria-label={t('picker.find')} className="flex-1 min-w-0 bg-transparent border-0 outline-none focus-visible:outline-none text-fg text-[15px]" />
         </label>
         {status.homeDir && !ql && (
           <button type="button" onClick={() => navigate(`/new?cwd=${encodeURIComponent(status.homeDir!)}`, { replace: true })}
             className="text-left flex items-center gap-3.5 bg-surface border border-line hover:border-line3 rounded-2xl px-4 py-3 text-fg">
             <span className="w-10 h-10 rounded-xl bg-chip inline-flex items-center justify-center text-soft shrink-0"><House size={18} /></span>
-            <span className="flex-1 min-w-0"><span className="block font-semibold">Chat in your home folder</span><span className="block text-[13px] text-muted truncate">A loose chat, not tied to a project · {shortPath(status.homeDir)}</span></span>
+            <span className="flex-1 min-w-0"><span className="block font-semibold">{t('picker.home')}</span><span className="block text-[13px] text-muted truncate">{t('picker.homeHint', { path: shortPath(status.homeDir) })}</span></span>
           </button>
         )}
-        <div className="text-[12px] uppercase tracking-[.1em] text-dim mt-1">Projects</div>
+        <div className="text-[12px] uppercase tracking-[.1em] text-dim mt-1">{t('picker.projects')}</div>
         {projects.map((p) => (
           <button key={p.id} type="button" onClick={() => navigate(`/new?projectId=${p.id}`, { replace: true })}
             className="text-left flex items-center gap-3.5 bg-surface border border-line hover:border-line3 rounded-2xl px-4 py-3 text-fg">
@@ -234,7 +237,7 @@ function NewSessionPicker() {
             <Folder size={16} className="text-dim shrink-0" />
           </button>
         ))}
-        {projects.length === 0 && <div className="text-[14px] text-muted py-6 text-center">No matching projects.</div>}
+        {projects.length === 0 && <div className="text-[14px] text-muted py-6 text-center">{t('picker.none')}</div>}
       </div>
     </div>
   );

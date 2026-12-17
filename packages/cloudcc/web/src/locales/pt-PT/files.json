@@ -1,0 +1,54 @@
+{
+  "discard": {
+    "title": "Descartar alterações por guardar?",
+    "body": "As tuas alterações a {{path}} vão perder-se."
+  },
+  "saved": "Guardado",
+  "uploaded_one": "{{count}} ficheiro carregado",
+  "uploaded_other": "{{count}} ficheiros carregados",
+  "create": {
+    "file": "Novo ficheiro",
+    "folder": "Nova pasta"
+  },
+  "delete": {
+    "title": "Eliminar {{path}}?",
+    "body": "Isto remove-o do disco. Não é possível anular a partir daqui."
+  },
+  "renameItem": "Mudar o nome de {{name}}",
+  "deleteItem": "Eliminar {{name}}",
+  "filter": {
+    "label": "Filtrar ficheiros",
+    "placeholder": "Filtrar…"
+  },
+  "uploadFiles": "Carregar ficheiros",
+  "columns": {
+    "name": "Nome",
+    "size": "Tamanho",
+    "modified": "Modificado"
+  },
+  "emptyFolder": "Esta pasta está vazia.",
+  "dropToUpload": "Larga aqui ficheiros para os carregar",
+  "dropToUploadWide": "Larga aqui ficheiros para os carregar. Clica num ficheiro para o abrir.",
+  "editor": {
+    "backToFiles": "Voltar aos ficheiros",
+    "closeFile": "Fechar ficheiro",
+    "unsaved": "Alterações por guardar",
+    "reload": "Recarregar",
+    "download": "Transferir",
+    "openInNewTab": "Abrir num novo separador",
+    "tooLarge": "Este ficheiro é demasiado grande para editar aqui ({{size}}). Usa Transferir ou Abrir num novo separador.",
+    "binary": "Ficheiro binário ({{size}}). Usa Transferir ou Abrir num novo separador."
+  },
+  "viewer": {
+    "position": "{{index}} de {{total}}",
+    "attached": "Anexado à mensagem",
+    "openFullSize": "Abrir em tamanho real",
+    "openFullSizeTitle": "Abrir em tamanho real num novo separador",
+    "closeEsc": "Fechar (Esc)",
+    "imageFailed": "Não foi possível carregar esta imagem. Pode não existir ou ser demasiado grande.",
+    "previousImage": "Imagem anterior",
+    "nextImage": "Imagem seguinte",
+    "binary": "Este é um ficheiro binário ({{size}}), por isso não há nada para mostrar aqui.",
+    "truncated": "A mostrar os primeiros {{shown}} de {{size}}."
+  }
+}

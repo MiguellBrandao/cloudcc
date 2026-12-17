@@ -1,0 +1,55 @@
+{
+  "search": "검색",
+  "seeAll": "모두 보기",
+  "newSession": "새 세션",
+  "newChat": "새 채팅",
+  "status": {
+    "running": "실행 중",
+    "waiting": "대기 중",
+    "idle": "유휴"
+  },
+  "card": {
+    "needsApproval": "승인 필요",
+    "inAnotherApp": "다른 앱에서",
+    "pid": "PID {{pid}}",
+    "working": "작업 중",
+    "running": "실행 중"
+  },
+  "projects": {
+    "title": "프로젝트",
+    "subtitle_one": "프로젝트 {{count}}개 · Claude Code를 사용한 폴더",
+    "subtitle_other": "프로젝트 {{count}}개 · Claude Code를 사용한 폴더",
+    "search": "프로젝트 검색…",
+    "sortRecent": "최근",
+    "sortName": "이름",
+    "noMatching": "일치하는 프로젝트가 없어요",
+    "none": "아직 프로젝트가 없어요",
+    "tryAnother": "다른 이름이나 폴더로 시도해 보세요.",
+    "explain": "코드 폴더(git, package.json, CLAUDE.md 등이 있는 폴더)에서 Claude Code를 사용하면 프로젝트가 표시돼요."
+  },
+  "chats": {
+    "title": "채팅",
+    "subtitle_one": "채팅 {{count}}개 · 프로젝트 폴더 밖에서 시작한 세션",
+    "subtitle_other": "채팅 {{count}}개 · 프로젝트 폴더 밖에서 시작한 세션",
+    "search": "채팅 검색…",
+    "noMatching": "일치하는 채팅이 없어요",
+    "none": "아직 채팅이 없어요",
+    "tryOther": "다른 단어로 시도해 보세요.",
+    "explain": "채팅은 프로젝트 폴더 밖(예: 홈 폴더)에서 시작한 Claude Code 세션이에요."
+  },
+  "running": {
+    "title": "실행 중",
+    "sessionsWorking_one": "세션 {{count}}개 작업 중",
+    "sessionsWorking_other": "세션 {{count}}개 작업 중",
+    "waitingForYou": "{{count}}개가 기다리는 중",
+    "terminals_one": "터미널 {{count}}개에서 명령 실행 중",
+    "terminals_other": "터미널 {{count}}개에서 명령 실행 중",
+    "updates": "{{parts}} · 자동으로 업데이트",
+    "explainShort": "여기 또는 다른 앱에서 지금 작업 중인 세션과 터미널",
+    "waitingApproval": "승인 대기 중",
+    "working": "작업 중",
+    "terminalsTitle": "터미널",
+    "nothing": "실행 중인 항목이 없어요",
+    "explain": "여기서 시작했든 이 컴퓨터의 터미널이나 편집기에서 시작했든, Claude가 세션에서 작업 중이면 여기에 표시돼요. CloudCC 터미널에서 실행 중인 명령도 표시돼요."
+  }
+}

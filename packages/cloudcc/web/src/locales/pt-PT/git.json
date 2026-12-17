@@ -1,0 +1,54 @@
+{
+  "diff": {
+    "empty": "Sem alterações para mostrar."
+  },
+  "notRepo": {
+    "title": "Não é um repositório Git",
+    "body": "Corre <mono>git init</mono> no Terminal para começar a acompanhar este projeto."
+  },
+  "file": {
+    "unstage": "Retirar do stage",
+    "discard": "Descartar alterações",
+    "stage": "Pôr em stage",
+    "discardTitle": "Descartar alterações a {{path}}?",
+    "discardUntracked": "Isto elimina o ficheiro novo.",
+    "discardTracked": "As tuas edições locais a este ficheiro vão perder-se."
+  },
+  "branch": {
+    "detached": "desanexado",
+    "switched": "Mudaste para {{branch}}",
+    "new": "Novo branch",
+    "newMenu": "Novo branch…",
+    "createAndSwitch": "Criar e mudar",
+    "created": "{{branch}} criado"
+  },
+  "sync": {
+    "pullAria": "Pull, {{count}} a receber",
+    "pushAria": "Push, {{count}} a enviar",
+    "pulled": "Pull feito",
+    "pushed": "Push feito"
+  },
+  "commit": {
+    "messageLabel": "Mensagem do commit",
+    "messagePlaceholder": "feat: descreve a tua alteração",
+    "commit": "Commit",
+    "commitAll": "Commit de tudo",
+    "committed": "Commit feito",
+    "writeIt": "Escrever"
+  },
+  "lists": {
+    "staged": "Em stage · {{count}}",
+    "unstageAll": "Retirar tudo",
+    "changes": "Alterações · {{count}}",
+    "stageAll": "Pôr tudo",
+    "clean": "Sem alterações.",
+    "history": "Histórico"
+  },
+  "detail": {
+    "staged": "em stage",
+    "workingTree": "árvore de trabalho",
+    "selectFile": "Seleciona um ficheiro para ver o diff.",
+    "afterPushing": "Depois do push:",
+    "openPullRequest": "Abrir pull request"
+  }
+}

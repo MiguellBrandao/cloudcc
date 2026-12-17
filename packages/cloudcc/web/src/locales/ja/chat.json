@@ -1,0 +1,404 @@
+{
+  "notice": {
+    "interrupted": "中断しました。代わりに何をするか Claude に伝えてください。",
+    "deniedCommand": "ブロック: コマンドを拒否しました。",
+    "deniedTool": "ブロック: {{tool}} を拒否しました。",
+    "yourNote": "あなたのメモ: {{note}}",
+    "ultracodeFailed": "Ultracode をオンにできませんでした: {{detail}}",
+    "settingFailed": "設定を変更できませんでした: {{detail}}",
+    "authFailed": "このプロファイルでは Claude Code にサインインしていません。ターミナルで claude を実行してサインインしてください。",
+    "rateLimit": "使用量の上限に達しました。リセットを待つか、プロファイルを切り替えてください。",
+    "billing": "このアカウントの請求に問題があります。",
+    "overloaded": "Claude は現在混み合っています。少し待ってからもう一度試してください。",
+    "maxOutput": "返答が最大の長さに達したため、途中で切れました。",
+    "apiError": "Claude がエラーを返しました ({{code}})。",
+    "maxTurns": "停止: 最大ターン数に達しました。",
+    "limitReached": "{{limit}}の上限に達しました。",
+    "limitWarning": "{{limit}}の上限の {{percent}}% を使いました。",
+    "resets": "{{when}} にリセットされます。",
+    "limit": {
+      "fiveHour": "5時間",
+      "weekly": "週間",
+      "usage": "使用量"
+    }
+  },
+  "task": {
+    "agent": {
+      "completed": "エージェント「{{label}}」が完了しました",
+      "failed": "エージェント「{{label}}」が失敗しました",
+      "killed": "エージェント「{{label}}」を強制終了しました",
+      "stopped": "エージェント「{{label}}」が停止しました"
+    },
+    "command": {
+      "completed": "バックグラウンドコマンド「{{label}}」が完了しました",
+      "failed": "バックグラウンドコマンド「{{label}}」が失敗しました",
+      "killed": "バックグラウンドコマンド「{{label}}」を強制終了しました",
+      "stopped": "バックグラウンドコマンド「{{label}}」が停止しました"
+    },
+    "background": {
+      "completed": "バックグラウンドタスクが完了しました",
+      "failed": "バックグラウンドタスクが失敗しました",
+      "killed": "バックグラウンドタスクを強制終了しました",
+      "stopped": "バックグラウンドタスクが停止しました"
+    },
+    "duration": {
+      "seconds": "{{s}}秒",
+      "minutes": "{{m}}分{{s}}秒",
+      "hours": "{{h}}時間{{m}}分"
+    }
+  },
+  "effort": {
+    "low": "低",
+    "medium": "中",
+    "high": "高",
+    "xhigh": "最高",
+    "max": "最大"
+  },
+  "modelMenu": {
+    "title": "モデル",
+    "default": "デフォルト",
+    "usedBySession": "このセッションで使用中",
+    "defaultRecommended": "デフォルト (推奨)",
+    "claudePicks": "Claude Code がモデルを選びます",
+    "moreModels": "その他のモデル",
+    "effort": "思考レベル",
+    "ultracodeHint": "動的ワークフローを常時オーケストレーション: Claude が作業を計画し、サブエージェントを実行します。対応するモデルが必要です。"
+  },
+  "question": {
+    "unreadable": "Claude がこのアプリで読み取れない質問をしました。",
+    "title_one": "Claude から質問があります",
+    "title_other": "Claude から{{count}}件の質問があります",
+    "numbered": "質問 {{n}}",
+    "pickMany": "1つ以上選んでください。",
+    "other": "その他: 自分で回答を入力",
+    "note": "Claude へのメモを追加 (任意)",
+    "answerAll_one": "{{count}}件すべてに回答",
+    "answerAll_other": "{{count}}件すべてに回答",
+    "send": "回答を送信",
+    "skip": "スキップ"
+  },
+  "tool": {
+    "patternIn": "{{path}} 内の {{pattern}}",
+    "items_one": "{{count}}件",
+    "items_other": "{{count}}件",
+    "failed": "失敗",
+    "blocked": "ブロック",
+    "question": "質問",
+    "truncated": "… (省略)",
+    "moreLines_one": "ほか{{count}}行",
+    "moreLines_other": "ほか{{count}}行"
+  },
+  "agent": {
+    "subAgent": "サブエージェント",
+    "background": "バックグラウンドで作業中",
+    "starting": "開始中…",
+    "label": "エージェント",
+    "stopped": "停止",
+    "stoppedAfter": "停止 · {{time}}",
+    "prompt": "プロンプト",
+    "report": "レポート",
+    "result": "結果",
+    "stillWorking": "エージェントはまだ作業中です。完了するとレポートがここに表示されます。",
+    "noReport": "レポートはありません。",
+    "toolUses_one": "ツール使用 {{count}}回",
+    "toolUses_other": "ツール使用 {{count}}回",
+    "tokens": "{{value}}k tokens"
+  },
+  "attachment": {
+    "image": "画像 {{n}}",
+    "tooLarge": "この画像は大きすぎてここには表示できません"
+  },
+  "transcript": {
+    "thinking": "考え中…",
+    "thoughtProcess": "思考プロセス"
+  },
+  "permission": {
+    "alwaysCommands": "<code>{{cmd}}</code> コマンドを常に許可",
+    "alwaysCommand": "<code>{{cmd}}</code> を常に許可",
+    "alwaysToolPath": "{{tool}} <code>{{path}}</code> を常に許可",
+    "alwaysRule": "{{rule}} を常に許可",
+    "always": "常に許可",
+    "runCommand": "Claude にこのコマンドの実行を許可しますか?",
+    "editFile": "Claude に <path>{{path}}</path> の編集を許可しますか?",
+    "writeFile": "Claude に <path>{{path}}</path> への書き込みを許可しますか?",
+    "useTool": "Claude に {{tool}} の使用を許可しますか?",
+    "label": "権限のリクエスト",
+    "showAllLines_one": "{{count}}行すべて表示",
+    "showAllLines_other": "{{count}}行すべて表示",
+    "allow": "許可",
+    "deny": "拒否",
+    "denyPlaceholder": "代わりに何をするか Claude に伝える (任意)"
+  },
+  "agentMap": {
+    "tokens_one": "{{value}} tokens",
+    "tokens_other": "{{value}} tokens",
+    "state": {
+      "running": "実行中",
+      "finished": "完了",
+      "failed": "失敗",
+      "stopped": "停止"
+    },
+    "finished": "完了",
+    "agents_one": "{{count}}個のエージェント",
+    "agents_other": "{{count}}個のエージェント",
+    "running_one": "{{count}}個が実行中",
+    "running_other": "{{count}}個が実行中",
+    "main": "メイン",
+    "mainAgent": "メインエージェント",
+    "inContext": "コンテキスト内 {{value}}k tokens",
+    "subAgents": "サブエージェント",
+    "noSubAgents": "前回の会話の圧縮以降、サブエージェントはありません。",
+    "tasks": "タスク",
+    "done": "{{done}}/{{total}} 完了",
+    "noTasks": "このセッションでは Claude はタスクリストを作っていません。",
+    "background": "バックグラウンド",
+    "toolUses_one": "ツール使用 {{count}}回",
+    "toolUses_other": "ツール使用 {{count}}回"
+  },
+  "session": {
+    "openElsewhere": "このセッションは別のアプリで開かれています (PID {{pid}})。ここで様子を見られます。メッセージを送ると CloudCC から続行されるので、同時に書き込まないよう、先に別のアプリで停止してください。",
+    "newTitle": "新しいセッション",
+    "newHint": "このフォルダについて Claude に何でも聞いてください。<k>/</k> でコマンド、<k>@</k> でファイルを指定できます。",
+    "whichAccount": "どの Claude アカウントで実行しますか?",
+    "profile": "Claude プロファイル",
+    "startingClaude": "Claude を起動中…",
+    "working": "作業中…",
+    "cutByRestart": "{{time}} に CloudCC が再起動したため、<b>Claude はタスクの途中で停止しました</b>。止まったところから再開できます。",
+    "openInTerminal": "<b>このチャットはターミナルで開かれています。</b>そちらのメッセージは届き次第ここに表示されます。ここで再び書き込むには、ターミナルで Claude を終了 (/exit) してください。",
+    "goToTerminal": "ターミナルへ移動",
+    "readOnly": "ターミナルで開いています。ここでは読み取り専用です。",
+    "noFolder": "このセッションには実行するフォルダがありません。",
+    "status": {
+      "needsApproval": "承認待ち",
+      "running": "実行中",
+      "runningElsewhere": "別の場所で実行中",
+      "new": "新規",
+      "idle": "アイドル",
+      "stopped": "停止中"
+    },
+    "loading": "セッションを読み込み中…",
+    "openingProject": "プロジェクトを開いています…",
+    "untitled": "セッション",
+    "rename": "セッションの名前を変更"
+  },
+  "export": {
+    "you": "**あなた:** {{text}}",
+    "tool": "> ツール: {{name}} {{input}}"
+  },
+  "mode": {
+    "auto": {
+      "label": "自動",
+      "hint": "Claude が判断し、危険な操作はチェックされます"
+    },
+    "plan": {
+      "label": "プラン",
+      "hint": "まず計画し、何も変更しません"
+    },
+    "acceptEdits": {
+      "label": "編集を許可",
+      "hint": "ファイルの編集は確認なしで実行"
+    },
+    "default": {
+      "label": "手動",
+      "hint": "すべての操作の前に確認します"
+    },
+    "bypassPermissions": {
+      "label": "バイパス",
+      "hint": "一切確認しません"
+    }
+  },
+  "composer": {
+    "source": {
+      "project": "このプロジェクト",
+      "user": "あなたの Skill とコマンド",
+      "plugin": "Plugin",
+      "builtin": "Claude Code"
+    },
+    "group": {
+      "context": "コンテキスト",
+      "session": "セッション",
+      "model": "モデル",
+      "customize": "カスタマイズ",
+      "account": "アカウント",
+      "support": "サポート"
+    },
+    "menu": {
+      "attach": "ファイルを添付",
+      "mention": "このプロジェクトのファイルを指定",
+      "new": "新しいセッション",
+      "newHint": "このフォルダで新しく始める",
+      "compact": "会話を圧縮",
+      "compactHint": "要約してコンテキストを空ける",
+      "export": "セッションをエクスポート",
+      "exportHint": "Markdown でダウンロード",
+      "agents": "エージェントとタスク",
+      "agentsCount_one": "エージェント {{count}}個 · タスク {{done}}/{{total}}",
+      "agentsCount_other": "エージェント {{count}}個 · タスク {{done}}/{{total}}",
+      "agentsHint": "サブエージェントとタスクリスト",
+      "model": "モデルを切り替え",
+      "effort": "思考レベル ({{effort}})",
+      "mode": "モード ({{mode}})",
+      "mcp": "MCP サーバー",
+      "mcpHint": "接続済みのツール",
+      "slash": "スラッシュコマンド",
+      "slashHint": "Skill とカスタムコマンド",
+      "instructions": "指示",
+      "usage": "使用量",
+      "usageHint": "プランの上限",
+      "status": "ステータス",
+      "statusHint": "バージョン、アカウント、MCP",
+      "help": "ヘルプドキュメントを見る"
+    },
+    "stopping": "停止中",
+    "stopClaude": "Claude を停止",
+    "stoppingEllipsis": "停止中…",
+    "stopEsc": "停止 (Esc)",
+    "send": "送信",
+    "commands": "コマンド",
+    "commandsSlash": "コマンド (/)",
+    "agents": "エージェント",
+    "modeTitle": "{{hint}}。クリックまたは Shift+Tab で変更。",
+    "removeAttachment": "{{name}} を削除",
+    "message": "メッセージ",
+    "placeholderRunning": "Claude が作業中です。入力するとメッセージをキューに追加します…",
+    "placeholderMobile": "メッセージまたは / コマンド…",
+    "placeholder": "Claude に質問… / でコマンド、@ でファイル",
+    "filterPlaceholder": "コマンドを絞り込む…",
+    "filterLabel": "コマンドを絞り込む",
+    "filter": "絞り込み: <q>{{query}}</q>",
+    "typeToFilter": "コマンド · 入力して絞り込み",
+    "noMatch": "一致するコマンドはありません。",
+    "noMatchSend": "一致するコマンドはありません。Enter を押すと、このまま Claude に送信します。",
+    "agentMap": "エージェントマップ",
+    "attach": "ファイルまたは画像を添付",
+    "status": {
+      "contextValue": "{{used}}k / {{total}}k tokens ({{percent}}%)",
+      "contextPending": "次の返答の後に計測されます",
+      "sessionName": "セッション名",
+      "sessionId": "セッション ID",
+      "workingFolder": "作業フォルダ",
+      "profile": "Claude プロファイル",
+      "model": "モデル",
+      "effort": "思考レベル: {{effort}}",
+      "mode": "モード",
+      "context": "コンテキスト",
+      "cost": "セッションのコスト"
+    }
+  },
+  "panels": {
+    "status": {
+      "title": "ステータス",
+      "session": "セッション",
+      "environment": "環境",
+      "version": "バージョン",
+      "loginMethod": "ログイン方法",
+      "organization": "組織",
+      "email": "メール",
+      "mcpConnected_one": "{{count}}個 接続済み",
+      "mcpConnected_other": "{{count}}個 接続済み",
+      "mcpNeedAuth_one": "{{count}}個 要認証",
+      "mcpNeedAuth_other": "{{count}}個 要認証",
+      "mcpFailed_one": "{{count}}個 失敗",
+      "mcpFailed_other": "{{count}}個 失敗"
+    },
+    "instructions": {
+      "title": "指示",
+      "user": {
+        "title": "ユーザーの指示",
+        "hint": "この Claude プロファイルのすべてのフォルダで使われます。"
+      },
+      "project": {
+        "title": "プロジェクトの指示",
+        "hint": "このフォルダで作業する全員と共有されます。通常は git にコミットします。"
+      },
+      "local": {
+        "title": "ローカルの指示",
+        "hint": "このフォルダで、あなただけに適用されます。git には含めないでください。"
+      },
+      "checkedInAt": "{{path}} にコミット済み",
+      "edit": "{{path}} を編集",
+      "create": "{{path}} を作成",
+      "placeholder": "# Claude への指示\n\n- このプロジェクトのビルドとテストの方法\n- コードスタイルと規約"
+    },
+    "mcp": {
+      "title": "MCP サーバー",
+      "scope": {
+        "user": "ユーザー",
+        "project": "プロジェクト",
+        "local": "ローカル",
+        "claudeai": "claude.ai",
+        "plugin": "Plugin",
+        "dynamic": "セッション",
+        "managed": "管理対象",
+        "enterprise": "エンタープライズ",
+        "agent": "エージェント"
+      },
+      "status": {
+        "connected": "接続済み",
+        "needs-auth": "要サインイン",
+        "failed": "失敗",
+        "pending": "接続中…",
+        "disabled": "無効"
+      },
+      "addHint": "ターミナルで <k>claude mcp add</k> を使ってサーバーを追加します。",
+      "filter": "サーバーを絞り込む…",
+      "asking": "Claude Code に問い合わせ中…",
+      "none": "このフォルダに設定された MCP サーバーはありません。",
+      "version": "バージョン {{version}}",
+      "tools_one": "{{count}}個のツール",
+      "tools_other": "{{count}}個のツール",
+      "signIn": "ターミナルからサインイン: <k>claude</k> を実行し、<k>/mcp</k> を入力します。",
+      "ready": "このセッションで使えます。",
+      "stillConnecting": "まだ接続中です。少し待ってから更新してください。",
+      "builtin": "このプロファイル用に Claude Code が起動したものです。新しいチャットでのオン/オフは、設定の「Claude プロファイル」で切り替えます。"
+    },
+    "slash": {
+      "title": "スラッシュコマンド",
+      "none": "コマンドが見つかりません。",
+      "custom": "カスタムコマンド",
+      "group": {
+        "project": "このプロジェクト (このフォルダの .claude)",
+        "user": "あなた (~/.claude、すべてのプロジェクト)",
+        "plugin": "Plugin から",
+        "builtin": "Claude Code"
+      }
+    }
+  },
+  "builtinCommand": {
+    "agents": "エージェントマップを表示: サブエージェントとタスクリスト",
+    "clear": "空のコンテキストで新しいセッションを開始",
+    "compact": "会話を要約してコンテキストを空ける",
+    "context": "コンテキストとセッションのステータスを表示",
+    "export": "このセッションを Markdown でダウンロード",
+    "help": "Claude Code のドキュメントを開く",
+    "memory": "CLAUDE.md の指示を編集",
+    "mcp": "MCP サーバーとそのステータスを表示",
+    "model": "モデルと思考レベルを切り替え",
+    "status": "バージョン、アカウント、モデル、MCP サーバー",
+    "usage": "各 Claude アカウントのプランの上限"
+  },
+  "picker": {
+    "where": "Claude はどこで作業しますか?",
+    "findPlaceholder": "プロジェクトを検索…",
+    "find": "プロジェクトを検索",
+    "home": "ホームフォルダでチャット",
+    "homeHint": "プロジェクトに紐づかないチャット · {{path}}",
+    "projects": "プロジェクト",
+    "none": "一致するプロジェクトはありません。"
+  },
+  "sessionBar": {
+    "chat": "チャット",
+    "terminal": "ターミナル",
+    "files": "ファイル",
+    "views": "セッションの表示",
+    "projectOnly": "ファイルと Git はプロジェクト内のセッションでのみ使えます",
+    "contextUsed": "使用中のコンテキスト",
+    "more": "その他: 名前を変更、ピン留め、CLI で続行",
+    "unpin": "ピン留めを解除",
+    "pin": "ピン留め",
+    "continueInCli": "このチャットを CLI で続行"
+  },
+  "socket": {
+    "somethingWrong": "問題が発生しました"
+  }
+}

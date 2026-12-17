@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Check, MessageCircleQuestion } from 'lucide-react';
 import type { PendingPermission } from '../../lib/useChatSocket';
 import { cx } from '../ui';
+import { useTranslation } from 'react-i18next';
 
 interface Option { label: string; description?: string; preview?: string }
 interface Question { question: string; header?: string; options: Option[]; multiSelect?: boolean }
@@ -15,6 +16,7 @@ const NO_ANSWER = '[No preference]';
  * choices, a free "Other" answer, and Skip. Not an action to approve.
  */
 export function QuestionCard({ req, onAnswer }: { req: PendingPermission; onAnswer: (answers: Record<string, string>, notes?: Record<string, string>) => void }) {
+  const { t } = useTranslation(['chat', 'common']);
   const questions = useMemo(() => (Array.isArray(req.input.questions) ? (req.input.questions as Question[]) : []), [req.input.questions]);
   const [tab, setTab] = useState(0);
   const [picked, setPicked] = useState<Record<number, string[]>>({});
@@ -22,7 +24,7 @@ export function QuestionCard({ req, onAnswer }: { req: PendingPermission; onAnsw
   const [notes, setNotes] = useState<Record<number, string>>({});
 
   if (!questions.length) {
-    return <div className="rounded-xl border border-line2 bg-surface px-4 py-3 text-[14px] text-muted">Claude asked a question this app could not read.</div>;
+    return <div className="rounded-xl border border-line2 bg-surface px-4 py-3 text-[14px] text-muted">{t('question.unreadable')}</div>;
   }
 
   const answerOf = (i: number) => {
@@ -57,12 +59,12 @@ export function QuestionCard({ req, onAnswer }: { req: PendingPermission; onAnsw
   const focusedPreview = q.options.find((o) => sel.includes(o.label) && o.preview)?.preview;
 
   return (
-    <div className="rounded-xl border border-line2 bg-surface overflow-hidden shadow-[0_8px_28px_rgba(0,0,0,.25)]" role="group" aria-label="Claude has a question">
+    <div className="rounded-xl border border-line2 bg-surface overflow-hidden shadow-[0_8px_28px_rgba(0,0,0,.25)]" role="group" aria-label={t('question.title', { count: 1 })}>
       <div className="h-[3px] bg-info" />
       <div className="px-4 pt-3.5 pb-3 flex flex-col gap-3">
         <div className="flex items-center gap-2.5">
           <span className="w-8 h-8 rounded-lg bg-info-bg text-info inline-flex items-center justify-center shrink-0"><MessageCircleQuestion size={16} /></span>
-          <span className="text-[14.5px] font-semibold text-fg flex-1">Claude has {questions.length > 1 ? `${questions.length} questions` : 'a question'}</span>
+          <span className="text-[14.5px] font-semibold text-fg flex-1">{t('question.title', { count: questions.length })}</span>
         </div>
 
         {questions.length > 1 && (
@@ -70,7 +72,7 @@ export function QuestionCard({ req, onAnswer }: { req: PendingPermission; onAnsw
             {questions.map((x, i) => (
               <button key={i} type="button" role="tab" aria-selected={i === tab} onClick={() => setTab(i)}
                 className={cx('inline-flex items-center gap-1.5 rounded-full px-3 min-h-8 text-[12.5px] border', i === tab ? 'border-info text-fg bg-info-bg' : 'border-line2 text-muted bg-transparent hover:text-fg')}>
-                {answerOf(i) && <Check size={12} className="text-ok" />}{x.header || `Question ${i + 1}`}
+                {answerOf(i) && <Check size={12} className="text-ok" />}{x.header || t('question.numbered', { n: i + 1 })}
               </button>
             ))}
           </div>
@@ -78,7 +80,7 @@ export function QuestionCard({ req, onAnswer }: { req: PendingPermission; onAnsw
 
         <div className="flex flex-col gap-2">
           <div className="text-[15px] text-fg leading-snug">{q.question}</div>
-          {q.multiSelect && <div className="text-[12px] text-dim -mt-1">Pick one or more.</div>}
+          {q.multiSelect && <div className="text-[12px] text-dim -mt-1">{t('question.pickMany')}</div>}
           <div className="flex flex-col gap-1.5" role={q.multiSelect ? 'group' : 'radiogroup'} aria-label={q.question}>
             {q.options.map((o, j) => {
               const on = sel.includes(o.label);
@@ -99,7 +101,7 @@ export function QuestionCard({ req, onAnswer }: { req: PendingPermission; onAnsw
                 <span className={cx('w-5 h-5 shrink-0 inline-flex items-center justify-center text-[11px] border', q.multiSelect ? 'rounded-md' : 'rounded-full', sel.includes(OTHER) ? 'border-info bg-info text-bg' : 'border-line3 text-dim')}>
                   {sel.includes(OTHER) ? <Check size={12} strokeWidth={3} /> : '…'}
                 </span>
-                <input value={other[tab] ?? ''} placeholder="Other: type your own answer"
+                <input value={other[tab] ?? ''} placeholder={t('question.other')}
                   onFocus={() => { if (!sel.includes(OTHER)) toggle(tab, OTHER); }}
                   onChange={(e) => { setOther((x) => ({ ...x, [tab]: e.target.value })); if (!sel.includes(OTHER)) toggle(tab, OTHER); }}
                   onKeyDown={(e) => { if (e.key === 'Enter' && done) { e.preventDefault(); submit(); } }}
@@ -109,7 +111,7 @@ export function QuestionCard({ req, onAnswer }: { req: PendingPermission; onAnsw
           </div>
           {focusedPreview && <pre className="m-0 rounded-lg bg-deep border border-line px-3 py-2.5 font-mono text-[12.5px] text-soft whitespace-pre-wrap max-h-[260px] overflow-y-auto">{focusedPreview}</pre>}
           {sel.length > 0 && (
-            <input value={notes[tab] ?? ''} onChange={(e) => setNotes((x) => ({ ...x, [tab]: e.target.value }))} placeholder="Add a note for Claude (optional)"
+            <input value={notes[tab] ?? ''} onChange={(e) => setNotes((x) => ({ ...x, [tab]: e.target.value }))} placeholder={t('question.note')}
               className="bg-bg border border-line2 rounded-lg px-3 min-h-9 text-[13.5px] text-fg outline-none focus:border-info" />
           )}
         </div>
@@ -117,10 +119,10 @@ export function QuestionCard({ req, onAnswer }: { req: PendingPermission; onAnsw
         <div className="flex flex-wrap items-center gap-2 max-[899px]:grid max-[899px]:grid-cols-2">
           <button type="button" disabled={!done} onClick={() => submit()}
             className="bg-accent text-white border-0 rounded-[10px] px-5 min-h-10 max-[899px]:min-h-12 text-[14px] font-semibold hover:brightness-110 disabled:opacity-45">
-            {questions.length > 1 && !done ? `Answer all ${questions.length}` : 'Send answer'}
+            {questions.length > 1 && !done ? t('question.answerAll', { count: questions.length }) : t('question.send')}
           </button>
           <button type="button" onClick={() => submit(true)}
-            className="min-[900px]:ml-auto bg-transparent text-soft hover:text-fg border border-line2 rounded-[10px] px-4 min-h-10 max-[899px]:min-h-12 text-[14px]">Skip</button>
+            className="min-[900px]:ml-auto bg-transparent text-soft hover:text-fg border border-line2 rounded-[10px] px-4 min-h-10 max-[899px]:min-h-12 text-[14px]">{t('question.skip')}</button>
         </div>
       </div>
     </div>

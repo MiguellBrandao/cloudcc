@@ -1,0 +1,71 @@
+{
+  "mainNavigation": "主要導覽",
+  "home": "首頁",
+  "running": "執行中",
+  "projects": "專案",
+  "chats": "對話",
+  "plugins": "Plugin",
+  "settings": "設定",
+  "usage": "用量",
+  "search": "搜尋",
+  "searchShortcut": "搜尋 (Ctrl+K)",
+  "newSession": "新工作階段",
+  "newChat": "新對話",
+  "seeAll": "查看全部",
+  "recentProjects": "最近的專案",
+  "recentChats": "最近的對話",
+  "noProjects": "還沒有專案",
+  "allProfiles": "所有設定檔 ({{count}})",
+  "profile": "設定檔",
+  "signOut": "登出",
+  "remote": {
+    "public": "公開連結",
+    "lan": "區域網路",
+    "local": "僅限這台電腦",
+    "copy": "複製網址"
+  },
+  "palette": {
+    "placeholder": "搜尋專案、對話、設定…",
+    "nothingFound": "找不到「{{query}}」的結果。",
+    "move": "<kbd>↑↓</kbd> 移動",
+    "open": "<kbd>enter</kbd> 開啟",
+    "anywhere": "隨處按 ⌘K / Ctrl+K",
+    "groups": {
+      "running": "執行中",
+      "projects": "專案",
+      "newChat": "新對話",
+      "chats": "對話",
+      "goTo": "前往"
+    },
+    "needsApproval": "待核准",
+    "runningHint": "執行中",
+    "newChatIn": "在 {{name}} 開新對話",
+    "pages": {
+      "home": "首頁",
+      "projects": "所有專案",
+      "chats": "所有對話",
+      "running": "執行中的工作階段",
+      "remote": "設定：遠端存取",
+      "security": "設定：安全性",
+      "profiles": "設定：Claude 設定檔",
+      "git": "設定：Git 帳號",
+      "service": "設定：持續運作",
+      "appearance": "設定：外觀"
+    }
+  },
+  "project": {
+    "back": "返回",
+    "sections": "專案區塊",
+    "tabs": {
+      "chats": "對話",
+      "terminal": "終端機",
+      "files": "檔案",
+      "git": "原始碼控制"
+    },
+    "changes_one": "{{count}} 項變更",
+    "changes_other": "{{count}} 項變更",
+    "pluginsTitle": "此專案的 Plugin、Skill 與連接器",
+    "pluginsForProject": "此專案的 Plugin",
+    "plugins": "Plugin"
+  }
+}

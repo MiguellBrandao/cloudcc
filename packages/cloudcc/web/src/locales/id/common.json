@@ -1,0 +1,83 @@
+{
+  "actions": {
+    "add": "Tambah",
+    "apply": "Terapkan",
+    "back": "Kembali",
+    "cancel": "Batal",
+    "close": "Tutup",
+    "confirm": "Konfirmasi",
+    "continue": "Lanjut",
+    "copy": "Salin",
+    "copied": "Disalin",
+    "create": "Buat",
+    "delete": "Hapus",
+    "discard": "Buang",
+    "done": "Selesai",
+    "edit": "Edit",
+    "install": "Instal",
+    "more": "Lainnya",
+    "next": "Berikutnya",
+    "ok": "OK",
+    "open": "Buka",
+    "refresh": "Muat ulang",
+    "remove": "Hapus",
+    "rename": "Ganti nama",
+    "retry": "Ulangi",
+    "save": "Simpan",
+    "saving": "Menyimpan…",
+    "search": "Cari",
+    "showLess": "Lebih sedikit",
+    "showMore": "Lebih banyak",
+    "tryAgain": "Coba lagi",
+    "turnOff": "Matikan",
+    "turnOn": "Aktifkan",
+    "update": "Perbarui"
+  },
+  "status": {
+    "loading": "Memuat…",
+    "connecting": "Menghubungkan…",
+    "on": "Aktif",
+    "off": "Nonaktif",
+    "none": "Tidak ada",
+    "unknown": "Tidak diketahui",
+    "error": "Error"
+  },
+  "time": {
+    "now": "baru saja",
+    "ago": {
+      "minutes_one": "{{count}} mnt lalu",
+      "minutes_other": "{{count}} mnt lalu",
+      "hours_one": "{{count}} jam lalu",
+      "hours_other": "{{count}} jam lalu",
+      "yesterday": "kemarin",
+      "days_one": "{{count}} hari lalu",
+      "days_other": "{{count}} hari lalu",
+      "weeks_one": "{{count}} mgg lalu",
+      "weeks_other": "{{count}} mgg lalu"
+    },
+    "seconds": "{{count}} dtk",
+    "minutes": "{{count}} mnt",
+    "hoursMinutes": "{{hours}} jam {{minutes}} mnt",
+    "hours": "{{count}} jam",
+    "short": {
+      "minutes": "{{count}}m",
+      "hoursMinutes": "{{hours}}j {{minutes}}m",
+      "daysHours": "{{days}}h {{hours}}j"
+    },
+    "dateAtTime": "{{date}} pukul {{time}}"
+  },
+  "greeting": {
+    "night": "Selamat malam",
+    "morning": "Selamat pagi",
+    "afternoon": "Selamat siang",
+    "evening": "Selamat sore"
+  },
+  "units": {
+    "bytes": "{{value}} B",
+    "kilobytes": "{{value}} KB",
+    "megabytes": "{{value}} MB"
+  },
+  "app": {
+    "unreachable": "Tidak dapat menjangkau server CloudCC: {{error}}"
+  }
+}

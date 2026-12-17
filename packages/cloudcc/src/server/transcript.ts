@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import type { Block, ChatMessage } from '../shared/api.js';
+import type { Block, ChatMessage, TaskLine } from '../shared/api.js';
 import { cleanUserText } from './indexer.js';
 import { parseTaskNotifications } from './agents.js';
 
@@ -27,13 +27,27 @@ export function notificationLine(n: { summary?: string; status?: string; duratio
   return line;
 }
 
+/** The same line as data, so the web app can show it in the user's language. */
+export function notificationTask(n: { summary?: string; status?: string; durationMs?: number }): TaskLine {
+  const m = /^(Agent|Background command) "(.+?)" (\w+)$/.exec(n.summary ?? '');
+  const status = m?.[3] ?? n.status ?? 'completed';
+  const out: TaskLine = { kind: m ? (m[1] === 'Agent' ? 'agent' : 'command') : 'task', status: status === 'finished' ? 'completed' : status };
+  if (m) out.label = m[2];
+  if (n.durationMs) out.durationMs = n.durationMs;
+  return out;
+}
+
 /** Message id of a notification line: the same whether it came live (task_notification) or from the transcript file. */
 export function notificationId(n: { taskId?: string; status?: string; durationMs?: number }) {
   return `task-${n.taskId}-${n.status ?? 'completed'}-${n.durationMs ?? ''}`;
 }
 
-function notificationLines(text: string): string[] {
-  return parseTaskNotifications(text).map(notificationLine);
+function notificationBlocks(text: string): Block[] {
+  return parseTaskNotifications(text).map((n) => {
+    const task = notificationTask(n);
+    // a summary CloudCC cannot read as "<kind> "<label>" <status>" keeps its English text
+    return task.kind === 'task' && n.summary ? { type: 'text', text: notificationLine(n) } : { type: 'text', text: notificationLine(n), task };
+  });
 }
 
 function toolResultText(content: unknown): string {
@@ -122,10 +136,10 @@ export function readTranscript(file: string): ChatMessage[] {
       const kind = d.origin?.kind === 'task-notification' ? 'notification' : raw ? harnessText(raw) : undefined;
       if (kind === 'hidden') continue;
       if (kind === 'notification') {
-        const lines = notificationLines(raw);
+        const lines = notificationBlocks(raw);
         const one = parseTaskNotifications(raw);
         const id = one.length === 1 && one[0].taskId ? notificationId(one[0]) : d.uuid ?? `n${out.length}`;
-        if (lines.length && !out.some((m) => m.id === id)) out.push({ id, role: 'system', blocks: lines.map((text) => ({ type: 'text' as const, text })), ts });
+        if (lines.length && !out.some((m) => m.id === id)) out.push({ id, role: 'system', blocks: lines, ts });
         continue;
       }
       const blocks = blocksFrom(d.message?.content, 'user');

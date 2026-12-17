@@ -1,0 +1,54 @@
+{
+  "diff": {
+    "empty": "Keine Änderungen anzuzeigen."
+  },
+  "notRepo": {
+    "title": "Kein Git-Repository",
+    "body": "Führe <mono>git init</mono> im Terminal aus, um dieses Projekt zu verfolgen."
+  },
+  "file": {
+    "unstage": "Unstage",
+    "discard": "Änderungen verwerfen",
+    "stage": "Stagen",
+    "discardTitle": "Änderungen an {{path}} verwerfen?",
+    "discardUntracked": "Das löscht die neue Datei.",
+    "discardTracked": "Deine lokalen Änderungen an dieser Datei gehen verloren."
+  },
+  "branch": {
+    "detached": "detached",
+    "switched": "Zu {{branch}} gewechselt",
+    "new": "Neuer Branch",
+    "newMenu": "Neuer Branch…",
+    "createAndSwitch": "Erstellen und wechseln",
+    "created": "{{branch}} erstellt"
+  },
+  "sync": {
+    "pullAria": "Pull, {{count}} eingehend",
+    "pushAria": "Push, {{count}} ausgehend",
+    "pulled": "Pull erledigt",
+    "pushed": "Push erledigt"
+  },
+  "commit": {
+    "messageLabel": "Commit-Nachricht",
+    "messagePlaceholder": "feat: beschreibe deine Änderung",
+    "commit": "Commit",
+    "commitAll": "Alles committen",
+    "committed": "Committet",
+    "writeIt": "Schreiben"
+  },
+  "lists": {
+    "staged": "Gestaged · {{count}}",
+    "unstageAll": "Alle unstagen",
+    "changes": "Änderungen · {{count}}",
+    "stageAll": "Alle stagen",
+    "clean": "Arbeitsverzeichnis sauber.",
+    "history": "Verlauf"
+  },
+  "detail": {
+    "staged": "gestaged",
+    "workingTree": "Arbeitsverzeichnis",
+    "selectFile": "Wähle eine Datei, um ihren Diff zu sehen.",
+    "afterPushing": "Nach dem Push:",
+    "openPullRequest": "Pull Request öffnen"
+  }
+}

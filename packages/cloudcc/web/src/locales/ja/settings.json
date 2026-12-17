@@ -1,0 +1,264 @@
+{
+  "title": "設定",
+  "sectionsLabel": "設定のセクション",
+  "sections": {
+    "remote": "リモートアクセス",
+    "security": "セキュリティ",
+    "profiles": "Claude プロファイル",
+    "git": "Git アカウント",
+    "service": "常時稼働",
+    "appearance": "外観"
+  },
+  "descriptions": {
+    "remote": "ローカルネットワークとどこからでものアクセス",
+    "security": "パスワード、パスキー、二要素認証、デバイス",
+    "profiles": "表示する Claude アカウント",
+    "git": "GitHub と GitLab のサインイン",
+    "service": "ログイン時に起動、スリープ防止",
+    "appearance": "テーマ、アクセントカラー、言語"
+  },
+  "links": {
+    "usage": "使用量",
+    "usageDesc": "各 Claude アカウントのプランの上限",
+    "plugins": "Plugin",
+    "pluginsDesc": "Claude 用の Plugin、Skill、コネクタ"
+  },
+  "copy": {
+    "label": "コピー",
+    "ariaLabel": "{{label}} {{text}}"
+  },
+  "remote": {
+    "status": {
+      "off": "オフ",
+      "starting": "起動中…",
+      "connected": "接続済み",
+      "error": "エラー"
+    },
+    "mode": {
+      "none": "未設定",
+      "cloudflare": "Cloudflare Tunnel",
+      "tailscale": "Tailscale",
+      "manual": "独自の構成"
+    },
+    "methods": {
+      "cloudflare": {
+        "tag": "ガイド付き · 推奨",
+        "desc": "自動 HTTPS 付きの独自ドメイン。ルーターのポートを開ける必要はありません。"
+      },
+      "tailscale": {
+        "tag": "プライベート",
+        "desc": "プライベートネットワーク経由で、自分のデバイスだけ。ドメインは不要です。"
+      },
+      "manual": {
+        "tag": "上級者向け",
+        "desc": "リバースプロキシ、VPS、ポート転送。CloudCC に必要なのは公開アドレスだけです。"
+      }
+    },
+    "lan": {
+      "title": "ローカルネットワーク",
+      "desc": "同じ Wi-Fi のスマートフォンやコンピューターで CloudCC を開けます。",
+      "switch": "ローカルネットワークアクセス",
+      "toastOn": "ローカルネットワークをオンにしました",
+      "toastOff": "ローカルネットワークをオフにしました",
+      "noAddress": "ネットワークアドレスが見つかりません。このコンピューターがネットワークに接続されているか確認してください。",
+      "passkeysNote": "これらの http:// アドレスではパスキーは使えません (ブラウザは https:// と localhost でのみ許可します)。パスワードでサインインしてください。",
+      "qrAlt": "ローカルネットワークのアドレスの QR コード",
+      "off": "オフ。CloudCC を開けるのはこのコンピューターだけです (<0>http://localhost:{{port}}</0>)。"
+    },
+    "anywhere": {
+      "title": "どこからでもアクセス",
+      "pickHow": "外出先から CloudCC を開きます。方法を選んでください:",
+      "using": "{{mode}} を使用中",
+      "qrAlt": "公開アドレスの QR コード",
+      "toastOff": "リモートアクセスをオフにしました",
+      "hideOptions": "オプションを隠す",
+      "changeMethod": "方法を変更",
+      "inUse": "使用中",
+      "setUp": "設定",
+      "tunnelConnected": "トンネル接続済み"
+    },
+    "tailscale": {
+      "install": "このコンピューターとスマートフォンに Tailscale をインストールし、同じアカウントでサインインしてください: <0>tailscale.com/download</0>。",
+      "runs": "CloudCC は <0>tailscale serve --bg {{port}}</0> を実行し、マシンのプライベート HTTPS アドレスからアクセスできるようにします。",
+      "enable": "Tailscale を有効にする",
+      "enabled": "Tailscale を有効にしました"
+    },
+    "manual": {
+      "saved": "公開アドレスを保存しました",
+      "listens": "CloudCC は <0>127.0.0.1:{{port}}</0> で待ち受けています。プロキシをそこに向け、リンク、Cookie、QR コードで使えるよう CloudCC に公開アドレスを設定してください。",
+      "listensLan": "CloudCC は <0>127.0.0.1:{{port}}</0> とローカルネットワークで待ち受けています。プロキシをそこに向け、リンク、Cookie、QR コードで使えるよう CloudCC に公開アドレスを設定してください。",
+      "urlLabel": "公開 URL",
+      "vps": "<0>VPS 上の Caddy または nginx:</0> VPS をこのコンピューターに接続し (WireGuard、frp、SSH トンネル)、WebSocket を含めてポート {{port}} にリバースプロキシします。",
+      "portForwarding": "<0>ポート転送 + ダイナミック DNS:</0> ルーターのポートをこのコンピューターに転送し、前段に HTTPS を置きます。多くの家庭用回線 (CGNAT) ではこれができず、ログインページがインターネットに公開されるため、二要素認証をオンにしてください。"
+    },
+    "cloudflare": {
+      "needsTool": "CloudCC は Cloudflare の無料ツール <0>cloudflared</0> を使います。インストールしてから、ここに戻ってきてください。",
+      "downloadLinux": "Linux 版をダウンロード",
+      "installed": "インストールしました",
+      "dnsNote": "ドメインの DNS は Cloudflare (無料プラン) で管理されている必要があります。ドメインの登録先 (Hostinger、GoDaddy など) はそのままで、ネームサーバーだけが Cloudflare に移ります。Cloudflare は既存の DNS レコードを取り込みますが、ウェブサイトとメールのレコードがすべてあるか確認してください。",
+      "step1": "Cloudflare にサインインしてドメインを選ぶ",
+      "openLoginAgain": "ログインをもう一度開く",
+      "signIn": "Cloudflare にサインイン",
+      "waiting": "新しいタブでの承認を待っています…",
+      "tabNotOpen": "タブが開きませんか? <0>ログインページを開く</0>",
+      "step2": "CloudCC のアドレスを選ぶ",
+      "hostname": "ホスト名",
+      "createTunnel": "トンネルを作成",
+      "createsTunnel": "cloudcc という名前のトンネルを作成し、DNS レコードを追加して HTTPS で起動します。"
+    }
+  },
+  "security": {
+    "password": "パスワード",
+    "signedInAs": "{{username}} としてサインイン中",
+    "changePassword": "パスワードを変更",
+    "twoFactor": {
+      "title": "二要素認証",
+      "on": "オン · 認証アプリ",
+      "off": "オフ · リモートアクセスでは推奨",
+      "authenticatorApp": "認証アプリ",
+      "qrAlt": "認証アプリ用の QR コード",
+      "scan": "コードをスキャンして、6桁を入力してください。",
+      "key": "キー: <0>{{secret}}</0>",
+      "codeLabel": "6桁のコード",
+      "verify": "確認",
+      "turnedOn": "二要素認証をオンにしました",
+      "saveCodes": "これらのリカバリーコードを保存してください:",
+      "turnOff": "二要素認証をオフにする",
+      "turnOffTitle": "二要素認証をオフにする",
+      "yourPassword": "パスワード",
+      "confirmWithPassword": "確認のためパスワードを入力してください。",
+      "turnedOff": "二要素認証をオフにしました"
+    },
+    "passkeys": {
+      "title": "パスキー",
+      "desc": "パスワードを入力せずに、Face ID、Touch ID、Windows Hello、セキュリティキーでサインインします。パスキーは作成したアドレスでのみ使えるため、使うアドレスごとに追加してください。",
+      "renameTitle": "パスキーの名前を変更",
+      "removeTitle": "パスキーを削除しますか?",
+      "removeBody": "{{address}} で <0>{{name}}</0> を使ってサインインできなくなります。デバイスのパスワードマネージャーからも削除してください。"
+    },
+    "devices": {
+      "title": "サインイン中のデバイス",
+      "thisDevice": " · このデバイス",
+      "signOut": "サインアウト",
+      "signedOut": "サインアウトしました"
+    },
+    "passwordChanged": "パスワードを変更しました",
+    "changeDialog": {
+      "current": "現在のパスワード",
+      "new": "新しいパスワード",
+      "newHint": "6文字以上で、英字、数字、記号を含めてください。",
+      "confirm": "新しいパスワードの確認"
+    }
+  },
+  "passkeyList": {
+    "thisAddress": " · このアドレス",
+    "used": "{{when}} に使用",
+    "added": "{{when}} に追加",
+    "rename": "{{name}} の名前を変更",
+    "remove": "{{name}} を削除",
+    "addAnother": "別のパスキーを追加",
+    "add": "パスキーを追加"
+  },
+  "profiles": {
+    "title": "Claude プロファイル",
+    "rescanned": "再スキャンしました",
+    "scanAgain": "再スキャン",
+    "addFolderTitle": "Claude フォルダを追加",
+    "addFolderPlaceholder": "/Users/you/.claude-work",
+    "added": "プロファイルを追加しました",
+    "addFolder": "フォルダを追加",
+    "explain": "各フォルダが1つの Claude アカウントです。新しいセッションは、そのフォルダを <0>CLAUDE_CONFIG_DIR</0> として実行されます。",
+    "singleHidden": "プロファイルが1つだけの場合、切り替えはどこにも表示されません。",
+    "keepOne": "少なくとも1つの Claude プロファイルをオンにしておく必要があります",
+    "show": "{{name}} を表示",
+    "default": "デフォルト",
+    "projects_one": "{{count}}件のプロジェクト",
+    "projects_other": "{{count}}件のプロジェクト",
+    "chats_one": "{{count}}件のチャット",
+    "chats_other": "{{count}}件のチャット",
+    "renameTitle": "プロファイルの名前を変更",
+    "makeDefault": "デフォルトにする",
+    "chrome": {
+      "switch": "{{name}} の Claude in Chrome",
+      "name": "Claude in Chrome",
+      "inNewChats": " (新しいチャット)。",
+      "followsClaude": "Claude Code の「Enabled by default」設定に従います。",
+      "followsClaudeMissing": "Claude Code の「Enabled by default」設定に従います。拡張機能は見つかりませんでした。",
+      "setHere": "Claude Code の設定ではなく、ここで設定しています。",
+      "useClaudeSetting": "Claude Code の設定を使う"
+    },
+    "artifacts": {
+      "switch": "{{name}} の Claude アーティファクト",
+      "desc": "新しいチャットでの<0>アーティファクト</0>: Claude が claude.ai アカウントに公開するページ、スライド、ホワイトボード。VS Code 拡張機能と同じです。"
+    }
+  },
+  "git": {
+    "title": "Git アカウント",
+    "signedInAs": "@{{user}} としてサインイン中",
+    "cliNotSignedIn": "CLI はインストール済みですが、サインインしていません。ターミナルで {{command}} を実行してください。",
+    "cliMissing": "CLI は未インストールです (任意)。",
+    "connected": "接続済み",
+    "notSignedIn": "未サインイン",
+    "notFound": "見つかりません",
+    "identity": "コミットの ID: <0>{{identity}}</0> (Git の設定から)。",
+    "notSet": "未設定",
+    "credentialsNote": "CloudCC はこのコンピューターにある Git の認証情報を使います。アカウントを接続するには、任意のプロジェクトでターミナルを開き、<0>gh auth login</0> を実行してください。"
+  },
+  "service": {
+    "installed": "ログイン時に自動で起動します",
+    "notInstalled": "バックグラウンドサービスとしてインストールされていません",
+    "details": "{{os}} · {{manager}} · ポート {{port}} · v{{version}} · 稼働 {{hours}}時間{{minutes}}分",
+    "uninstall": "サービスをアンインストール",
+    "removed": "サービスを削除しました",
+    "install": "サービスをインストール",
+    "installedToast": "サービスをインストールしました",
+    "keepAwakeTitle": "セッションの実行中はコンピューターをスリープさせない",
+    "keepAwakeDesc": "Claude の作業中は {{tool}} を使います。",
+    "keepAwake": "スリープ防止",
+    "keepAwakeOn": "スリープ防止をオンにしました",
+    "keepAwakeOff": "スリープ防止をオフにしました"
+  },
+  "appearance": {
+    "theme": "テーマ",
+    "themeDesc": "デフォルトは Graphite です。ターミナルは常にダークのままです。",
+    "themes": {
+      "graphite": "Graphite",
+      "slate": "Slate",
+      "zinc": "Zinc",
+      "light": "ライト"
+    },
+    "accent": "アクセントカラー",
+    "accentDesc": "ボタン、ハイライト、フォーカスリング。",
+    "accents": {
+      "orange": "オレンジ",
+      "blue": "ブルー",
+      "green": "グリーン",
+      "violet": "バイオレット",
+      "rose": "ローズ",
+      "amber": "アンバー",
+      "teal": "ティール"
+    },
+    "scale": "表示サイズ",
+    "scaleDesc": "文字とコントロールを大きく、または小さくします。デフォルトは「中」です。",
+    "scales": {
+      "small": "小",
+      "medium": "中",
+      "large": "大",
+      "larger": "特大",
+      "largest": "最大"
+    },
+    "chatWidth": "チャットの幅",
+    "chatWidthDesc": "大きな画面でメッセージをどこまで広げるか。",
+    "widths": {
+      "comfortable": "標準",
+      "wide": "広め",
+      "full": "全幅"
+    },
+    "language": "言語",
+    "languageDesc": "このデバイスでの CloudCC の言語です。Claude の返答には影響しません。",
+    "languageAuto": "自動 (システムの言語)",
+    "reset": "デフォルトに戻す",
+    "resetDone": "外観をリセットしました",
+    "savedNote": "このデバイスに保存されます。セッションは最後に使った表示 (チャットまたはターミナル) で開きます。"
+  }
+}

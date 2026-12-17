@@ -1,0 +1,71 @@
+{
+  "mainNavigation": "Navigasi utama",
+  "home": "Beranda",
+  "running": "Berjalan",
+  "projects": "Proyek",
+  "chats": "Chat",
+  "plugins": "Plugin",
+  "settings": "Pengaturan",
+  "usage": "Penggunaan",
+  "search": "Cari",
+  "searchShortcut": "Cari (Ctrl+K)",
+  "newSession": "Sesi baru",
+  "newChat": "Chat baru",
+  "seeAll": "Lihat semua",
+  "recentProjects": "Proyek terbaru",
+  "recentChats": "Chat terbaru",
+  "noProjects": "Belum ada proyek",
+  "allProfiles": "Semua profil ({{count}})",
+  "profile": "Profil",
+  "signOut": "Keluar",
+  "remote": {
+    "public": "Tautan publik",
+    "lan": "Jaringan lokal",
+    "local": "Hanya komputer ini",
+    "copy": "Salin alamat"
+  },
+  "palette": {
+    "placeholder": "Cari proyek, chat, pengaturan…",
+    "nothingFound": "Tidak ada hasil untuk \"{{query}}\".",
+    "move": "<kbd>↑↓</kbd> untuk berpindah",
+    "open": "<kbd>enter</kbd> untuk membuka",
+    "anywhere": "⌘K / Ctrl+K dari mana saja",
+    "groups": {
+      "running": "Berjalan",
+      "projects": "Proyek",
+      "newChat": "Chat baru",
+      "chats": "Chat",
+      "goTo": "Buka"
+    },
+    "needsApproval": "perlu persetujuan",
+    "runningHint": "berjalan",
+    "newChatIn": "Chat baru di {{name}}",
+    "pages": {
+      "home": "Beranda",
+      "projects": "Semua proyek",
+      "chats": "Semua chat",
+      "running": "Sesi yang berjalan",
+      "remote": "Pengaturan: Akses jarak jauh",
+      "security": "Pengaturan: Keamanan",
+      "profiles": "Pengaturan: Profil Claude",
+      "git": "Pengaturan: Akun Git",
+      "service": "Pengaturan: Selalu aktif",
+      "appearance": "Pengaturan: Tampilan"
+    }
+  },
+  "project": {
+    "back": "Kembali",
+    "sections": "Bagian proyek",
+    "tabs": {
+      "chats": "Chat",
+      "terminal": "Terminal",
+      "files": "File",
+      "git": "Kontrol sumber"
+    },
+    "changes_one": "{{count}} perubahan",
+    "changes_other": "{{count}} perubahan",
+    "pluginsTitle": "Plugin, Skill, dan konektor untuk proyek ini",
+    "pluginsForProject": "Plugin untuk proyek ini",
+    "plugins": "Plugin"
+  }
+}

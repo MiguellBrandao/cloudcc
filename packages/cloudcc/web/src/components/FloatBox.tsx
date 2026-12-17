@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useIsMobile } from '../lib/useMedia';
 import { cx } from './ui';
+import i18n from '../i18n';
 
 /**
  * One look for every floating panel, like the Claude extension in VS Code.
@@ -32,7 +33,7 @@ export function FloatBox({ title, onClose, children, place = 'composer', width =
   const header = title !== undefined && (
     <div className="flex items-center gap-2 pl-4 pr-2 pt-3 pb-2 shrink-0">
       <div className="flex-1 min-w-0 font-semibold text-[15px] text-fg">{title}</div>
-      <button type="button" aria-label="Close" onClick={onClose} className="w-8 h-8 rounded-md bg-transparent border-0 text-muted hover:text-fg hover:bg-hover inline-flex items-center justify-center"><X size={16} /></button>
+      <button type="button" aria-label={i18n.t('common:actions.close')} onClick={onClose} className="w-8 h-8 rounded-md bg-transparent border-0 text-muted hover:text-fg hover:bg-hover inline-flex items-center justify-center"><X size={16} /></button>
     </div>
   );
   const card = (extra: string, style?: React.CSSProperties) => (

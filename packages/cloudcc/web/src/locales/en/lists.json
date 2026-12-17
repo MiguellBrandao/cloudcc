@@ -1,0 +1,55 @@
+{
+  "search": "Search",
+  "seeAll": "See all",
+  "newSession": "New session",
+  "newChat": "New chat",
+  "status": {
+    "running": "running",
+    "waiting": "waiting",
+    "idle": "idle"
+  },
+  "card": {
+    "needsApproval": "needs approval",
+    "inAnotherApp": "in another app",
+    "pid": "PID {{pid}}",
+    "working": "working",
+    "running": "running"
+  },
+  "projects": {
+    "title": "Projects",
+    "subtitle_one": "{{count}} project · folders where you used Claude Code",
+    "subtitle_other": "{{count}} projects · folders where you used Claude Code",
+    "search": "Search projects…",
+    "sortRecent": "Recent",
+    "sortName": "Name",
+    "noMatching": "No matching projects",
+    "none": "No projects yet",
+    "tryAnother": "Try another name or folder.",
+    "explain": "Projects appear once you use Claude Code inside a code folder (one with git, package.json, CLAUDE.md…)."
+  },
+  "chats": {
+    "title": "Chats",
+    "subtitle_one": "{{count}} chat · sessions started outside a project folder",
+    "subtitle_other": "{{count}} chats · sessions started outside a project folder",
+    "search": "Search chats…",
+    "noMatching": "No matching chats",
+    "none": "No chats yet",
+    "tryOther": "Try other words.",
+    "explain": "Chats are Claude Code sessions started outside a project folder, for example in your home folder."
+  },
+  "running": {
+    "title": "Running",
+    "sessionsWorking_one": "{{count}} session working",
+    "sessionsWorking_other": "{{count}} sessions working",
+    "waitingForYou": "{{count}} waiting for you",
+    "terminals_one": "{{count}} terminal running a command",
+    "terminals_other": "{{count}} terminals running a command",
+    "updates": "{{parts}} · updates on its own",
+    "explainShort": "Sessions and terminals that are working right now, here or in another app",
+    "waitingApproval": "Waiting for your approval",
+    "working": "Working",
+    "terminalsTitle": "Terminals",
+    "nothing": "Nothing is running",
+    "explain": "When Claude is working in a session, started here or in a terminal or editor on this computer, it shows up here. So do commands running in CloudCC terminals."
+  }
+}

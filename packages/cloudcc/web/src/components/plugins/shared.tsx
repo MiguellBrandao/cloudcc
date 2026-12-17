@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { ConnectorInfo, PluginActionResult, PluginComponents } from '@shared/api';
 import { api, qs } from '../../lib/api';
-import { plural, tintFor } from '../../lib/format';
+import i18n from '../../i18n';
+import { formatNumber, tintFor } from '../../lib/format';
 import { cx } from '../ui';
 
 /** Where the page reads and writes: one profile, everywhere or one project. */
@@ -20,30 +21,36 @@ export const pluginsApi = {
 /** "3 skills · 1 connector" */
 export function summarize(c: PluginComponents | null | undefined): string {
   if (!c) return '';
+  const t = i18n.t;
   const parts: string[] = [];
-  if (c.skills.length) parts.push(plural(c.skills.length, 'skill'));
-  if (c.mcpServers.length) parts.push(plural(c.mcpServers.length, 'connector'));
-  if (c.agents.length) parts.push(plural(c.agents.length, 'agent'));
-  if (c.commands.length) parts.push(plural(c.commands.length, 'command'));
-  if (c.hooks) parts.push(plural(c.hooks, 'hook'));
-  if (c.lspServers) parts.push(plural(c.lspServers, 'language server'));
+  if (c.skills.length) parts.push(t('plugins:components.skills', { count: c.skills.length }));
+  if (c.mcpServers.length) parts.push(t('plugins:components.connectors', { count: c.mcpServers.length }));
+  if (c.agents.length) parts.push(t('plugins:components.agents', { count: c.agents.length }));
+  if (c.commands.length) parts.push(t('plugins:components.commands', { count: c.commands.length }));
+  if (c.hooks) parts.push(t('plugins:components.hooks', { count: c.hooks }));
+  if (c.lspServers) parts.push(t('plugins:components.languageServers', { count: c.lspServers }));
   return parts.join(' · ');
 }
 
+/** The head of a result: CloudCC's own message in the user's language, else Claude Code's text, else the fallback. */
+export function resultHead(r: Partial<PluginActionResult> | undefined, fallback: string): string {
+  if (r?.code) return i18n.t(`plugins:result.code.${r.code}`, { name: '', ...r.params });
+  return r?.message || fallback;
+}
+
 /** What the result of a change means for chats that are open right now. */
-export function resultNote(r: Partial<PluginActionResult> | undefined, done = 'Saved'): string {
+export function resultNote(r: Partial<PluginActionResult> | undefined, done = i18n.t('plugins:page.saved')): string {
   if (!r) return done;
-  const head = r.message || done;
-  if (r.reloaded && !r.pending) return `${head}. ${plural(r.reloaded, 'open chat')} updated.`;
-  if (r.reloaded && r.pending) return `${head}. ${plural(r.reloaded, 'open chat')} updated, busy ones get it in new chats.`;
-  return `${head}. Applies to new chats.`;
+  const head = r.code ? resultHead(r, done) : r.message || done;
+  if (r.reloaded && !r.pending) return i18n.t('plugins:result.reloaded', { head, count: r.reloaded });
+  if (r.reloaded && r.pending) return i18n.t('plugins:result.reloadedPending', { head, count: r.reloaded });
+  return i18n.t('plugins:result.newChats', { head });
 }
 
 export function formatCount(n?: number) {
   if (n === undefined) return '';
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1)}M`;
-  if (n >= 1000) return `${(n / 1000).toFixed(n >= 10_000 ? 0 : 1)}k`;
-  return String(n);
+  // compact notation in the active language: 1.2k, 1,2 mil, 1.2万…
+  return formatNumber(n, { notation: 'compact', maximumFractionDigits: n >= 10_000 && n < 1_000_000 ? 0 : n >= 10_000_000 ? 0 : 1 });
 }
 
 /**
@@ -69,21 +76,15 @@ export function PluginIcon({ src, name, size = 34, className }: { src?: string; 
   );
 }
 
-export const SCOPE_LABEL: Record<string, string> = {
-  user: 'Everywhere',
-  project: 'Project, shared',
-  local: 'Project, only you',
-  managed: 'Organization',
-  synced: 'claude.ai',
-  claudeai: 'claude.ai',
-  builtin: 'Built in',
-  plugin: 'Plugin',
-  dynamic: 'Session',
-  enterprise: 'Organization',
-};
+const SCOPES = ['user', 'project', 'local', 'managed', 'builtin', 'plugin', 'dynamic', 'enterprise'] as const;
+/** Where a plugin or connector is set up, in words. claude.ai stays as it is. */
+export function scopeLabel(scope: string): string {
+  if (scope === 'synced' || scope === 'claudeai') return 'claude.ai';
+  return (SCOPES as readonly string[]).includes(scope) ? i18n.t(`plugins:scope.${scope as (typeof SCOPES)[number]}`) : scope;
+}
 
 export function ScopeBadge({ scope, className }: { scope: string; className?: string }) {
-  return <span className={cx('inline-flex items-center text-[11px] border border-line3 text-soft rounded-md px-1.5 py-px whitespace-nowrap', className)}>{SCOPE_LABEL[scope] ?? scope}</span>;
+  return <span className={cx('inline-flex items-center text-[11px] border border-line3 text-soft rounded-md px-1.5 py-px whitespace-nowrap', className)}>{scopeLabel(scope)}</span>;
 }
 
 const STATUS_COLOR: Record<string, string> = {
@@ -93,17 +94,15 @@ const STATUS_COLOR: Record<string, string> = {
   pending: '#8A8D93',
   disabled: '#55585E',
 };
-export const STATUS_TEXT: Record<string, string> = {
-  connected: 'Connected',
-  failed: 'Failed',
-  'needs-auth': 'Needs sign-in',
-  pending: 'Connecting',
-  disabled: 'Off',
-};
+const STATUSES = ['connected', 'failed', 'needs-auth', 'pending', 'disabled'] as const;
+/** A connector's state in words. */
+export function statusText(s: string): string {
+  return (STATUSES as readonly string[]).includes(s) ? i18n.t(`plugins:connectors.status.${s as (typeof STATUSES)[number]}`) : s;
+}
 
 export function ConnectorDot({ c }: { c: Pick<ConnectorInfo, 'status' | 'enabled'> }) {
   const s = !c.enabled ? 'disabled' : c.status ?? 'pending';
-  return <span title={STATUS_TEXT[s] ?? s} className={cx('inline-block w-2 h-2 rounded-full shrink-0', s === 'pending' && 'animate-pulse')} style={{ background: STATUS_COLOR[s] ?? '#55585E' }} />;
+  return <span title={statusText(s)} className={cx('inline-block w-2 h-2 rounded-full shrink-0', s === 'pending' && 'animate-pulse')} style={{ background: STATUS_COLOR[s] ?? '#55585E' }} />;
 }
 
 /** A small menu that opens under its button. */

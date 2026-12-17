@@ -1,0 +1,55 @@
+{
+  "search": "Cerca",
+  "seeAll": "Vedi tutto",
+  "newSession": "Nuova sessione",
+  "newChat": "Nuova chat",
+  "status": {
+    "running": "in esecuzione",
+    "waiting": "in attesa",
+    "idle": "inattiva"
+  },
+  "card": {
+    "needsApproval": "richiede approvazione",
+    "inAnotherApp": "in un'altra app",
+    "pid": "PID {{pid}}",
+    "working": "al lavoro",
+    "running": "in esecuzione"
+  },
+  "projects": {
+    "title": "Progetti",
+    "subtitle_one": "{{count}} progetto · cartelle in cui hai usato Claude Code",
+    "subtitle_other": "{{count}} progetti · cartelle in cui hai usato Claude Code",
+    "search": "Cerca progetti…",
+    "sortRecent": "Recenti",
+    "sortName": "Nome",
+    "noMatching": "Nessun progetto corrispondente",
+    "none": "Ancora nessun progetto",
+    "tryAnother": "Prova un altro nome o cartella.",
+    "explain": "I progetti compaiono quando usi Claude Code in una cartella di codice (con git, package.json, CLAUDE.md…)."
+  },
+  "chats": {
+    "title": "Chat",
+    "subtitle_one": "{{count}} chat · sessioni avviate fuori da una cartella di progetto",
+    "subtitle_other": "{{count}} chat · sessioni avviate fuori da una cartella di progetto",
+    "search": "Cerca chat…",
+    "noMatching": "Nessuna chat corrispondente",
+    "none": "Ancora nessuna chat",
+    "tryOther": "Prova altre parole.",
+    "explain": "Le chat sono sessioni di Claude Code avviate fuori da una cartella di progetto, ad esempio nella tua cartella home."
+  },
+  "running": {
+    "title": "In esecuzione",
+    "sessionsWorking_one": "{{count}} sessione al lavoro",
+    "sessionsWorking_other": "{{count}} sessioni al lavoro",
+    "waitingForYou": "{{count}} in attesa di te",
+    "terminals_one": "{{count}} terminale esegue un comando",
+    "terminals_other": "{{count}} terminali eseguono un comando",
+    "updates": "{{parts}} · si aggiorna da solo",
+    "explainShort": "Sessioni e terminali al lavoro in questo momento, qui o in un'altra app",
+    "waitingApproval": "In attesa della tua approvazione",
+    "working": "Al lavoro",
+    "terminalsTitle": "Terminali",
+    "nothing": "Niente in esecuzione",
+    "explain": "Quando Claude lavora in una sessione, avviata qui o in un terminale o editor su questo computer, compare qui. Lo stesso vale per i comandi in esecuzione nei terminali di CloudCC."
+  }
+}

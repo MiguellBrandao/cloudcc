@@ -1,0 +1,404 @@
+{
+  "notice": {
+    "interrupted": "Dihentikan. Beri tahu Claude apa yang harus dilakukan.",
+    "deniedCommand": "Diblokir: kamu menolak perintah ini.",
+    "deniedTool": "Diblokir: kamu menolak {{tool}}.",
+    "yourNote": "Catatanmu: {{note}}",
+    "ultracodeFailed": "Ultracode tidak dapat diaktifkan: {{detail}}",
+    "settingFailed": "Pengaturan tidak dapat diubah: {{detail}}",
+    "authFailed": "Claude Code belum masuk untuk profil ini. Jalankan claude di terminal lalu masuk.",
+    "rateLimit": "Kamu mencapai batas penggunaan. Tunggu hingga reset atau ganti profil.",
+    "billing": "Ada masalah penagihan pada akun ini.",
+    "overloaded": "Claude sedang kelebihan beban. Coba lagi sebentar lagi.",
+    "maxOutput": "Balasan mencapai panjang maksimum dan terpotong.",
+    "apiError": "Claude mengembalikan error ({{code}}).",
+    "maxTurns": "Berhenti: jumlah giliran maksimum tercapai.",
+    "limitReached": "Kamu mencapai batas {{limit}}.",
+    "limitWarning": "Kamu sudah memakai {{percent}}% dari batas {{limit}}.",
+    "resets": "Reset {{when}}.",
+    "limit": {
+      "fiveHour": "5 jam",
+      "weekly": "mingguan",
+      "usage": "penggunaan"
+    }
+  },
+  "task": {
+    "agent": {
+      "completed": "Agen “{{label}}” selesai",
+      "failed": "Agen “{{label}}” gagal",
+      "killed": "Agen “{{label}}” dimatikan",
+      "stopped": "Agen “{{label}}” dihentikan"
+    },
+    "command": {
+      "completed": "Perintah latar belakang “{{label}}” selesai",
+      "failed": "Perintah latar belakang “{{label}}” gagal",
+      "killed": "Perintah latar belakang “{{label}}” dimatikan",
+      "stopped": "Perintah latar belakang “{{label}}” dihentikan"
+    },
+    "background": {
+      "completed": "Tugas latar belakang selesai",
+      "failed": "Tugas latar belakang gagal",
+      "killed": "Tugas latar belakang dimatikan",
+      "stopped": "Tugas latar belakang dihentikan"
+    },
+    "duration": {
+      "seconds": "{{s}} dtk",
+      "minutes": "{{m}} mnt {{s}} dtk",
+      "hours": "{{h}} jam {{m}} mnt"
+    }
+  },
+  "effort": {
+    "low": "Rendah",
+    "medium": "Sedang",
+    "high": "Tinggi",
+    "xhigh": "Sangat tinggi",
+    "max": "Maks"
+  },
+  "modelMenu": {
+    "title": "Model",
+    "default": "Default",
+    "usedBySession": "Dipakai sesi ini",
+    "defaultRecommended": "Default (disarankan)",
+    "claudePicks": "Claude Code memilih model",
+    "moreModels": "Model lainnya",
+    "effort": "Upaya",
+    "ultracodeHint": "Orkestrasi alur kerja dinamis yang selalu aktif: Claude merencanakan dan menjalankan sub-agen untuk pekerjaannya. Butuh model yang mendukungnya."
+  },
+  "question": {
+    "unreadable": "Claude mengajukan pertanyaan yang tidak bisa dibaca aplikasi ini.",
+    "title_one": "Claude punya pertanyaan",
+    "title_other": "Claude punya {{count}} pertanyaan",
+    "numbered": "Pertanyaan {{n}}",
+    "pickMany": "Pilih satu atau lebih.",
+    "other": "Lainnya: ketik jawabanmu sendiri",
+    "note": "Tambahkan catatan untuk Claude (opsional)",
+    "answerAll_one": "Jawab semua {{count}}",
+    "answerAll_other": "Jawab semua {{count}}",
+    "send": "Kirim jawaban",
+    "skip": "Lewati"
+  },
+  "tool": {
+    "patternIn": "{{pattern}} di {{path}}",
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} item",
+    "failed": "Gagal",
+    "blocked": "Diblokir",
+    "question": "Pertanyaan",
+    "truncated": "… (terpotong)",
+    "moreLines_one": "{{count}} baris lagi",
+    "moreLines_other": "{{count}} baris lagi"
+  },
+  "agent": {
+    "subAgent": "Sub-agen",
+    "background": "Bekerja di latar belakang",
+    "starting": "Memulai…",
+    "label": "Agen",
+    "stopped": "Dihentikan",
+    "stoppedAfter": "Dihentikan · {{time}}",
+    "prompt": "Prompt",
+    "report": "Laporan",
+    "result": "Hasil",
+    "stillWorking": "Agen masih bekerja. Laporannya muncul di sini setelah selesai.",
+    "noReport": "Tidak ada laporan.",
+    "toolUses_one": "{{count}} penggunaan alat",
+    "toolUses_other": "{{count}} penggunaan alat",
+    "tokens": "{{value}}k token"
+  },
+  "attachment": {
+    "image": "Gambar {{n}}",
+    "tooLarge": "Gambar ini terlalu besar untuk ditampilkan di sini"
+  },
+  "transcript": {
+    "thinking": "Berpikir…",
+    "thoughtProcess": "Proses berpikir"
+  },
+  "permission": {
+    "alwaysCommands": "Selalu izinkan perintah <code>{{cmd}}</code>",
+    "alwaysCommand": "Selalu izinkan <code>{{cmd}}</code>",
+    "alwaysToolPath": "Selalu izinkan {{tool}} <code>{{path}}</code>",
+    "alwaysRule": "Selalu izinkan {{rule}}",
+    "always": "Selalu izinkan",
+    "runCommand": "Izinkan Claude menjalankan perintah ini?",
+    "editFile": "Izinkan Claude mengedit <path>{{path}}</path>?",
+    "writeFile": "Izinkan Claude menulis <path>{{path}}</path>?",
+    "useTool": "Izinkan Claude memakai {{tool}}?",
+    "label": "Permintaan izin",
+    "showAllLines_one": "Tampilkan semua {{count}} baris",
+    "showAllLines_other": "Tampilkan semua {{count}} baris",
+    "allow": "Izinkan",
+    "deny": "Tolak",
+    "denyPlaceholder": "Beri tahu Claude apa yang harus dilakukan (opsional)"
+  },
+  "agentMap": {
+    "tokens_one": "{{value}} token",
+    "tokens_other": "{{value}} token",
+    "state": {
+      "running": "berjalan",
+      "finished": "selesai",
+      "failed": "gagal",
+      "stopped": "dihentikan"
+    },
+    "finished": "Selesai",
+    "agents_one": "{{count}} agen",
+    "agents_other": "{{count}} agen",
+    "running_one": "{{count}} berjalan",
+    "running_other": "{{count}} berjalan",
+    "main": "Utama",
+    "mainAgent": "Agen utama",
+    "inContext": "{{value}}k token dalam konteks",
+    "subAgents": "Sub-agen",
+    "noSubAgents": "Tidak ada sub-agen sejak percakapan terakhir dipadatkan.",
+    "tasks": "Tugas",
+    "done": "{{done}}/{{total}} selesai",
+    "noTasks": "Claude belum membuat daftar tugas di sesi ini.",
+    "background": "latar belakang",
+    "toolUses_one": "{{count}} penggunaan alat",
+    "toolUses_other": "{{count}} penggunaan alat"
+  },
+  "session": {
+    "openElsewhere": "Sesi ini terbuka di aplikasi lain (PID {{pid}}). Kamu bisa mengikutinya di sini. Mengirim pesan akan melanjutkannya dari CloudCC, jadi hentikan dulu di aplikasi lain agar tidak ada dua penulis.",
+    "newTitle": "Sesi baru",
+    "newHint": "Tanyakan apa saja ke Claude tentang folder ini. Gunakan <k>/</k> untuk perintah dan <k>@</k> untuk menyebut file.",
+    "whichAccount": "Jalankan dengan akun Claude yang mana?",
+    "profile": "Profil Claude",
+    "startingClaude": "Memulai Claude…",
+    "working": "Bekerja…",
+    "cutByRestart": "<b>Claude berhenti di tengah tugas</b> karena CloudCC dimulai ulang pada {{time}}. Claude bisa melanjutkan dari titik terakhir.",
+    "openInTerminal": "<b>Chat ini terbuka di Terminal.</b> Pesan dari sana muncul di sini saat masuk. Keluar dari Claude di sana (/exit) untuk menulis di sini lagi.",
+    "goToTerminal": "Ke Terminal",
+    "readOnly": "Terbuka di Terminal. Hanya baca di sini.",
+    "noFolder": "Sesi ini tidak punya folder untuk dijalankan.",
+    "status": {
+      "needsApproval": "perlu persetujuan",
+      "running": "berjalan",
+      "runningElsewhere": "berjalan di tempat lain",
+      "new": "baru",
+      "idle": "diam",
+      "stopped": "berhenti"
+    },
+    "loading": "Memuat sesi…",
+    "openingProject": "Membuka proyek…",
+    "untitled": "Sesi",
+    "rename": "Ganti nama sesi"
+  },
+  "export": {
+    "you": "**Kamu:** {{text}}",
+    "tool": "> Alat: {{name}} {{input}}"
+  },
+  "mode": {
+    "auto": {
+      "label": "Otomatis",
+      "hint": "Claude memutuskan; tindakan berisiko diperiksa"
+    },
+    "plan": {
+      "label": "Rencana",
+      "hint": "Merencanakan dulu, tidak mengubah apa pun"
+    },
+    "acceptEdits": {
+      "label": "Terima edit",
+      "hint": "Edit file berjalan tanpa bertanya"
+    },
+    "default": {
+      "label": "Manual",
+      "hint": "Bertanya sebelum setiap tindakan"
+    },
+    "bypassPermissions": {
+      "label": "Lewati",
+      "hint": "Tidak pernah bertanya"
+    }
+  },
+  "composer": {
+    "source": {
+      "project": "Proyek ini",
+      "user": "Skill dan perintahmu",
+      "plugin": "Plugin",
+      "builtin": "Claude Code"
+    },
+    "group": {
+      "context": "Konteks",
+      "session": "Sesi",
+      "model": "Model",
+      "customize": "Kustomisasi",
+      "account": "Akun",
+      "support": "Bantuan"
+    },
+    "menu": {
+      "attach": "Lampirkan file",
+      "mention": "Sebut file dari proyek ini",
+      "new": "Sesi baru",
+      "newHint": "Mulai baru di folder ini",
+      "compact": "Padatkan percakapan",
+      "compactHint": "Ringkas untuk mengosongkan konteks",
+      "export": "Ekspor sesi",
+      "exportHint": "Unduh sebagai Markdown",
+      "agents": "Agen dan tugas",
+      "agentsCount_one": "{{count}} agen · {{done}}/{{total}} tugas",
+      "agentsCount_other": "{{count}} agen · {{done}}/{{total}} tugas",
+      "agentsHint": "Sub-agen dan daftar tugas",
+      "model": "Ganti model",
+      "effort": "Upaya ({{effort}})",
+      "mode": "Mode ({{mode}})",
+      "mcp": "Server MCP",
+      "mcpHint": "Alat yang terhubung",
+      "slash": "Perintah slash",
+      "slashHint": "Skill dan perintah kustom",
+      "instructions": "Instruksi",
+      "usage": "Penggunaan",
+      "usageHint": "Batas paket",
+      "status": "Status",
+      "statusHint": "Versi, akun, MCP",
+      "help": "Lihat dokumentasi"
+    },
+    "stopping": "Menghentikan",
+    "stopClaude": "Hentikan Claude",
+    "stoppingEllipsis": "Menghentikan…",
+    "stopEsc": "Hentikan (Esc)",
+    "send": "Kirim",
+    "commands": "Perintah",
+    "commandsSlash": "Perintah (/)",
+    "agents": "Agen",
+    "modeTitle": "{{hint}}. Klik atau Shift+Tab untuk mengganti.",
+    "removeAttachment": "Hapus {{name}}",
+    "message": "Pesan",
+    "placeholderRunning": "Claude sedang bekerja. Ketik untuk mengantrekan pesan…",
+    "placeholderMobile": "Pesan atau / perintah…",
+    "placeholder": "Tanya Claude… / untuk perintah, @ untuk file",
+    "filterPlaceholder": "Saring perintah…",
+    "filterLabel": "Saring perintah",
+    "filter": "Saring: <q>{{query}}</q>",
+    "typeToFilter": "Perintah · ketik untuk menyaring",
+    "noMatch": "Tidak ada perintah yang cocok.",
+    "noMatchSend": "Tidak ada perintah yang cocok. Tekan Enter untuk mengirimnya ke Claude apa adanya.",
+    "agentMap": "Peta agen",
+    "attach": "Lampirkan file atau gambar",
+    "status": {
+      "contextValue": "{{used}}k dari {{total}}k token ({{percent}}%)",
+      "contextPending": "Diukur setelah balasan berikutnya",
+      "sessionName": "Nama sesi",
+      "sessionId": "ID sesi",
+      "workingFolder": "Folder kerja",
+      "profile": "Profil Claude",
+      "model": "Model",
+      "effort": "Upaya {{effort}}",
+      "mode": "Mode",
+      "context": "Konteks",
+      "cost": "Biaya sesi"
+    }
+  },
+  "panels": {
+    "status": {
+      "title": "Status",
+      "session": "Sesi",
+      "environment": "Lingkungan",
+      "version": "Versi",
+      "loginMethod": "Metode masuk",
+      "organization": "Organisasi",
+      "email": "Email",
+      "mcpConnected_one": "{{count}} terhubung",
+      "mcpConnected_other": "{{count}} terhubung",
+      "mcpNeedAuth_one": "{{count}} perlu masuk",
+      "mcpNeedAuth_other": "{{count}} perlu masuk",
+      "mcpFailed_one": "{{count}} gagal",
+      "mcpFailed_other": "{{count}} gagal"
+    },
+    "instructions": {
+      "title": "Instruksi",
+      "user": {
+        "title": "Instruksi pengguna",
+        "hint": "Dipakai di setiap folder dengan profil Claude ini."
+      },
+      "project": {
+        "title": "Instruksi proyek",
+        "hint": "Dibagikan ke semua orang yang bekerja di folder ini. Biasanya di-commit ke git."
+      },
+      "local": {
+        "title": "Instruksi lokal",
+        "hint": "Hanya untukmu, di folder ini. Jangan masukkan ke git."
+      },
+      "checkedInAt": "Di-commit di {{path}}",
+      "edit": "Edit {{path}}",
+      "create": "Buat {{path}}",
+      "placeholder": "# Instruksi untuk Claude\n\n- Cara build dan test proyek ini\n- Gaya kode dan konvensi"
+    },
+    "mcp": {
+      "title": "Server MCP",
+      "scope": {
+        "user": "Pengguna",
+        "project": "Proyek",
+        "local": "Lokal",
+        "claudeai": "claude.ai",
+        "plugin": "Plugin",
+        "dynamic": "Sesi",
+        "managed": "Terkelola",
+        "enterprise": "Enterprise",
+        "agent": "Agen"
+      },
+      "status": {
+        "connected": "Terhubung",
+        "needs-auth": "Perlu masuk",
+        "failed": "Gagal",
+        "pending": "Menghubungkan…",
+        "disabled": "Nonaktif"
+      },
+      "addHint": "Tambahkan server dengan <k>claude mcp add</k> di terminal.",
+      "filter": "Saring server…",
+      "asking": "Menanyakan Claude Code…",
+      "none": "Tidak ada server MCP yang dikonfigurasi untuk folder ini.",
+      "version": "Versi {{version}}",
+      "tools_one": "{{count}} alat",
+      "tools_other": "{{count}} alat",
+      "signIn": "Masuk dari terminal: jalankan <k>claude</k>, lalu <k>/mcp</k>.",
+      "ready": "Siap dipakai di sesi ini.",
+      "stillConnecting": "Masih menghubungkan. Muat ulang sebentar lagi.",
+      "builtin": "Dimulai oleh Claude Code untuk profil ini. Aktifkan atau matikan untuk chat baru di Pengaturan, Profil Claude."
+    },
+    "slash": {
+      "title": "Perintah slash",
+      "none": "Tidak ada perintah.",
+      "custom": "Perintah kustom",
+      "group": {
+        "project": "Proyek ini (.claude di folder ini)",
+        "user": "Milikmu (~/.claude, semua proyek)",
+        "plugin": "Dari Plugin",
+        "builtin": "Claude Code"
+      }
+    }
+  },
+  "builtinCommand": {
+    "agents": "Tampilkan peta agen: sub-agen dan daftar tugas",
+    "clear": "Mulai sesi baru dengan konteks kosong",
+    "compact": "Ringkas percakapan untuk mengosongkan konteks",
+    "context": "Tampilkan konteks dan status sesi",
+    "export": "Unduh sesi ini sebagai Markdown",
+    "help": "Buka dokumentasi Claude Code",
+    "memory": "Edit instruksi CLAUDE.md",
+    "mcp": "Tampilkan server MCP dan statusnya",
+    "model": "Ganti model dan upaya",
+    "status": "Versi, akun, model, dan server MCP",
+    "usage": "Batas paket untuk setiap akun Claude"
+  },
+  "picker": {
+    "where": "Di mana Claude harus bekerja?",
+    "findPlaceholder": "Cari proyek…",
+    "find": "Cari proyek",
+    "home": "Chat di folder home",
+    "homeHint": "Chat lepas, tidak terikat proyek · {{path}}",
+    "projects": "Proyek",
+    "none": "Tidak ada proyek yang cocok."
+  },
+  "sessionBar": {
+    "chat": "Chat",
+    "terminal": "Terminal",
+    "files": "File",
+    "views": "Tampilan sesi",
+    "projectOnly": "File dan Git tersedia untuk sesi di dalam proyek",
+    "contextUsed": "Konteks terpakai",
+    "more": "Lainnya: ganti nama, sematkan, lanjutkan di CLI",
+    "unpin": "Lepas sematan",
+    "pin": "Sematkan",
+    "continueInCli": "Lanjutkan chat ini di CLI"
+  },
+  "socket": {
+    "somethingWrong": "Terjadi kesalahan"
+  }
+}

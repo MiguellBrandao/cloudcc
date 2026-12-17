@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   Attachment, ChatClientMessage, ChatEvent, ChatMessage, ChatServerMessage, EffortLevel, PermissionMode,
 } from '@shared/api';
+import i18n from '../i18n';
 
 type Listener = (msg: ChatServerMessage) => void;
 
@@ -165,7 +166,7 @@ export function useLiveChat(initialLiveId?: string) {
       case 'state':
         setState(ev.state);
         if (ev.state !== 'running') endInterrupt();
-        if (ev.state === 'error') setError(ev.error || 'Something went wrong');
+        if (ev.state === 'error') setError(ev.error || i18n.t('chat:socket.somethingWrong'));
         if (ev.state !== 'running') setPending((p) => (ev.state === 'stopped' || ev.state === 'idle' ? [] : p));
         break;
       case 'usage':
@@ -200,7 +201,7 @@ export function useLiveChat(initialLiveId?: string) {
           }
           return;
         }
-        if (!msg.liveId || msg.liveId === liveRef.current) { setError(msg.message); if (!liveRef.current) setState('error'); }
+        if (!msg.liveId || msg.liveId === liveRef.current) { setError(msg.code === 'gone' ? i18n.t('errors:chatGone') : msg.message); if (!liveRef.current) setState('error'); }
         return;
       }
       if (msg.type === 'event' && msg.liveId === liveRef.current) { lastSend.current = null; handleEvent(msg.event); }

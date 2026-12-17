@@ -1,0 +1,55 @@
+{
+  "search": "Rechercher",
+  "seeAll": "Tout voir",
+  "newSession": "Nouvelle session",
+  "newChat": "Nouveau chat",
+  "status": {
+    "running": "en cours",
+    "waiting": "en attente",
+    "idle": "inactif"
+  },
+  "card": {
+    "needsApproval": "attend une validation",
+    "inAnotherApp": "dans une autre app",
+    "pid": "PID {{pid}}",
+    "working": "au travail",
+    "running": "en cours"
+  },
+  "projects": {
+    "title": "Projets",
+    "subtitle_one": "{{count}} projet · dossiers où vous avez utilisé Claude Code",
+    "subtitle_other": "{{count}} projets · dossiers où vous avez utilisé Claude Code",
+    "search": "Rechercher des projets…",
+    "sortRecent": "Récents",
+    "sortName": "Nom",
+    "noMatching": "Aucun projet correspondant",
+    "none": "Aucun projet pour l'instant",
+    "tryAnother": "Essayez un autre nom ou dossier.",
+    "explain": "Les projets apparaissent dès que vous utilisez Claude Code dans un dossier de code (avec git, package.json, CLAUDE.md…)."
+  },
+  "chats": {
+    "title": "Chats",
+    "subtitle_one": "{{count}} chat · sessions lancées hors d'un dossier de projet",
+    "subtitle_other": "{{count}} chats · sessions lancées hors d'un dossier de projet",
+    "search": "Rechercher des chats…",
+    "noMatching": "Aucun chat correspondant",
+    "none": "Aucun chat pour l'instant",
+    "tryOther": "Essayez d'autres mots.",
+    "explain": "Les chats sont des sessions Claude Code lancées hors d'un dossier de projet, par exemple dans votre dossier personnel."
+  },
+  "running": {
+    "title": "En cours",
+    "sessionsWorking_one": "{{count}} session au travail",
+    "sessionsWorking_other": "{{count}} sessions au travail",
+    "waitingForYou": "{{count}} vous attendent",
+    "terminals_one": "{{count}} terminal exécute une commande",
+    "terminals_other": "{{count}} terminaux exécutent une commande",
+    "updates": "{{parts}} · mise à jour automatique",
+    "explainShort": "Sessions et terminaux actifs en ce moment, ici ou dans une autre app",
+    "waitingApproval": "En attente de votre validation",
+    "working": "Au travail",
+    "terminalsTitle": "Terminaux",
+    "nothing": "Rien n'est en cours",
+    "explain": "Quand Claude travaille dans une session, lancée ici ou dans un terminal ou un éditeur de cet ordinateur, elle apparaît ici. Tout comme les commandes qui tournent dans les terminaux CloudCC."
+  }
+}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ProfileUsage } from '@shared/api';
 import { api } from './api';
 import { useApp } from './appContext';
+import i18n, { locale } from '../i18n';
 
 // Plan usage for every Claude profile, shared by the sidebar, the phone home and the Usage page.
 let cache: ProfileUsage[] | null = null;
@@ -43,18 +44,22 @@ export function useUsage() {
 
 export function resetsIn(ts?: number) {
   if (!ts) return '';
+  const t = i18n.t;
   const m = Math.max(0, Math.round((ts - Date.now()) / 60000));
-  if (m < 60) return `${m}m`;
+  if (m < 60) return t('time.short.minutes', { count: m });
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ${m % 60}m`;
+  if (h < 24) return t('time.short.hoursMinutes', { hours: h, minutes: m % 60 });
   const d = Math.floor(h / 24);
-  return `${d}d ${h % 24}h`;
+  return t('time.short.daysHours', { days: d, hours: h % 24 });
 }
 
 /** "Fri, Dec 18 at 9:00 AM" */
 export function resetsAt(ts: number) {
   const d = new Date(ts);
-  return `${d.toLocaleDateString('en-GB', { weekday: 'short', month: 'short', day: 'numeric' })} at ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
+  return i18n.t('time.dateAtTime', {
+    date: d.toLocaleDateString(locale(), { weekday: 'short', month: 'short', day: 'numeric' }),
+    time: d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }),
+  });
 }
 
 export function barColor(p: number) {

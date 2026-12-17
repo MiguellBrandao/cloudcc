@@ -1,0 +1,63 @@
+{
+  "keys": {
+    "shiftTabMode": "⇧Tab mode",
+    "shiftTabAria": "Shift Tab, ganti mode",
+    "arrowUp": "Panah atas",
+    "arrowDown": "Panah bawah",
+    "quickKeys": "Tombol cepat"
+  },
+  "state": {
+    "running": "Berjalan",
+    "idle": "Diam",
+    "exitedWithCode": "Keluar dengan kode {{code}}",
+    "exited": "keluar",
+    "exitedCode": "keluar · kode {{code}}",
+    "runningProcess": "menjalankan {{process}}",
+    "idleShort": "diam"
+  },
+  "continueInCli": {
+    "title": "Buka chat ini di CLI?",
+    "body": "Percakapan berlanjut di terminal Claude Code. Selama terbuka di sana, chat di sini hanya bisa dibaca, agar keduanya tidak menulis bersamaan. Keluar dari Claude di terminal (<mono>/exit</mono>) untuk menulis di sini lagi.",
+    "confirm": "Buka di terminal"
+  },
+  "close": {
+    "title": "Tutup terminal ini?",
+    "body": "<mono>{{process}}</mono> masih berjalan di dalamnya. Menutup terminal akan menghentikannya.",
+    "confirm": "Tutup terminal",
+    "aria": "Tutup {{label}}"
+  },
+  "rename": {
+    "title": "Ganti nama terminal",
+    "body": "Biarkan kosong untuk menampilkan program yang berjalan di dalamnya.",
+    "aria": "Ganti nama {{label}}"
+  },
+  "menu": {
+    "openChatInCli": "Buka chat ini di CLI",
+    "openChatInCliNote": "Lanjutkan percakapan ini di Claude Code",
+    "terminal": "Terminal",
+    "terminalNote": "Di root proyek",
+    "terminalInFolder": "Terminal di folder…",
+    "terminalInFolderNote": "Pilih folder di dalam proyek",
+    "claudeCli": "Claude Code (CLI)",
+    "claudeCliNote": "Sesi Claude baru di terminal"
+  },
+  "newTerminal": "Terminal baru",
+  "moreKinds": "Jenis terminal lainnya",
+  "chooseTerminal": "Pilih terminal",
+  "terminal": "Terminal",
+  "terminals": "Terminal",
+  "tabTitle": "{{label}}{{cwd}} · klik dua kali untuk ganti nama",
+  "dismiss": "Tutup",
+  "emptyProject": "Tidak ada terminal yang terbuka di proyek ini.",
+  "empty": "Tidak ada terminal yang terbuka.",
+  "picker": {
+    "title": "Buka terminal di…",
+    "openHere": "Buka di sini",
+    "projectRoot": "root proyek",
+    "noFolders": "Tidak ada folder di dalamnya. Buka terminal di sini."
+  },
+  "pane": {
+    "closed": "[terminal ini telah ditutup]",
+    "reconnecting": "[koneksi terputus, menghubungkan ulang…]"
+  }
+}

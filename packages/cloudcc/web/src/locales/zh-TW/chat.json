@@ -1,0 +1,404 @@
+{
+  "notice": {
+    "interrupted": "已中斷。告訴 Claude 改做什麼。",
+    "deniedCommand": "已封鎖：你拒絕了這個指令。",
+    "deniedTool": "已封鎖：你拒絕了 {{tool}}。",
+    "yourNote": "你的備註：{{note}}",
+    "ultracodeFailed": "無法開啟 Ultracode：{{detail}}",
+    "settingFailed": "無法變更設定：{{detail}}",
+    "authFailed": "此設定檔的 Claude Code 尚未登入。請在終端機中執行 claude 並登入。",
+    "rateLimit": "你已達到用量限額。請等待重設或切換設定檔。",
+    "billing": "此帳號的帳單有問題。",
+    "overloaded": "Claude 目前負載過高。請稍後再試。",
+    "maxOutput": "回覆達到長度上限，已被截斷。",
+    "apiError": "Claude 傳回錯誤（{{code}}）。",
+    "maxTurns": "已停止：達到回合數上限。",
+    "limitReached": "你已達到{{limit}}的限額。",
+    "limitWarning": "你已使用{{limit}}限額的 {{percent}}%。",
+    "resets": "將於 {{when}} 重設。",
+    "limit": {
+      "fiveHour": "5 小時",
+      "weekly": "每週",
+      "usage": "用量"
+    }
+  },
+  "task": {
+    "agent": {
+      "completed": "代理「{{label}}」已完成",
+      "failed": "代理「{{label}}」失敗",
+      "killed": "代理「{{label}}」已終止",
+      "stopped": "代理「{{label}}」已停止"
+    },
+    "command": {
+      "completed": "背景指令「{{label}}」已完成",
+      "failed": "背景指令「{{label}}」失敗",
+      "killed": "背景指令「{{label}}」已終止",
+      "stopped": "背景指令「{{label}}」已停止"
+    },
+    "background": {
+      "completed": "背景工作已完成",
+      "failed": "背景工作失敗",
+      "killed": "背景工作已終止",
+      "stopped": "背景工作已停止"
+    },
+    "duration": {
+      "seconds": "{{s}} 秒",
+      "minutes": "{{m}} 分 {{s}} 秒",
+      "hours": "{{h}} 時 {{m}} 分"
+    }
+  },
+  "effort": {
+    "low": "低",
+    "medium": "中",
+    "high": "高",
+    "xhigh": "超高",
+    "max": "最高"
+  },
+  "modelMenu": {
+    "title": "模型",
+    "default": "預設",
+    "usedBySession": "此工作階段使用中",
+    "defaultRecommended": "預設（建議）",
+    "claudePicks": "由 Claude Code 選擇模型",
+    "moreModels": "更多模型",
+    "effort": "思考強度",
+    "ultracodeHint": "常駐的動態工作流程協調：Claude 規劃工作並交由子代理執行。需要支援此功能的模型。"
+  },
+  "question": {
+    "unreadable": "Claude 提出了一個此應用程式無法讀取的問題。",
+    "title_one": "Claude 有一個問題",
+    "title_other": "Claude 有 {{count}} 個問題",
+    "numbered": "問題 {{n}}",
+    "pickMany": "可選擇一個或多個。",
+    "other": "其他：輸入你自己的答案",
+    "note": "給 Claude 的備註（選填）",
+    "answerAll_one": "回答全部 {{count}} 個",
+    "answerAll_other": "回答全部 {{count}} 個",
+    "send": "送出答案",
+    "skip": "略過"
+  },
+  "tool": {
+    "patternIn": "在 {{path}} 中搜尋 {{pattern}}",
+    "items_one": "{{count}} 個項目",
+    "items_other": "{{count}} 個項目",
+    "failed": "失敗",
+    "blocked": "已封鎖",
+    "question": "問題",
+    "truncated": "…（已截斷）",
+    "moreLines_one": "還有 {{count}} 行",
+    "moreLines_other": "還有 {{count}} 行"
+  },
+  "agent": {
+    "subAgent": "子代理",
+    "background": "正在背景工作",
+    "starting": "啟動中…",
+    "label": "代理",
+    "stopped": "已停止",
+    "stoppedAfter": "已停止 · {{time}}",
+    "prompt": "提示",
+    "report": "報告",
+    "result": "結果",
+    "stillWorking": "代理仍在工作。完成後報告會顯示在這裡。",
+    "noReport": "沒有報告。",
+    "toolUses_one": "使用工具 {{count}} 次",
+    "toolUses_other": "使用工具 {{count}} 次",
+    "tokens": "{{value}}k Token"
+  },
+  "attachment": {
+    "image": "圖片 {{n}}",
+    "tooLarge": "圖片太大，無法在這裡顯示"
+  },
+  "transcript": {
+    "thinking": "思考中…",
+    "thoughtProcess": "思考過程"
+  },
+  "permission": {
+    "alwaysCommands": "一律允許 <code>{{cmd}}</code> 指令",
+    "alwaysCommand": "一律允許 <code>{{cmd}}</code>",
+    "alwaysToolPath": "一律允許 {{tool}} <code>{{path}}</code>",
+    "alwaysRule": "一律允許 {{rule}}",
+    "always": "一律允許",
+    "runCommand": "允許 Claude 執行這個指令？",
+    "editFile": "允許 Claude 編輯 <path>{{path}}</path>？",
+    "writeFile": "允許 Claude 寫入 <path>{{path}}</path>？",
+    "useTool": "允許 Claude 使用 {{tool}}？",
+    "label": "權限請求",
+    "showAllLines_one": "顯示全部 {{count}} 行",
+    "showAllLines_other": "顯示全部 {{count}} 行",
+    "allow": "允許",
+    "deny": "拒絕",
+    "denyPlaceholder": "告訴 Claude 改做什麼（選填）"
+  },
+  "agentMap": {
+    "tokens_one": "{{value}} Token",
+    "tokens_other": "{{value}} Token",
+    "state": {
+      "running": "執行中",
+      "finished": "已完成",
+      "failed": "失敗",
+      "stopped": "已停止"
+    },
+    "finished": "已完成",
+    "agents_one": "{{count}} 個代理",
+    "agents_other": "{{count}} 個代理",
+    "running_one": "{{count}} 個執行中",
+    "running_other": "{{count}} 個執行中",
+    "main": "主要",
+    "mainAgent": "主代理",
+    "inContext": "上下文中有 {{value}}k Token",
+    "subAgents": "子代理",
+    "noSubAgents": "自上次壓縮對話以來沒有子代理。",
+    "tasks": "工作",
+    "done": "已完成 {{done}}/{{total}}",
+    "noTasks": "Claude 在此工作階段中還沒有建立工作清單。",
+    "background": "背景",
+    "toolUses_one": "使用工具 {{count}} 次",
+    "toolUses_other": "使用工具 {{count}} 次"
+  },
+  "session": {
+    "openElsewhere": "此工作階段已在其他應用程式中開啟（PID {{pid}}）。你可以在這裡追蹤它。傳送訊息會從 CloudCC 繼續它，所以請先在其他應用程式中停止，避免兩邊同時寫入。",
+    "newTitle": "新工作階段",
+    "newHint": "問 Claude 任何關於這個資料夾的事。輸入 <k>/</k> 使用指令，<k>@</k> 提及檔案。",
+    "whichAccount": "要用哪個 Claude 帳號執行？",
+    "profile": "Claude 設定檔",
+    "startingClaude": "正在啟動 Claude…",
+    "working": "工作中…",
+    "cutByRestart": "<b>Claude 在工作途中被停止</b>，因為 CloudCC 在 {{time}} 重新啟動。它可以從中斷處繼續。",
+    "openInTerminal": "<b>這個對話已在終端機中開啟。</b>那裡的訊息會即時顯示在這裡。在那裡離開 Claude（/exit）就能再從這裡輸入。",
+    "goToTerminal": "前往終端機",
+    "readOnly": "已在終端機中開啟。這裡為唯讀。",
+    "noFolder": "此工作階段沒有可執行的資料夾。",
+    "status": {
+      "needsApproval": "待核准",
+      "running": "執行中",
+      "runningElsewhere": "在其他地方執行",
+      "new": "新",
+      "idle": "閒置",
+      "stopped": "已停止"
+    },
+    "loading": "正在載入工作階段…",
+    "openingProject": "正在開啟專案…",
+    "untitled": "工作階段",
+    "rename": "重新命名工作階段"
+  },
+  "export": {
+    "you": "**你：** {{text}}",
+    "tool": "> 工具：{{name}} {{input}}"
+  },
+  "mode": {
+    "auto": {
+      "label": "自動",
+      "hint": "由 Claude 決定，有風險的動作會先檢查"
+    },
+    "plan": {
+      "label": "規劃",
+      "hint": "先規劃，不做任何變更"
+    },
+    "acceptEdits": {
+      "label": "接受編輯",
+      "hint": "編輯檔案不需詢問"
+    },
+    "default": {
+      "label": "手動",
+      "hint": "每個動作前都會詢問"
+    },
+    "bypassPermissions": {
+      "label": "略過",
+      "hint": "從不詢問"
+    }
+  },
+  "composer": {
+    "source": {
+      "project": "此專案",
+      "user": "你的 Skill 與指令",
+      "plugin": "Plugin",
+      "builtin": "Claude Code"
+    },
+    "group": {
+      "context": "上下文",
+      "session": "工作階段",
+      "model": "模型",
+      "customize": "自訂",
+      "account": "帳號",
+      "support": "支援"
+    },
+    "menu": {
+      "attach": "附加檔案",
+      "mention": "提及此專案中的檔案",
+      "new": "新工作階段",
+      "newHint": "在此資料夾重新開始",
+      "compact": "壓縮對話",
+      "compactHint": "摘要以釋出上下文",
+      "export": "匯出工作階段",
+      "exportHint": "下載為 Markdown",
+      "agents": "代理與工作",
+      "agentsCount_one": "{{count}} 個代理 · {{done}}/{{total}} 項工作",
+      "agentsCount_other": "{{count}} 個代理 · {{done}}/{{total}} 項工作",
+      "agentsHint": "子代理與工作清單",
+      "model": "切換模型",
+      "effort": "思考強度（{{effort}}）",
+      "mode": "模式（{{mode}}）",
+      "mcp": "MCP 伺服器",
+      "mcpHint": "已連接的工具",
+      "slash": "斜線指令",
+      "slashHint": "Skill 與自訂指令",
+      "instructions": "指示",
+      "usage": "用量",
+      "usageHint": "方案限額",
+      "status": "狀態",
+      "statusHint": "版本、帳號、MCP",
+      "help": "查看說明文件"
+    },
+    "stopping": "正在停止",
+    "stopClaude": "停止 Claude",
+    "stoppingEllipsis": "正在停止…",
+    "stopEsc": "停止 (Esc)",
+    "send": "傳送",
+    "commands": "指令",
+    "commandsSlash": "指令 (/)",
+    "agents": "代理",
+    "modeTitle": "{{hint}}。點一下或按 Shift+Tab 切換。",
+    "removeAttachment": "移除 {{name}}",
+    "message": "訊息",
+    "placeholderRunning": "Claude 正在工作。輸入訊息加入佇列…",
+    "placeholderMobile": "訊息或 / 指令…",
+    "placeholder": "問 Claude… / 指令，@ 檔案",
+    "filterPlaceholder": "篩選指令…",
+    "filterLabel": "篩選指令",
+    "filter": "篩選：<q>{{query}}</q>",
+    "typeToFilter": "指令 · 輸入以篩選",
+    "noMatch": "沒有符合的指令。",
+    "noMatchSend": "沒有符合的指令。按 Enter 將原文傳送給 Claude。",
+    "agentMap": "代理地圖",
+    "attach": "附加檔案或圖片",
+    "status": {
+      "contextValue": "{{used}}k / {{total}}k Token（{{percent}}%）",
+      "contextPending": "下次回覆後計算",
+      "sessionName": "工作階段名稱",
+      "sessionId": "工作階段 ID",
+      "workingFolder": "工作資料夾",
+      "profile": "Claude 設定檔",
+      "model": "模型",
+      "effort": "思考強度：{{effort}}",
+      "mode": "模式",
+      "context": "上下文",
+      "cost": "工作階段費用"
+    }
+  },
+  "panels": {
+    "status": {
+      "title": "狀態",
+      "session": "工作階段",
+      "environment": "環境",
+      "version": "版本",
+      "loginMethod": "登入方式",
+      "organization": "組織",
+      "email": "電子郵件",
+      "mcpConnected_one": "{{count}} 個已連接",
+      "mcpConnected_other": "{{count}} 個已連接",
+      "mcpNeedAuth_one": "{{count}} 個需要登入",
+      "mcpNeedAuth_other": "{{count}} 個需要登入",
+      "mcpFailed_one": "{{count}} 個失敗",
+      "mcpFailed_other": "{{count}} 個失敗"
+    },
+    "instructions": {
+      "title": "指示",
+      "user": {
+        "title": "使用者指示",
+        "hint": "在此 Claude 設定檔的所有資料夾中使用。"
+      },
+      "project": {
+        "title": "專案指示",
+        "hint": "與所有在此資料夾工作的人共用。通常會提交到 git。"
+      },
+      "local": {
+        "title": "本機指示",
+        "hint": "只給你，在此資料夾中使用。不要放進 git。"
+      },
+      "checkedInAt": "已提交於 {{path}}",
+      "edit": "編輯 {{path}}",
+      "create": "建立 {{path}}",
+      "placeholder": "# 給 Claude 的指示\n\n- 如何建置與測試這個專案\n- 程式碼風格與慣例"
+    },
+    "mcp": {
+      "title": "MCP 伺服器",
+      "scope": {
+        "user": "使用者",
+        "project": "專案",
+        "local": "本機",
+        "claudeai": "claude.ai",
+        "plugin": "Plugin",
+        "dynamic": "工作階段",
+        "managed": "受管理",
+        "enterprise": "企業",
+        "agent": "代理"
+      },
+      "status": {
+        "connected": "已連接",
+        "needs-auth": "需要登入",
+        "failed": "失敗",
+        "pending": "連線中…",
+        "disabled": "已停用"
+      },
+      "addHint": "在終端機中用 <k>claude mcp add</k> 新增伺服器。",
+      "filter": "篩選伺服器…",
+      "asking": "正在詢問 Claude Code…",
+      "none": "此資料夾沒有設定任何 MCP 伺服器。",
+      "version": "版本 {{version}}",
+      "tools_one": "{{count}} 個工具",
+      "tools_other": "{{count}} 個工具",
+      "signIn": "從終端機登入：執行 <k>claude</k>，然後 <k>/mcp</k>。",
+      "ready": "可在此工作階段中使用。",
+      "stillConnecting": "仍在連線中。請稍後重新整理。",
+      "builtin": "由 Claude Code 為此設定檔啟動。可在「設定」的「Claude 設定檔」中為新對話開啟或關閉。"
+    },
+    "slash": {
+      "title": "斜線指令",
+      "none": "找不到指令。",
+      "custom": "自訂指令",
+      "group": {
+        "project": "此專案（此資料夾中的 .claude）",
+        "user": "你的（~/.claude，所有專案）",
+        "plugin": "來自 Plugin",
+        "builtin": "Claude Code"
+      }
+    }
+  },
+  "builtinCommand": {
+    "agents": "顯示代理地圖：子代理與工作清單",
+    "clear": "以空白上下文開始新的工作階段",
+    "compact": "摘要對話以釋出上下文",
+    "context": "顯示上下文與工作階段狀態",
+    "export": "將此工作階段下載為 Markdown",
+    "help": "開啟 Claude Code 文件",
+    "memory": "編輯 CLAUDE.md 指示",
+    "mcp": "顯示 MCP 伺服器及其狀態",
+    "model": "切換模型與思考強度",
+    "status": "版本、帳號、模型與 MCP 伺服器",
+    "usage": "每個 Claude 帳號的方案限額"
+  },
+  "picker": {
+    "where": "要讓 Claude 在哪裡工作？",
+    "findPlaceholder": "尋找專案…",
+    "find": "尋找專案",
+    "home": "在家目錄中對話",
+    "homeHint": "不屬於任何專案的對話 · {{path}}",
+    "projects": "專案",
+    "none": "沒有符合的專案。"
+  },
+  "sessionBar": {
+    "chat": "對話",
+    "terminal": "終端機",
+    "files": "檔案",
+    "views": "工作階段檢視",
+    "projectOnly": "檔案與 Git 僅適用於專案內的工作階段",
+    "contextUsed": "已用上下文",
+    "more": "更多：重新命名、釘選、在 CLI 中繼續",
+    "unpin": "取消釘選",
+    "pin": "釘選",
+    "continueInCli": "在 CLI 中繼續這個對話"
+  },
+  "socket": {
+    "somethingWrong": "發生錯誤"
+  }
+}

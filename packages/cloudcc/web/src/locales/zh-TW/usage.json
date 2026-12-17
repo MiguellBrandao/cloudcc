@@ -1,0 +1,23 @@
+{
+  "title": "帳號與用量",
+  "manage": "在 claude.ai 管理用量",
+  "refresh": "重新整理",
+  "sameAsCli": "與 Claude Code 中 /usage 的數字相同，從每個帳號讀取。",
+  "planUsage": "方案用量",
+  "usage": "用量",
+  "asking": "正在詢問 Claude Code…",
+  "noProfile": "沒有開啟任何 Claude 設定檔。請在「設定」的「Claude 設定檔」中開啟一個。",
+  "plan": "Claude {{plan}}",
+  "account": "Claude 帳號",
+  "limits": {
+    "fiveHour": "5 小時限額",
+    "weekly": "每週限額",
+    "opus": "Opus 限額",
+    "sonnet": "Sonnet 限額",
+    "scoped": "{{name}} 限額"
+  },
+  "readError": "無法讀取用量：{{error}}",
+  "notApplicable": "方案限額不適用於此帳號（API 金鑰或雲端供應商）。",
+  "limitReached": "已達限額",
+  "resets": "{{at}} 重設 · 還有 {{in}}"
+}

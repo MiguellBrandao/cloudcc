@@ -1,0 +1,54 @@
+{
+  "diff": {
+    "empty": "No hay cambios que mostrar."
+  },
+  "notRepo": {
+    "title": "No es un repositorio Git",
+    "body": "Ejecuta <mono>git init</mono> en el Terminal para empezar a seguir este proyecto."
+  },
+  "file": {
+    "unstage": "Quitar del stage",
+    "discard": "Descartar cambios",
+    "stage": "Añadir al stage",
+    "discardTitle": "¿Descartar los cambios en {{path}}?",
+    "discardUntracked": "Esto elimina el archivo nuevo.",
+    "discardTracked": "Se perderán tus ediciones locales de este archivo."
+  },
+  "branch": {
+    "detached": "desacoplada",
+    "switched": "Cambiado a {{branch}}",
+    "new": "Nueva rama",
+    "newMenu": "Nueva rama…",
+    "createAndSwitch": "Crear y cambiar",
+    "created": "{{branch}} creada"
+  },
+  "sync": {
+    "pullAria": "Pull, {{count}} entrantes",
+    "pushAria": "Push, {{count}} salientes",
+    "pulled": "Pull hecho",
+    "pushed": "Push hecho"
+  },
+  "commit": {
+    "messageLabel": "Mensaje del commit",
+    "messagePlaceholder": "feat: describe tu cambio",
+    "commit": "Commit",
+    "commitAll": "Commit de todo",
+    "committed": "Commit hecho",
+    "writeIt": "Escribirlo"
+  },
+  "lists": {
+    "staged": "En stage · {{count}}",
+    "unstageAll": "Quitar todo del stage",
+    "changes": "Cambios · {{count}}",
+    "stageAll": "Añadir todo al stage",
+    "clean": "Árbol de trabajo limpio.",
+    "history": "Historial"
+  },
+  "detail": {
+    "staged": "en stage",
+    "workingTree": "árbol de trabajo",
+    "selectFile": "Selecciona un archivo para ver su diff.",
+    "afterPushing": "Después del push:",
+    "openPullRequest": "Abrir pull request"
+  }
+}

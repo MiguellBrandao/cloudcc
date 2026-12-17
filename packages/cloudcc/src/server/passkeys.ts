@@ -30,7 +30,7 @@ function putChallenge(key: string, challenge: string) {
 function takeChallenge(key: string) {
   const c = challenges.get(key);
   challenges.delete(key);
-  if (!c || c.expires < Date.now()) throw new HttpError(400, 'The passkey request expired. Try again.');
+  if (!c || c.expires < Date.now()) throw new HttpError(400, 'The passkey request expired. Try again.', 'passkeyExpired');
   return c.challenge;
 }
 
@@ -41,7 +41,7 @@ export function relyingParty(origin: string | undefined) {
   try { url = new URL(origin); } catch { throw new HttpError(400, 'Invalid origin'); }
   const local = url.hostname === 'localhost' || url.hostname.endsWith('.localhost');
   if (url.protocol !== 'https:' && !local) {
-    throw new HttpError(400, 'Passkeys only work on https:// addresses or on localhost. Open CloudCC through your domain or on this computer.');
+    throw new HttpError(400, 'Passkeys only work on https:// addresses or on localhost. Open CloudCC through your domain or on this computer.', 'passkeyHttps');
   }
   return { origin: url.origin, rpID: url.hostname };
 }
@@ -62,7 +62,7 @@ export function hasPasskeyFor(rpID: string) {
 export async function registrationOptions(sessionId: string, origin: string | undefined) {
   const { rpID } = relyingParty(origin);
   const user = getConfig().user;
-  if (!user) throw new HttpError(400, 'No account yet');
+  if (!user) throw new HttpError(400, 'No account yet', 'noAccount');
   let userHandle = user.passkeyUserId;
   if (!userHandle) {
     userHandle = crypto.randomBytes(16).toString('base64url');
@@ -91,8 +91,8 @@ export async function verifyRegistration(sessionId: string, origin: string | und
     expectedOrigin: rp.origin,
     expectedRPID: rp.rpID,
     requireUserVerification: true,
-  }).catch((e: Error) => { throw new HttpError(400, `The passkey could not be verified: ${e.message}`); });
-  if (!r.verified) throw new HttpError(400, 'The passkey could not be verified');
+  }).catch((e: Error) => { throw new HttpError(400, `The passkey could not be verified: ${e.message}`, 'passkeyVerifyFailed', { detail: e.message }); });
+  if (!r.verified) throw new HttpError(400, 'The passkey could not be verified', 'passkeyVerifyFailed');
   const cred = r.registrationInfo.credential;
   const provider = r.registrationInfo.passkeyProviderMetadata?.friendlyNames;
   const name = (provider && (provider['en-US'] || Object.values(provider)[0])) || fallbackName;
@@ -113,10 +113,10 @@ export async function verifyRegistration(sessionId: string, origin: string | und
 
 export function renamePasskey(id: string, name: string) {
   const clean = name.trim().slice(0, 60);
-  if (!clean) throw new HttpError(400, 'Give the passkey a name');
+  if (!clean) throw new HttpError(400, 'Give the passkey a name', 'passkeyNameNeeded');
   updateConfig((c) => {
     const p = c.user?.passkeys?.find((x) => x.id === id);
-    if (!p) throw new HttpError(404, 'Passkey not found');
+    if (!p) throw new HttpError(404, 'Passkey not found', 'passkeyNotFound');
     p.name = clean;
   });
 }

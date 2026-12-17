@@ -4,6 +4,8 @@ import type { ClaudeStatus, CommandInfo, InstructionFile, McpServerInfo } from '
 import { api, errMsg, qs } from '../../lib/api';
 import { FloatBox } from '../FloatBox';
 import { Button, cx, Spinner } from '../ui';
+import { Trans, useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 
 export type Target = { profileId?: string; projectId?: string; cwd?: string };
 
@@ -24,6 +26,7 @@ export function StatusBox({ target, onClose, onMcp, rows }: {
   /** facts the page already knows: session, model, context… */
   rows: { session: [string, React.ReactNode][]; env: [string, React.ReactNode][] };
 }) {
+  const { t } = useTranslation(['chat', 'common']);
   const [st, setSt] = useState<ClaudeStatus | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
@@ -32,24 +35,24 @@ export function StatusBox({ target, onClose, onMcp, rows }: {
   }, []);
   const loading = !st && !err ? <span className="inline-flex items-center gap-1.5 text-muted"><Spinner size={12} />…</span> : '';
   const session: [string, React.ReactNode][] = [
-    ['Version', st?.version ?? loading],
+    [t('panels.status.version'), st?.version ?? loading],
     ...rows.session,
-    ['Login method', st?.loginMethod ?? loading],
-    ...(st?.organization ? [['Organization', st.organization] as [string, React.ReactNode]] : []),
-    ['Email', st?.email ?? loading],
+    [t('panels.status.loginMethod'), st?.loginMethod ?? loading],
+    ...(st?.organization ? [[t('panels.status.organization'), st.organization] as [string, React.ReactNode]] : []),
+    [t('panels.status.email'), st?.email ?? loading],
   ];
   const mcpText = st ? (
     <button type="button" onClick={onMcp} className="bg-transparent border-0 p-0 text-left text-fg hover:underline">
-      {st.mcp.total === 0 ? 'None' : [`${st.mcp.connected} connected`, st.mcp.needsAuth ? `${st.mcp.needsAuth} need auth` : '', st.mcp.failed ? `${st.mcp.failed} failed` : ''].filter(Boolean).join(', ')}
+      {st.mcp.total === 0 ? t('common:status.none') : [t('panels.status.mcpConnected', { count: st.mcp.connected }), st.mcp.needsAuth ? t('panels.status.mcpNeedAuth', { count: st.mcp.needsAuth }) : '', st.mcp.failed ? t('panels.status.mcpFailed', { count: st.mcp.failed }) : ''].filter(Boolean).join(', ')}
       <span className="text-muted"> · /mcp</span>
     </button>
   ) : loading;
   return (
-    <FloatBox title="Status" onClose={onClose} place="center" width={560}>
+    <FloatBox title={t('panels.status.title')} onClose={onClose} place="center" width={560}>
       <div className="overflow-y-auto px-4 pb-4 flex flex-col gap-3 text-[13.5px]">
-        <Section title="Session" rows={session} />
+        <Section title={t('panels.status.session')} rows={session} />
         <div className="border-t border-line" />
-        <Section title="Environment" rows={[...rows.env, ['MCP servers', mcpText]]} />
+        <Section title={t('panels.status.environment')} rows={[...rows.env, [t('panels.mcp.title'), mcpText]]} />
         {err && <div className="text-[12.5px] text-del">{err}</div>}
       </div>
     </FloatBox>
@@ -71,14 +74,11 @@ function Section({ title, rows }: { title: string; rows: [string, React.ReactNod
 
 // ---------------- Instructions (CLAUDE.md) ----------------
 
-const SCOPE_TITLE: Record<InstructionFile['scope'], string> = { user: 'User instructions', project: 'Project instructions', local: 'Local instructions' };
-const SCOPE_HINT: Record<InstructionFile['scope'], string> = {
-  user: 'Used in every folder with this Claude profile.',
-  project: 'Shared with everyone who works in this folder. Usually checked in to git.',
-  local: 'Only for you, in this folder. Keep it out of git.',
-};
+const scopeTitle = (s: InstructionFile['scope']) => i18n.t(`chat:panels.instructions.${s}.title`);
+const scopeHint = (s: InstructionFile['scope']) => i18n.t(`chat:panels.instructions.${s}.hint`);
 
 export function InstructionsBox({ target, onClose }: { target: Target; onClose: () => void }) {
+  const { t } = useTranslation(['chat', 'common']);
   const [list, setList] = useState<InstructionFile[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [edit, setEdit] = useState<InstructionFile | null>(null);
@@ -89,15 +89,15 @@ export function InstructionsBox({ target, onClose }: { target: Target; onClose: 
   const rows = (list ?? []).filter((f) => f.scope !== 'local' || f.exists);
   if (edit) return <InstructionEditor file={edit} target={target} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); void load(); }} />;
   return (
-    <FloatBox title="Instructions" onClose={onClose} width={600}>
+    <FloatBox title={t('panels.instructions.title')} onClose={onClose} width={600}>
       <div className="px-2 pb-2 flex flex-col gap-0.5">
-        {!list && !err && <div className="flex items-center gap-2 px-2.5 py-3 text-[13px] text-muted"><Spinner size={14} />Loading…</div>}
+        {!list && !err && <div className="flex items-center gap-2 px-2.5 py-3 text-[13px] text-muted"><Spinner size={14} />{t('common:status.loading')}</div>}
         {err && <div className="px-2.5 py-3 text-[13px] text-del">{err}</div>}
         {rows.map((f) => (
-          <button key={f.scope} type="button" onClick={() => setEdit(f)} title={SCOPE_HINT[f.scope]}
+          <button key={f.scope} type="button" onClick={() => setEdit(f)} title={scopeHint(f.scope)}
             className="w-full flex items-center gap-3 px-2.5 min-h-10 rounded-lg bg-transparent border border-transparent hover:border-info/60 hover:bg-hover text-left">
-            <span className="text-[14px] text-fg shrink-0">{SCOPE_TITLE[f.scope]}</span>
-            <span className="flex-1 min-w-0 text-right text-[12.5px] text-muted truncate">{f.exists ? (f.scope === 'project' ? 'Checked in at ' : 'Edit ') : 'Create '}{f.display}</span>
+            <span className="text-[14px] text-fg shrink-0">{scopeTitle(f.scope)}</span>
+            <span className="flex-1 min-w-0 text-right text-[12.5px] text-muted truncate">{t(f.exists ? (f.scope === 'project' ? 'panels.instructions.checkedInAt' : 'panels.instructions.edit') : 'panels.instructions.create', { path: f.display })}</span>
           </button>
         ))}
       </div>
@@ -106,6 +106,7 @@ export function InstructionsBox({ target, onClose }: { target: Target; onClose: 
 }
 
 function InstructionEditor({ file, target, onClose, onSaved }: { file: InstructionFile; target: Target; onClose: () => void; onSaved: () => void }) {
+  const { t } = useTranslation(['chat', 'common']);
   const [text, setText] = useState(file.content ?? '');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -116,18 +117,18 @@ function InstructionEditor({ file, target, onClose, onSaved }: { file: Instructi
   };
   return (
     <FloatBox place="center" tall width={760} onClose={onClose}
-      title={<span className="flex flex-col"><span>{SCOPE_TITLE[file.scope]}</span><span className="font-mono font-normal text-[12px] text-muted truncate">{file.display}</span></span>}
+      title={<span className="flex flex-col"><span>{scopeTitle(file.scope)}</span><span className="font-mono font-normal text-[12px] text-muted truncate">{file.display}</span></span>}
       footer={(
         <div className="flex items-center gap-2">
-          <span className="flex-1 text-[12.5px] text-muted">{err ? <span className="text-del">{err}</span> : SCOPE_HINT[file.scope]}</span>
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" onClick={() => void save()} loading={busy} disabled={!dirty && file.exists}>{file.exists ? 'Save' : 'Create'}</Button>
+          <span className="flex-1 text-[12.5px] text-muted">{err ? <span className="text-del">{err}</span> : scopeHint(file.scope)}</span>
+          <Button variant="ghost" onClick={onClose}>{t('common:actions.cancel')}</Button>
+          <Button variant="primary" onClick={() => void save()} loading={busy} disabled={!dirty && file.exists}>{file.exists ? t('common:actions.save') : t('common:actions.create')}</Button>
         </div>
       )}>
       <div className="px-4 pb-3 flex-1 min-h-0 flex">
         <textarea value={text} onChange={(e) => setText(e.target.value)} autoFocus spellCheck={false}
           onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); void save(); } }}
-          placeholder={'# Instructions for Claude\n\n- How to build and test this project\n- Code style and conventions'}
+          placeholder={t('panels.instructions.placeholder')}
           className="w-full min-h-[min(420px,55dvh)] flex-1 resize-none bg-deep border border-line2 rounded-lg p-3 font-mono text-[13px] leading-relaxed text-fg outline-none focus:border-info" />
       </div>
     </FloatBox>
@@ -136,18 +137,21 @@ function InstructionEditor({ file, target, onClose, onSaved }: { file: Instructi
 
 // ---------------- MCP servers ----------------
 
-const SCOPE_LABEL: Record<string, string> = { user: 'User', project: 'Project', local: 'Local', claudeai: 'claude.ai', plugin: 'Plugins', dynamic: 'Session', managed: 'Managed', enterprise: 'Enterprise', agent: 'Agents' };
+const MCP_SCOPES = ['user', 'project', 'local', 'claudeai', 'plugin', 'dynamic', 'managed', 'enterprise', 'agent'] as const;
+const scopeLabel = (s: string) => ((MCP_SCOPES as readonly string[]).includes(s) ? i18n.t(`chat:panels.mcp.scope.${s as (typeof MCP_SCOPES)[number]}`) : s);
 /** Built-in servers Claude Code adds itself, under their product names */
 const SERVER_LABEL: Record<string, string> = { 'claude-in-chrome': 'Claude in Chrome', 'claude-artifacts': 'Claude artifacts' };
-const STATUS_UI: Record<McpServerInfo['status'], { label: string; cls: string }> = {
-  connected: { label: 'Connected', cls: 'text-ok' },
-  'needs-auth': { label: 'Needs sign-in', cls: 'text-accent' },
-  failed: { label: 'Failed', cls: 'text-del' },
-  pending: { label: 'Connecting…', cls: 'text-muted' },
-  disabled: { label: 'Disabled', cls: 'text-dim' },
+// label: chat.json panels.mcp.status.<status>
+const STATUS_UI: Record<McpServerInfo['status'], { cls: string }> = {
+  connected: { cls: 'text-ok' },
+  'needs-auth': { cls: 'text-accent' },
+  failed: { cls: 'text-del' },
+  pending: { cls: 'text-muted' },
+  disabled: { cls: 'text-dim' },
 };
 
 export function McpBox({ target, onClose }: { target: Target; onClose: () => void }) {
+  const { t } = useTranslation(['chat', 'common']);
   const [list, setList] = useState<McpServerInfo[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState('');
@@ -159,21 +163,21 @@ export function McpBox({ target, onClose }: { target: Target; onClose: () => voi
   const groups = new Map<string, McpServerInfo[]>();
   for (const s of shown) groups.set(s.scope, [...(groups.get(s.scope) ?? []), s]);
   return (
-    <FloatBox title="MCP servers" onClose={onClose} width={600} tall
+    <FloatBox title={t('panels.mcp.title')} onClose={onClose} width={600} tall
       footer={(
         <div className="flex items-center gap-2 text-[12px] text-dim">
-          <span className="flex-1">Add servers with <span className="font-mono text-soft">claude mcp add</span> in a terminal.</span>
-          <button type="button" onClick={load} className="bg-transparent border-0 text-soft hover:text-fg text-[12px]">Refresh</button>
+          <span className="flex-1"><Trans ns="chat" i18nKey="panels.mcp.addHint" components={{ k: <span className="font-mono text-soft" /> }} /></span>
+          <button type="button" onClick={load} className="bg-transparent border-0 text-soft hover:text-fg text-[12px]">{t('common:actions.refresh')}</button>
         </div>
       )}>
-      <div className="px-4 pb-2 shrink-0"><FilterInput value={q} onChange={setQ} placeholder="Filter servers…" /></div>
+      <div className="px-4 pb-2 shrink-0"><FilterInput value={q} onChange={setQ} placeholder={t('panels.mcp.filter')} /></div>
       <div className="overflow-y-auto px-2 pb-2">
-        {!list && !error && <div className="flex items-center gap-2 px-3 py-4 text-[13px] text-muted"><Spinner size={14} />Asking Claude Code…</div>}
+        {!list && !error && <div className="flex items-center gap-2 px-3 py-4 text-[13px] text-muted"><Spinner size={14} />{t('panels.mcp.asking')}</div>}
         {error && <div className="px-3 py-3 text-[13px] text-del">{error}</div>}
-        {list && list.length === 0 && <div className="px-3 py-4 text-[13px] text-muted">No MCP servers are configured for this folder.</div>}
+        {list && list.length === 0 && <div className="px-3 py-4 text-[13px] text-muted">{t('panels.mcp.none')}</div>}
         {[...groups.entries()].map(([scope, servers]) => (
           <div key={scope} className="mb-1">
-            <div className="px-2.5 pt-2 pb-1 text-[12.5px] font-semibold text-soft">{SCOPE_LABEL[scope] ?? scope} ({servers.length})</div>
+            <div className="px-2.5 pt-2 pb-1 text-[12.5px] font-semibold text-soft">{scopeLabel(scope)} ({servers.length})</div>
             {servers.map((s) => {
               const k = scope + s.name;
               return (
@@ -182,19 +186,19 @@ export function McpBox({ target, onClose }: { target: Target; onClose: () => voi
                     className="w-full flex items-center gap-2.5 px-2.5 min-h-9 rounded-lg bg-transparent border-0 text-left text-[13.5px] text-fg hover:bg-hover">
                     <span className="flex-1 truncate">{SERVER_LABEL[s.name] ?? s.name}</span>
                     <span className={cx('inline-flex items-center gap-1.5 text-[12.5px]', STATUS_UI[s.status].cls)}>
-                      {s.status === 'connected' && <span className="w-1.5 h-1.5 rounded-full bg-ok" />}{STATUS_UI[s.status].label}
+                      {s.status === 'connected' && <span className="w-1.5 h-1.5 rounded-full bg-ok" />}{t(`panels.mcp.status.${s.status}`)}
                     </span>
                     <ChevronRight size={14} className={cx('text-dim transition-transform', open === k && 'rotate-90')} />
                   </button>
                   {open === k && (
                     <div className="mx-2.5 mb-1.5 px-3 py-2 rounded-lg bg-sunken border border-line text-[12.5px] text-muted flex flex-col gap-1">
-                      {s.version && <span>Version {s.version}</span>}
-                      {s.tools !== undefined && <span>{s.tools} tool{s.tools === 1 ? '' : 's'}</span>}
+                      {s.version && <span>{t('panels.mcp.version', { version: s.version })}</span>}
+                      {s.tools !== undefined && <span>{t('panels.mcp.tools', { count: s.tools })}</span>}
                       {s.error && <span className="text-del break-words">{s.error}</span>}
-                      {s.status === 'needs-auth' && <span>Sign in from a terminal: run <span className="font-mono text-soft">claude</span>, then <span className="font-mono text-soft">/mcp</span>.</span>}
-                      {s.status === 'connected' && !s.version && s.tools === undefined && <span>Ready to use in this session.</span>}
-                      {s.status === 'pending' && <span>Still connecting. Refresh in a moment.</span>}
-                      {(s.name === 'claude-in-chrome' || s.name === 'claude-artifacts') && <span>Started by Claude Code for this profile. Turn it on or off for new chats in Settings, Claude profiles.</span>}
+                      {s.status === 'needs-auth' && <span><Trans ns="chat" i18nKey="panels.mcp.signIn" components={{ k: <span className="font-mono text-soft" /> }} /></span>}
+                      {s.status === 'connected' && !s.version && s.tools === undefined && <span>{t('panels.mcp.ready')}</span>}
+                      {s.status === 'pending' && <span>{t('panels.mcp.stillConnecting')}</span>}
+                      {(s.name === 'claude-in-chrome' || s.name === 'claude-artifacts') && <span>{t('panels.mcp.builtin')}</span>}
                     </div>
                   )}
                 </div>
@@ -225,6 +229,7 @@ export const BUILTIN_COMMANDS: CommandInfo[] = [
 ];
 
 export function SlashCommandsBox({ cmds, onPick, onClose }: { cmds: CommandInfo[] | null; onPick: (name: string) => void; onClose: () => void }) {
+  const { t } = useTranslation(['chat', 'common']);
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(0);
   const all = cmds ? mergeCommands(cmds) : null;
@@ -234,21 +239,21 @@ export function SlashCommandsBox({ cmds, onPick, onClose }: { cmds: CommandInfo[
     .sort((a, b) => ORDER.indexOf(a.source ?? 'builtin') - ORDER.indexOf(b.source ?? 'builtin') || a.name.localeCompare(b.name));
   useEffect(() => setSel(0), [q]);
   return (
-    <FloatBox title="Slash commands" onClose={onClose} place="center" width={640} tall>
+    <FloatBox title={t('panels.slash.title')} onClose={onClose} place="center" width={640} tall>
       <div className="px-4 pb-2 shrink-0">
-        <FilterInput value={q} onChange={setQ} placeholder="Filter commands…" onKeyDown={(e) => {
+        <FilterInput value={q} onChange={setQ} placeholder={t('composer.filterPlaceholder')} onKeyDown={(e) => {
           if (e.key === 'ArrowDown') { e.preventDefault(); setSel((s) => Math.min(shown.length - 1, s + 1)); }
           if (e.key === 'ArrowUp') { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); }
           if (e.key === 'Enter' && shown[sel]) { e.preventDefault(); onPick(shown[sel].name); }
         }} />
       </div>
       <div className="overflow-y-auto px-2 pb-2">
-        {!all && <div className="flex items-center gap-2 px-3 py-4 text-[13px] text-muted"><Spinner size={14} />Loading…</div>}
-        {all && shown.length === 0 && <div className="px-3 py-4 text-[13px] text-muted">No commands found.</div>}
+        {!all && <div className="flex items-center gap-2 px-3 py-4 text-[13px] text-muted"><Spinner size={14} />{t('common:status.loading')}</div>}
+        {all && shown.length === 0 && <div className="px-3 py-4 text-[13px] text-muted">{t('panels.slash.none')}</div>}
         {shown.map((c, i) => (
           <div key={c.name}>
           {(i === 0 || (shown[i - 1].source ?? 'builtin') !== (c.source ?? 'builtin')) && (
-            <div className={cx('px-2.5 pb-1 text-[12px] text-dim', i > 0 && 'pt-3')}>{GROUP_TITLE[c.source ?? 'builtin']}</div>
+            <div className={cx('px-2.5 pb-1 text-[12px] text-dim', i > 0 && 'pt-3')}>{t(`panels.slash.group.${c.source ?? 'builtin'}`)}</div>
           )}
           <button type="button" onClick={() => onPick(c.name)} onMouseMove={() => setSel(i)}
             className={cx('w-full grid grid-cols-[minmax(0,170px)_1fr] max-[600px]:grid-cols-1 gap-x-4 gap-y-0.5 px-2.5 py-2 rounded-lg border-0 text-left', i === sel ? 'bg-raised' : 'bg-transparent')}>
@@ -256,7 +261,7 @@ export function SlashCommandsBox({ cmds, onPick, onClose }: { cmds: CommandInfo[
               <span className="font-semibold text-[13.5px] text-fg break-words">/{c.name}</span>
               {c.argumentHint && <span className="text-[11.5px] text-dim truncate" title={c.argumentHint}>{c.argumentHint}</span>}
             </span>
-            <span className="text-[13px] text-muted line-clamp-2 min-w-0">{c.description || 'Custom command'}</span>
+            <span className="text-[13px] text-muted line-clamp-2 min-w-0">{c.description || t('panels.slash.custom')}</span>
           </button>
           </div>
         ))}
@@ -265,16 +270,9 @@ export function SlashCommandsBox({ cmds, onPick, onClose }: { cmds: CommandInfo[
   );
 }
 
-const GROUP_TITLE: Record<NonNullable<CommandInfo['source']>, string> = {
-  project: 'This project (.claude in this folder)',
-  user: 'Yours (~/.claude, every project)',
-  plugin: 'From plugins',
-  builtin: 'Claude Code',
-};
-
 export function mergeCommands(cmds: CommandInfo[]) {
   const map = new Map<string, CommandInfo>();
-  for (const c of BUILTIN_COMMANDS) map.set(c.name, { ...c, source: 'builtin' });
+  for (const c of BUILTIN_COMMANDS) map.set(c.name, { ...c, description: i18n.t(`chat:builtinCommand.${c.name as 'help'}`, { defaultValue: c.description }), source: 'builtin' });
   for (const c of cmds) if (!map.has(c.name) && !c.name.startsWith('_')) map.set(c.name, c);
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
 }

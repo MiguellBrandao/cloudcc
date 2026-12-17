@@ -1,0 +1,264 @@
+{
+  "title": "Pengaturan",
+  "sectionsLabel": "Bagian pengaturan",
+  "sections": {
+    "remote": "Akses jarak jauh",
+    "security": "Keamanan",
+    "profiles": "Profil Claude",
+    "git": "Akun Git",
+    "service": "Selalu aktif",
+    "appearance": "Tampilan"
+  },
+  "descriptions": {
+    "remote": "Jaringan lokal dan akses dari mana saja",
+    "security": "Kata sandi, kunci sandi, dua faktor, perangkat",
+    "profiles": "Akun Claude yang ditampilkan",
+    "git": "Login GitHub dan GitLab",
+    "service": "Mulai saat login, tetap menyala",
+    "appearance": "Tema, warna aksen, dan bahasa"
+  },
+  "links": {
+    "usage": "Penggunaan",
+    "usageDesc": "Batas paket untuk setiap akun Claude",
+    "plugins": "Plugin",
+    "pluginsDesc": "Plugin, Skill, dan konektor untuk Claude"
+  },
+  "copy": {
+    "label": "Salin",
+    "ariaLabel": "{{label}} {{text}}"
+  },
+  "remote": {
+    "status": {
+      "off": "Nonaktif",
+      "starting": "Memulai…",
+      "connected": "Terhubung",
+      "error": "Error"
+    },
+    "mode": {
+      "none": "Belum diatur",
+      "cloudflare": "Cloudflare Tunnel",
+      "tailscale": "Tailscale",
+      "manual": "Penyiapan sendiri"
+    },
+    "methods": {
+      "cloudflare": {
+        "tag": "Terpandu · disarankan",
+        "desc": "Domainmu sendiri dengan HTTPS otomatis. Tidak ada port terbuka di router."
+      },
+      "tailscale": {
+        "tag": "Privat",
+        "desc": "Hanya perangkatmu sendiri, lewat jaringan privat. Tidak perlu domain."
+      },
+      "manual": {
+        "tag": "Lanjutan",
+        "desc": "Reverse proxy, VPS, atau port forwarding. CloudCC hanya butuh alamat publiknya."
+      }
+    },
+    "lan": {
+      "title": "Jaringan lokal",
+      "desc": "Buka CloudCC di ponsel atau komputer di Wi-Fi yang sama.",
+      "switch": "Akses jaringan lokal",
+      "toastOn": "Jaringan lokal aktif",
+      "toastOff": "Jaringan lokal nonaktif",
+      "noAddress": "Alamat jaringan tidak ditemukan. Pastikan komputer ini terhubung ke jaringan.",
+      "passkeysNote": "Kunci sandi tidak berfungsi di alamat http:// ini (browser hanya mengizinkannya di https:// dan localhost). Masuk dengan kata sandi.",
+      "qrAlt": "Kode QR untuk alamat jaringan lokal",
+      "off": "Nonaktif. Hanya komputer ini yang bisa membuka CloudCC, di <0>http://localhost:{{port}}</0>."
+    },
+    "anywhere": {
+      "title": "Akses dari mana saja",
+      "pickHow": "Buka CloudCC saat jauh dari rumah. Pilih caranya:",
+      "using": "Memakai {{mode}}",
+      "qrAlt": "Kode QR untuk alamat publik",
+      "toastOff": "Akses jarak jauh dimatikan",
+      "hideOptions": "Sembunyikan opsi",
+      "changeMethod": "Ganti metode",
+      "inUse": "Dipakai",
+      "setUp": "Atur",
+      "tunnelConnected": "Tunnel terhubung"
+    },
+    "tailscale": {
+      "install": "Instal Tailscale di komputer ini dan di ponselmu, lalu masuk ke akun yang sama: <0>tailscale.com/download</0>.",
+      "runs": "CloudCC menjalankan <0>tailscale serve --bg {{port}}</0> agar bisa dijangkau di alamat HTTPS privat mesinmu.",
+      "enable": "Aktifkan Tailscale",
+      "enabled": "Tailscale aktif"
+    },
+    "manual": {
+      "saved": "Alamat publik disimpan",
+      "listens": "CloudCC mendengarkan di <0>127.0.0.1:{{port}}</0>. Arahkan proxy-mu ke sana dan beri tahu CloudCC alamat publiknya agar tautan, cookie, dan kode QR memakainya.",
+      "listensLan": "CloudCC mendengarkan di <0>127.0.0.1:{{port}}</0> dan di jaringan lokalmu. Arahkan proxy-mu ke sana dan beri tahu CloudCC alamat publiknya agar tautan, cookie, dan kode QR memakainya.",
+      "urlLabel": "URL publik",
+      "vps": "<0>Caddy atau nginx di VPS:</0> hubungkan VPS ke komputer ini (WireGuard, frp, SSH tunnel) dan reverse-proxy ke port {{port}}, termasuk WebSocket.",
+      "portForwarding": "<0>Port forwarding + DNS dinamis:</0> teruskan port di router ke komputer ini dan pasang HTTPS di depannya. Banyak koneksi rumah (CGNAT) memblokir ini, dan halaman login jadi terbuka ke internet, jadi aktifkan dua faktor."
+    },
+    "cloudflare": {
+      "needsTool": "CloudCC memakai alat gratis <0>cloudflared</0> dari Cloudflare. Instal, lalu kembali ke sini.",
+      "downloadLinux": "Unduh untuk Linux",
+      "installed": "Sudah saya instal",
+      "dnsNote": "DNS domainmu harus dikelola oleh Cloudflare (paket gratis). Domain tetap terdaftar di tempat semula (Hostinger, GoDaddy…); hanya nameserver-nya yang pindah ke Cloudflare. Cloudflare mengimpor record DNS yang ada, tapi pastikan record situs web dan email-mu lengkap.",
+      "step1": "Masuk ke Cloudflare dan pilih domainmu",
+      "openLoginAgain": "Buka login lagi",
+      "signIn": "Masuk ke Cloudflare",
+      "waiting": "Menunggu kamu memberi otorisasi di tab baru…",
+      "tabNotOpen": "Tab tidak terbuka? <0>Buka halaman login</0>",
+      "step2": "Pilih alamat untuk CloudCC",
+      "hostname": "Hostname",
+      "createTunnel": "Buat tunnel",
+      "createsTunnel": "Membuat tunnel bernama cloudcc, menambahkan record DNS, dan menjalankannya dengan HTTPS."
+    }
+  },
+  "security": {
+    "password": "Kata sandi",
+    "signedInAs": "Masuk sebagai {{username}}",
+    "changePassword": "Ubah kata sandi",
+    "twoFactor": {
+      "title": "Autentikasi dua faktor",
+      "on": "Aktif · aplikasi autentikator",
+      "off": "Nonaktif · disarankan untuk akses jarak jauh",
+      "authenticatorApp": "Aplikasi autentikator",
+      "qrAlt": "Kode QR untuk aplikasi autentikatormu",
+      "scan": "Pindai kodenya, lalu ketik 6 digitnya.",
+      "key": "Kunci: <0>{{secret}}</0>",
+      "codeLabel": "Kode 6 digit",
+      "verify": "Verifikasi",
+      "turnedOn": "Dua faktor diaktifkan",
+      "saveCodes": "Simpan kode pemulihan ini:",
+      "turnOff": "Matikan dua faktor",
+      "turnOffTitle": "Matikan dua faktor",
+      "yourPassword": "Kata sandimu",
+      "confirmWithPassword": "Masukkan kata sandimu untuk konfirmasi.",
+      "turnedOff": "Dua faktor dimatikan"
+    },
+    "passkeys": {
+      "title": "Kunci sandi",
+      "desc": "Masuk dengan Face ID, Touch ID, Windows Hello, atau kunci keamanan, tanpa mengetik kata sandi. Kunci sandi berfungsi di alamat tempat ia dibuat, jadi tambahkan satu untuk setiap alamat yang kamu pakai.",
+      "renameTitle": "Ganti nama kunci sandi",
+      "removeTitle": "Hapus kunci sandi?",
+      "removeBody": "Kamu tidak akan bisa lagi masuk dengan <0>{{name}}</0> di {{address}}. Hapus juga dari pengelola kata sandi perangkatmu."
+    },
+    "devices": {
+      "title": "Perangkat yang masuk",
+      "thisDevice": " · perangkat ini",
+      "signOut": "Keluar",
+      "signedOut": "Sudah keluar"
+    },
+    "passwordChanged": "Kata sandi diubah",
+    "changeDialog": {
+      "current": "Kata sandi saat ini",
+      "new": "Kata sandi baru",
+      "newHint": "Minimal 6 karakter, dengan huruf, angka, dan simbol.",
+      "confirm": "Konfirmasi kata sandi baru"
+    }
+  },
+  "passkeyList": {
+    "thisAddress": " · alamat ini",
+    "used": "dipakai {{when}}",
+    "added": "ditambahkan {{when}}",
+    "rename": "Ganti nama {{name}}",
+    "remove": "Hapus {{name}}",
+    "addAnother": "Tambah kunci sandi lain",
+    "add": "Tambah kunci sandi"
+  },
+  "profiles": {
+    "title": "Profil Claude",
+    "rescanned": "Dipindai ulang",
+    "scanAgain": "Pindai ulang",
+    "addFolderTitle": "Tambah folder Claude",
+    "addFolderPlaceholder": "/Users/you/.claude-work",
+    "added": "Profil ditambahkan",
+    "addFolder": "Tambah folder",
+    "explain": "Setiap folder adalah satu akun Claude. Sesi baru berjalan dengan folder itu sebagai <0>CLAUDE_CONFIG_DIR</0>.",
+    "singleHidden": "Jika hanya ada satu profil, pengalih disembunyikan di mana pun.",
+    "keepOne": "Setidaknya satu profil Claude harus tetap aktif",
+    "show": "Tampilkan {{name}}",
+    "default": "default",
+    "projects_one": "{{count}} proyek",
+    "projects_other": "{{count}} proyek",
+    "chats_one": "{{count}} chat",
+    "chats_other": "{{count}} chat",
+    "renameTitle": "Ganti nama profil",
+    "makeDefault": "Jadikan default",
+    "chrome": {
+      "switch": "Claude in Chrome untuk {{name}}",
+      "name": "Claude in Chrome",
+      "inNewChats": " di chat baru.",
+      "followsClaude": "Mengikuti pengaturan \"Enabled by default\" Claude Code.",
+      "followsClaudeMissing": "Mengikuti pengaturan \"Enabled by default\" Claude Code; ekstensi tidak ditemukan.",
+      "setHere": "Diatur di sini, bukan dari pengaturan Claude Code.",
+      "useClaudeSetting": "Pakai pengaturan Claude Code"
+    },
+    "artifacts": {
+      "switch": "Artifact Claude untuk {{name}}",
+      "desc": "<0>Artifact</0> di chat baru: halaman, slide, dan papan tulis yang dipublikasikan Claude ke akun claude.ai-mu, seperti di ekstensi VS Code."
+    }
+  },
+  "git": {
+    "title": "Akun Git",
+    "signedInAs": "Masuk sebagai @{{user}}",
+    "cliNotSignedIn": "CLI terinstal, belum masuk. Jalankan {{command}} di Terminal.",
+    "cliMissing": "CLI belum terinstal (opsional).",
+    "connected": "Terhubung",
+    "notSignedIn": "Belum masuk",
+    "notFound": "Tidak ditemukan",
+    "identity": "Identitas commit: <0>{{identity}}</0> (dari konfigurasi Git-mu).",
+    "notSet": "belum diatur",
+    "credentialsNote": "CloudCC memakai kredensial Git yang sudah ada di komputer ini. Untuk menghubungkan akun, buka Terminal di proyek mana pun dan jalankan <0>gh auth login</0>."
+  },
+  "service": {
+    "installed": "Mulai otomatis saat kamu login",
+    "notInstalled": "Belum diinstal sebagai layanan latar belakang",
+    "details": "{{os}} · {{manager}} · port {{port}} · v{{version}} · aktif {{hours}}j {{minutes}}m",
+    "uninstall": "Copot layanan",
+    "removed": "Layanan dihapus",
+    "install": "Instal layanan",
+    "installedToast": "Layanan terinstal",
+    "keepAwakeTitle": "Jaga komputer tetap menyala selama sesi berjalan",
+    "keepAwakeDesc": "{{tool}} selama Claude bekerja.",
+    "keepAwake": "Tetap menyala",
+    "keepAwakeOn": "Tetap menyala aktif",
+    "keepAwakeOff": "Tetap menyala nonaktif"
+  },
+  "appearance": {
+    "theme": "Tema",
+    "themeDesc": "Graphite adalah default. Terminal selalu tetap gelap.",
+    "themes": {
+      "graphite": "Graphite",
+      "slate": "Slate",
+      "zinc": "Zinc",
+      "light": "Terang"
+    },
+    "accent": "Warna aksen",
+    "accentDesc": "Tombol, sorotan, dan cincin fokus.",
+    "accents": {
+      "orange": "Oranye",
+      "blue": "Biru",
+      "green": "Hijau",
+      "violet": "Ungu",
+      "rose": "Merah muda",
+      "amber": "Kuning tua",
+      "teal": "Hijau toska"
+    },
+    "scale": "Ukuran antarmuka",
+    "scaleDesc": "Membuat teks dan kontrol lebih besar atau kecil. Sedang adalah default.",
+    "scales": {
+      "small": "Kecil",
+      "medium": "Sedang",
+      "large": "Besar",
+      "larger": "Lebih besar",
+      "largest": "Terbesar"
+    },
+    "chatWidth": "Lebar chat",
+    "chatWidthDesc": "Seberapa lebar pesan di layar besar.",
+    "widths": {
+      "comfortable": "Nyaman",
+      "wide": "Lebar",
+      "full": "Lebar penuh"
+    },
+    "language": "Bahasa",
+    "languageDesc": "Bahasa CloudCC di perangkat ini. Balasan Claude tidak terpengaruh.",
+    "languageAuto": "Otomatis (bahasa sistem)",
+    "reset": "Kembalikan ke default",
+    "resetDone": "Tampilan direset",
+    "savedNote": "Disimpan di perangkat ini. Sesi terbuka di tampilan terakhir yang kamu pakai (Chat atau Terminal)."
+  }
+}

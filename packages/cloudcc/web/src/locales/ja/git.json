@@ -1,0 +1,54 @@
+{
+  "diff": {
+    "empty": "表示する変更はありません。"
+  },
+  "notRepo": {
+    "title": "Git リポジトリではありません",
+    "body": "ターミナルで <mono>git init</mono> を実行すると、このプロジェクトの追跡を始められます。"
+  },
+  "file": {
+    "unstage": "ステージ解除",
+    "discard": "変更を破棄",
+    "stage": "ステージ",
+    "discardTitle": "{{path}} の変更を破棄しますか?",
+    "discardUntracked": "新しいファイルが削除されます。",
+    "discardTracked": "このファイルへのローカルの編集は失われます。"
+  },
+  "branch": {
+    "detached": "detached",
+    "switched": "{{branch}} に切り替えました",
+    "new": "新しいブランチ",
+    "newMenu": "新しいブランチ…",
+    "createAndSwitch": "作成して切り替え",
+    "created": "{{branch}} を作成しました"
+  },
+  "sync": {
+    "pullAria": "プル、受信 {{count}}件",
+    "pushAria": "プッシュ、送信 {{count}}件",
+    "pulled": "プルしました",
+    "pushed": "プッシュしました"
+  },
+  "commit": {
+    "messageLabel": "コミットメッセージ",
+    "messagePlaceholder": "feat: 変更内容を書く",
+    "commit": "コミット",
+    "commitAll": "すべてコミット",
+    "committed": "コミットしました",
+    "writeIt": "書く"
+  },
+  "lists": {
+    "staged": "ステージ済み · {{count}}",
+    "unstageAll": "すべてステージ解除",
+    "changes": "変更 · {{count}}",
+    "stageAll": "すべてステージ",
+    "clean": "作業ツリーに変更はありません。",
+    "history": "履歴"
+  },
+  "detail": {
+    "staged": "ステージ済み",
+    "workingTree": "作業ツリー",
+    "selectFile": "ファイルを選択すると差分が表示されます。",
+    "afterPushing": "プッシュ後:",
+    "openPullRequest": "プルリクエストを作成"
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "diff": {
+    "empty": "Nessuna modifica da mostrare."
+  },
+  "notRepo": {
+    "title": "Non è un repository Git",
+    "body": "Esegui <mono>git init</mono> nel Terminale per iniziare a tracciare questo progetto."
+  },
+  "file": {
+    "unstage": "Togli dallo stage",
+    "discard": "Scarta modifiche",
+    "stage": "Metti in stage",
+    "discardTitle": "Scartare le modifiche a {{path}}?",
+    "discardUntracked": "Questo elimina il nuovo file.",
+    "discardTracked": "Le tue modifiche locali a questo file andranno perse."
+  },
+  "branch": {
+    "detached": "detached",
+    "switched": "Passato a {{branch}}",
+    "new": "Nuovo branch",
+    "newMenu": "Nuovo branch…",
+    "createAndSwitch": "Crea e passa",
+    "created": "{{branch}} creato"
+  },
+  "sync": {
+    "pullAria": "Pull, {{count}} in arrivo",
+    "pushAria": "Push, {{count}} in uscita",
+    "pulled": "Pull eseguito",
+    "pushed": "Push eseguito"
+  },
+  "commit": {
+    "messageLabel": "Messaggio di commit",
+    "messagePlaceholder": "feat: descrivi la modifica",
+    "commit": "Commit",
+    "commitAll": "Commit di tutto",
+    "committed": "Commit eseguito",
+    "writeIt": "Scrivilo"
+  },
+  "lists": {
+    "staged": "In stage · {{count}}",
+    "unstageAll": "Togli tutto dallo stage",
+    "changes": "Modifiche · {{count}}",
+    "stageAll": "Metti tutto in stage",
+    "clean": "Working tree pulito.",
+    "history": "Cronologia"
+  },
+  "detail": {
+    "staged": "in stage",
+    "workingTree": "working tree",
+    "selectFile": "Seleziona un file per vederne il diff.",
+    "afterPushing": "Dopo il push:",
+    "openPullRequest": "Apri pull request"
+  }
+}

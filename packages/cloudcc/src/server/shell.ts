@@ -178,13 +178,13 @@ export function getTerminal(id: string): TerminalInfo | undefined {
 
 export function createTerminal(scope: TerminalScope, o: { kind: TerminalKind; cwd: string; profileId?: string; resume?: string }): TerminalInfo {
   const inScope = [...terms.values()].filter((t) => t.scope.key === scope.key).length;
-  if (inScope >= MAX_PER_SCOPE) throw new HttpError(429, `This project already has ${MAX_PER_SCOPE} terminals. Close one to open another.`);
-  if (terms.size >= MAX_TOTAL) throw new HttpError(429, `CloudCC already runs ${MAX_TOTAL} terminals. Close some to open another.`);
+  if (inScope >= MAX_PER_SCOPE) throw new HttpError(429, `This project already has ${MAX_PER_SCOPE} terminals. Close one to open another.`, 'tooManyProjectTerminals', { count: MAX_PER_SCOPE });
+  if (terms.size >= MAX_TOTAL) throw new HttpError(429, `CloudCC already runs ${MAX_TOTAL} terminals. Close some to open another.`, 'tooManyTerminals', { count: MAX_TOTAL });
   let pty: IPty;
   try {
     pty = spawnPty(o);
   } catch (e) {
-    throw new HttpError(500, `Could not start the terminal: ${(e as Error).message}`);
+    throw new HttpError(500, `Could not start the terminal: ${(e as Error).message}`, 'terminalStartFailed', { detail: (e as Error).message });
   }
   const shellName = baseName(defaultShell());
   const t: Term = {
@@ -246,7 +246,7 @@ export function ensureTerminal(scope: TerminalScope, profileId?: string): Termin
 
 export function renameTerminal(id: string, label: string): TerminalInfo {
   const t = terms.get(id);
-  if (!t) throw new HttpError(404, 'This terminal was closed');
+  if (!t) throw new HttpError(404, 'This terminal was closed', 'terminalClosed');
   t.customLabel = label.trim().slice(0, 40) || undefined;
   return info(t);
 }

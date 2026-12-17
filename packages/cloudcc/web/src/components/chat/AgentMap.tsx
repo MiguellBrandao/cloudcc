@@ -4,6 +4,9 @@ import type { ChatMessage, SessionAgentsResponse, SubAgentInfo, SubAgentState } 
 import { api } from '../../lib/api';
 import { Markdown } from '../../lib/markdown';
 import { cx } from '../ui';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
+import { formatNumber } from '../../lib/format';
 
 export interface TodoInfo { content: string; status: 'pending' | 'in_progress' | 'completed'; activeForm?: string }
 
@@ -64,14 +67,15 @@ export function useAgentActivity(messages: ChatMessage[]) {
 export function fmtDuration(ms: number | undefined): string {
   if (ms === undefined || !Number.isFinite(ms)) return '';
   const s = Math.max(0, Math.round(ms / 1000));
-  if (s < 60) return `${s}s`;
+  if (s < 60) return i18n.t('chat:task.duration.seconds', { s });
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m ${s % 60}s`;
-  return `${Math.floor(m / 60)}h ${m % 60}m`;
+  if (m < 60) return i18n.t('chat:task.duration.minutes', { m, s: s % 60 });
+  return i18n.t('chat:task.duration.hours', { h: Math.floor(m / 60), m: m % 60 });
 }
+const oneDecimal = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
 export function fmtTokens(n: number | undefined): string {
   if (!n) return '';
-  return n >= 1000 ? `${(n / 1000).toFixed(1)}k tokens` : `${n} tokens`;
+  return n >= 1000 ? i18n.t('chat:agent.tokens', { value: formatNumber(n / 1000, oneDecimal) }) : i18n.t('chat:agentMap.tokens', { count: n, value: formatNumber(n) });
 }
 
 /** A clock that ticks every second while `on`. */
@@ -92,7 +96,7 @@ export function agentElapsed(a: SubAgentInfo, now: number) {
 /** Orange hollow ring while running, green when finished, red when it failed, grey when stopped. */
 export function AgentDot({ state, className }: { state: SubAgentState | 'main'; className?: string }) {
   return (
-    <span aria-label={state === 'main' ? undefined : state} title={state === 'main' ? undefined : state}
+    <span aria-label={state === 'main' ? undefined : i18n.t(`chat:agentMap.state.${state}`)} title={state === 'main' ? undefined : i18n.t(`chat:agentMap.state.${state}`)}
       className={cx('inline-block w-2.5 h-2.5 rounded-full shrink-0', className,
         state === 'running' ? 'border-2 border-accent animate-pulse'
           : state === 'finished' ? 'bg-ok'
@@ -102,10 +106,10 @@ export function AgentDot({ state, className }: { state: SubAgentState | 'main'; 
 }
 
 export function agentStatusText(a: SubAgentInfo) {
-  if (a.state === 'running') return a.activity ?? 'Starting…';
-  if (a.state === 'failed') return 'Failed';
-  if (a.state === 'stopped') return 'Stopped';
-  return 'Finished';
+  if (a.state === 'running') return a.activity ?? i18n.t('chat:agent.starting');
+  if (a.state === 'failed') return i18n.t('chat:tool.failed');
+  if (a.state === 'stopped') return i18n.t('chat:agent.stopped');
+  return i18n.t('chat:agentMap.finished');
 }
 
 // ---------------- the map ----------------
@@ -113,6 +117,7 @@ export function agentStatusText(a: SubAgentInfo) {
 export function AgentMapPanel({ model, contextTokens, activity }: {
   model: string; contextTokens?: number; activity: ReturnType<typeof useAgentActivity>;
 }) {
+  const { t } = useTranslation(['chat', 'common']);
   const { agents, todos, doneTodos } = activity;
   const { setWatching } = useAgents();
   useEffect(() => { setWatching(true); return () => setWatching(false); }, [setWatching]);
@@ -120,48 +125,49 @@ export function AgentMapPanel({ model, contextTokens, activity }: {
   const total = agents.length + 1;
   return (
     <div className="flex flex-col gap-3 p-1">
-      <div className="text-[13px] text-muted px-2">{total} agent{total === 1 ? '' : 's'}{activity.activeAgents > 0 && <span className="text-accent"> · {activity.activeAgents} running</span>}</div>
+      <div className="text-[13px] text-muted px-2">{t('agentMap.agents', { count: total })}{activity.activeAgents > 0 && <span className="text-accent"> · {t('agentMap.running', { count: activity.activeAgents })}</span>}</div>
       <div>
-        <div className="px-2 pb-1 text-[11px] uppercase tracking-[.1em] text-dim">Main</div>
+        <div className="px-2 pb-1 text-[11px] uppercase tracking-[.1em] text-dim">{t('agentMap.main')}</div>
         <div className="flex items-center gap-3 px-2 py-2 rounded-lg">
           <AgentDot state="main" />
           <div className="min-w-0 text-[13.5px] truncate">
-            <span className="text-fg font-medium">Main agent</span>
-            <span className="text-muted"> · {model}{contextTokens ? ` · ${(contextTokens / 1000).toFixed(1)}k tokens in context` : ''}</span>
+            <span className="text-fg font-medium">{t('agentMap.mainAgent')}</span>
+            <span className="text-muted"> · {model}{contextTokens ? ` · ${t('agentMap.inContext', { value: formatNumber(contextTokens / 1000, oneDecimal) })}` : ''}</span>
           </div>
         </div>
       </div>
       {agents.length > 0 && (
         <div>
-          <div className="px-2 pb-1 text-[11px] uppercase tracking-[.1em] text-dim">Sub-agents</div>
+          <div className="px-2 pb-1 text-[11px] uppercase tracking-[.1em] text-dim">{t('agentMap.subAgents')}</div>
           <div className="flex flex-col">
             {agents.map((a) => <AgentRow key={a.id} a={a} now={now} />)}
           </div>
         </div>
       )}
-      {!agents.length && <div className="px-2 text-[12.5px] text-dim">No sub-agents since the conversation was last compacted.</div>}
+      {!agents.length && <div className="px-2 text-[12.5px] text-dim">{t('agentMap.noSubAgents')}</div>}
       <div className="border-t border-line pt-2.5">
         <div className="flex items-center justify-between px-2 pb-1.5 text-[11px] uppercase tracking-[.1em] text-dim">
-          <span>Tasks</span>{todos.length > 0 && <span className="normal-case tracking-normal text-[12px]">{doneTodos}/{todos.length} done</span>}
+          <span>{t('agentMap.tasks')}</span>{todos.length > 0 && <span className="normal-case tracking-normal text-[12px]">{t('agentMap.done', { done: doneTodos, total: todos.length })}</span>}
         </div>
         {todos.length ? (
           <ul className="list-none m-0 p-0 flex flex-col">
-            {todos.map((t, i) => (
-              <li key={i} className={cx('flex items-start gap-2.5 px-2 py-1 text-[13px]', t.status === 'completed' ? 'text-dim line-through' : t.status === 'in_progress' ? 'text-fg' : 'text-soft')}>
-                <span className={cx('mt-0.5 shrink-0', t.status === 'in_progress' ? 'text-accent' : t.status === 'completed' ? 'text-ok' : 'text-line3')}>
-                  {t.status === 'completed' ? <Check size={14} /> : t.status === 'in_progress' ? <LoaderCircle size={14} className="animate-spin" /> : <CircleDashed size={14} />}
+            {todos.map((td, i) => (
+              <li key={i} className={cx('flex items-start gap-2.5 px-2 py-1 text-[13px]', td.status === 'completed' ? 'text-dim line-through' : td.status === 'in_progress' ? 'text-fg' : 'text-soft')}>
+                <span className={cx('mt-0.5 shrink-0', td.status === 'in_progress' ? 'text-accent' : td.status === 'completed' ? 'text-ok' : 'text-line3')}>
+                  {td.status === 'completed' ? <Check size={14} /> : td.status === 'in_progress' ? <LoaderCircle size={14} className="animate-spin" /> : <CircleDashed size={14} />}
                 </span>
-                <span className="min-w-0">{t.status === 'in_progress' && t.activeForm ? t.activeForm : t.content}</span>
+                <span className="min-w-0">{td.status === 'in_progress' && td.activeForm ? td.activeForm : td.content}</span>
               </li>
             ))}
           </ul>
-        ) : <div className="px-2 text-[12.5px] text-dim">Claude has not made a task list in this session.</div>}
+        ) : <div className="px-2 text-[12.5px] text-dim">{t('agentMap.noTasks')}</div>}
       </div>
     </div>
   );
 }
 
 function AgentRow({ a, now }: { a: SubAgentInfo; now: number }) {
+  const { t } = useTranslation(['chat', 'common']);
   const [open, setOpen] = useState(false);
   const running = a.state === 'running';
   return (
@@ -181,7 +187,7 @@ function AgentRow({ a, now }: { a: SubAgentInfo; now: number }) {
       </button>
       {open && (
         <div className="pl-[34px] pr-3 pb-2.5 flex flex-col gap-1.5 text-[12.5px] text-muted">
-          <div>{a.subagentType ?? 'general-purpose'}{a.background ? ' · background' : ''}{a.toolUses !== undefined ? ` · ${a.toolUses} tool use${a.toolUses === 1 ? '' : 's'}` : ''}</div>
+          <div>{a.subagentType ?? 'general-purpose'}{a.background ? ` · ${t('agentMap.background')}` : ''}{a.toolUses !== undefined ? ` · ${t('agentMap.toolUses', { count: a.toolUses })}` : ''}</div>
           {a.report && <div className="max-h-[240px] overflow-y-auto rounded-md bg-deep border border-line px-3 py-2 text-[13px] text-soft"><Markdown text={a.report.length > 4000 ? a.report.slice(0, 4000) + '\n\n…' : a.report} /></div>}
         </div>
       )}

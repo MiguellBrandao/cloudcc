@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
+import { Trans, useTranslation } from 'react-i18next';
 import {
   ChevronDown, ChevronRight, Compass, FilePlus2, FolderKanban, Globe, Plug, Plus, Puzzle, RefreshCw, Sparkles, Store, Trash2, Upload, Wand2,
 } from 'lucide-react';
@@ -11,7 +12,7 @@ import { shortPath } from '../lib/format';
 import { Page, PageHeader, SearchBox } from '../components/lists';
 import { Badge, Button, cx, EmptyState, ErrorNote, IconButton, Notice, Spinner, Switch, Toast, useDialog } from '../components/ui';
 import {
-  ConnectorDot, Menu, MenuItem, PluginIcon, pluginsApi, prefillComposer, resultNote, ScopeBadge, Select, STATUS_TEXT, summarize, type PluginTarget,
+  ConnectorDot, Menu, MenuItem, PluginIcon, pluginsApi, prefillComposer, resultNote, ScopeBadge, Select, statusText, summarize, type PluginTarget,
 } from '../components/plugins/shared';
 import { PluginDetailModal } from '../components/plugins/PluginDetail';
 import { ConnectorForm } from '../components/plugins/ConnectorForm';
@@ -21,12 +22,7 @@ import { Browse } from '../components/plugins/Browse';
 const PluginEditor = lazy(() => import('../components/plugins/PluginEditor'));
 
 type Tab = 'all' | 'skills' | 'connectors' | 'plugins' | 'browse';
-const TABS: { k: Tab; label: string }[] = [
-  { k: 'all', label: 'All' },
-  { k: 'skills', label: 'Skills' },
-  { k: 'connectors', label: 'Connectors' },
-  { k: 'plugins', label: 'Plugins' },
-];
+const TABS = ['all', 'skills', 'connectors', 'plugins'] as const;
 
 type Modal =
   | { kind: 'detail'; id: string }
@@ -41,6 +37,7 @@ const match = (q: string, ...fields: (string | undefined)[]) => !q || fields.som
 
 /** Plugins, skills and connectors of a Claude profile: what Claude Code can do, everywhere or in one project. */
 export function PluginsPage() {
+  const { t } = useTranslation(['plugins', 'common']);
   const { overview, profileFilter, status } = useApp();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -73,11 +70,11 @@ export function PluginsPage() {
 
   const notify = useCallback((m: string, r?: Partial<PluginActionResult>) => setToast(r ? resultNote(r, m) : m), []);
   const changed = useCallback(() => { setVersion((v) => v + 1); }, []);
-  const done = (r: PluginActionResult) => { notify(r.message ?? 'Saved', r); setModal(null); changed(); };
+  const done = (r: PluginActionResult) => { notify(r.message ?? t('page.saved'), r); setModal(null); changed(); };
 
   const run = async (key: string, fn: () => Promise<PluginActionResult>, msg?: string) => {
     setBusy(key);
-    try { const r = await fn(); notify(msg ?? r.message ?? 'Saved', r); await reload(); } catch (e) { setToast(errMsg(e)); } finally { setBusy(null); }
+    try { const r = await fn(); notify(msg ?? r.message ?? t('page.saved'), r); await reload(); } catch (e) { setToast(errMsg(e)); } finally { setBusy(null); }
   };
 
   const q = query.trim().toLowerCase();
@@ -98,23 +95,23 @@ export function PluginsPage() {
   };
 
   const removeConnector = async (c: ConnectorInfo) => {
-    if (!(await dialog.confirm(`Remove ${c.displayName}?`, `Claude Code removes it from ${c.scope === 'project' ? "the project's .mcp.json" : c.scope === 'local' ? 'this project' : 'your settings'}.`, { confirmLabel: 'Remove', danger: true }))) return;
+    if (!(await dialog.confirm(t('connectors.removeTitle', { name: c.displayName }), c.scope === 'project' ? t('connectors.removeFromProjectFile') : c.scope === 'local' ? t('connectors.removeFromProject') : t('connectors.removeFromSettings'), { confirmLabel: t('common:actions.remove'), danger: true }))) return;
     await run(`rm:${c.name}`, () => pluginsApi.post(target, '/api/plugins/connectors/remove', { name: c.name, scope: c.scope }));
   };
 
   const addMenu = (
     <Menu width={300} button={(open, toggle) => (
-      <Button variant="primary" onClick={toggle} aria-expanded={open}><Plus size={16} />Add<ChevronDown size={14} className="opacity-70" /></Button>
+      <Button variant="primary" onClick={toggle} aria-expanded={open}><Plus size={16} />{t('addMenu.button')}<ChevronDown size={14} className="opacity-70" /></Button>
     )}>
       {(close) => (<>
-        <MenuItem icon={<Compass size={16} />} label="Browse plugins" hint="Popular plugins from your marketplaces" onClick={() => { close(); setParam('tab', 'browse'); }} />
-        <MenuItem icon={<Plug size={16} />} label="Add custom connector" hint="A remote URL or a local command" onClick={() => { close(); setModal({ kind: 'connector' }); }} />
-        <MenuItem icon={<Sparkles size={16} />} label="New skill" hint="Write instructions Claude loads when needed" onClick={() => { close(); setModal({ kind: 'skill' }); }} />
-        <MenuItem icon={<FilePlus2 size={16} />} label="Create a plugin" hint="Bundle skills, agents, hooks and connectors" onClick={() => { close(); setModal({ kind: 'editor' }); }} />
-        <MenuItem icon={<Wand2 size={16} />} label="Create with Claude" hint="Describe it and Claude writes it in a chat" onClick={() => { close(); setModal({ kind: 'claude' }); }} />
+        <MenuItem icon={<Compass size={16} />} label={t('addMenu.browse')} hint={t('addMenu.browseHint')} onClick={() => { close(); setParam('tab', 'browse'); }} />
+        <MenuItem icon={<Plug size={16} />} label={t('addMenu.connector')} hint={t('addMenu.connectorHint')} onClick={() => { close(); setModal({ kind: 'connector' }); }} />
+        <MenuItem icon={<Sparkles size={16} />} label={t('addMenu.skill')} hint={t('addMenu.skillHint')} onClick={() => { close(); setModal({ kind: 'skill' }); }} />
+        <MenuItem icon={<FilePlus2 size={16} />} label={t('addMenu.plugin')} hint={t('addMenu.pluginHint')} onClick={() => { close(); setModal({ kind: 'editor' }); }} />
+        <MenuItem icon={<Wand2 size={16} />} label={t('addMenu.claude')} hint={t('addMenu.claudeHint')} onClick={() => { close(); setModal({ kind: 'claude' }); }} />
         <div className="h-px bg-line my-1" />
-        <MenuItem icon={<Upload size={16} />} label="Upload plugin" hint="A .zip or .plugin file" onClick={() => { close(); setModal({ kind: 'upload' }); }} />
-        <MenuItem icon={<Store size={16} />} label="Marketplaces" hint="Add, update or remove plugin catalogs" onClick={() => { close(); setModal({ kind: 'markets' }); }} />
+        <MenuItem icon={<Upload size={16} />} label={t('addMenu.upload')} hint={t('addMenu.uploadHint')} onClick={() => { close(); setModal({ kind: 'upload' }); }} />
+        <MenuItem icon={<Store size={16} />} label={t('addMenu.marketplaces')} hint={t('addMenu.marketplacesHint')} onClick={() => { close(); setModal({ kind: 'markets' }); }} />
       </>)}
     </Menu>
   );
@@ -127,24 +124,24 @@ export function PluginsPage() {
           {p.builtin ? <span className="w-[34px] h-[34px] rounded-[9px] bg-chip inline-flex items-center justify-center text-accent shrink-0"><Puzzle size={17} /></span> : <PluginIcon src={p.icon} name={p.displayName ?? p.name} />}
           <span className="min-w-0 flex-1">
             <span className="block font-semibold text-[15px] truncate">{p.displayName ?? p.name}</span>
-            <span className="block text-[12px] text-dim truncate">{p.marketplace === 'skills-dir' ? 'Made on this computer' : p.builtin ? 'Built into Claude Code' : p.marketplace}{p.version ? ` · v${p.version}` : ''}</span>
+            <span className="block text-[12px] text-dim truncate">{p.marketplace === 'skills-dir' ? t('installed.madeHere') : p.builtin ? t('installed.builtIn') : p.marketplace}{p.version ? ` · v${p.version}` : ''}</span>
           </span>
         </button>
         {busy === `pl:${p.id}` ? <Spinner size={16} className="mt-1.5" /> : !p.locked && (
-          <Switch label={`${p.name} on`} checked={p.enabled} onChange={(v) => void run(`pl:${p.id}`, () => pluginsApi.post(target, '/api/plugins/enable', { id: p.id, enabled: v }), v ? `Turned on ${p.name}` : `Turned off ${p.name}`)} />
+          <Switch label={t('installed.switchLabel', { name: p.name })} checked={p.enabled} onChange={(v) => void run(`pl:${p.id}`, () => pluginsApi.post(target, '/api/plugins/enable', { id: p.id, enabled: v }), v ? t('installed.turnedOnName', { name: p.name }) : t('installed.turnedOffName', { name: p.name }))} />
         )}
       </div>
       {p.description && <div className="text-[13px] text-muted leading-snug line-clamp-2">{p.description}</div>}
       <div className="flex items-center gap-2 flex-wrap text-[12.5px] text-soft mt-auto">
-        {!p.builtin && <span>{summarize(p.components) || 'Nothing listed'}</span>}
+        {!p.builtin && <span>{summarize(p.components) || t('installed.nothingListed')}</span>}
         <span className="flex-1" />
         <ScopeBadge scope={p.scope} />
-        {p.locked && <Badge>Managed</Badge>}
+        {p.locked && <Badge>{t('installed.managed')}</Badge>}
       </div>
     </div>
   );
 
-  const skillSourceLabel = (s: SkillInfo) => (s.source === 'personal' ? 'Personal' : s.source === 'project' ? 'Project' : s.source === 'claude.ai' ? 'claude.ai' : (s.plugin ?? 'Plugin').split('@')[0]);
+  const skillSourceLabel = (s: SkillInfo) => (s.source === 'personal' ? t('skills.source.personal') : s.source === 'project' ? t('skills.source.project') : s.source === 'claude.ai' ? 'claude.ai' : (s.plugin ?? t('skills.source.plugin')).split('@')[0]);
   const skillRow = (s: SkillInfo) => {
     const open = () => {
       if (s.editable && (s.source === 'personal' || s.source === 'project')) setModal({ kind: 'skill', edit: { source: s.source, name: s.name } });
@@ -177,25 +174,25 @@ export function PluginsPage() {
               <span className="flex items-center gap-2 min-w-0"><ConnectorDot c={c} /><span className="text-[14.5px] truncate">{c.displayName}</span>
                 {c.type !== 'other' && <span className="text-[11px] text-dim uppercase tracking-wide shrink-0">{c.type}</span>}</span>
               <span className="block text-[12.5px] text-muted truncate">
-                {STATUS_TEXT[state] ?? state}{c.tools?.length ? ` · ${c.tools.length} tools` : ''}{c.plugin ? ` · from ${c.plugin}` : ''}{c.target ? ` · ${c.target}` : ''}
+                {statusText(state)}{c.tools?.length ? ` · ${t('connectors.tools', { count: c.tools.length })}` : ''}{c.plugin ? ` · ${t('connectors.fromPlugin', { plugin: c.plugin })}` : ''}{c.target ? ` · ${c.target}` : ''}
               </span>
             </span>
           </button>
           <ScopeBadge scope={c.scope} className="max-[520px]:hidden" />
           {busy === `cn:${c.name}` ? <Spinner size={16} /> : c.toggleable ? (
-            <Switch label={`${c.displayName} on`} checked={c.enabled}
-              onChange={(v) => void run(`cn:${c.name}`, () => pluginsApi.post(target, '/api/plugins/connectors/toggle', { name: c.name, enabled: v }), v ? `Turned on ${c.displayName}` : `Turned off ${c.displayName}`)} />
+            <Switch label={t('installed.switchLabel', { name: c.displayName })} checked={c.enabled}
+              onChange={(v) => void run(`cn:${c.name}`, () => pluginsApi.post(target, '/api/plugins/connectors/toggle', { name: c.name, enabled: v }), v ? t('installed.turnedOnName', { name: c.displayName }) : t('installed.turnedOffName', { name: c.displayName }))} />
           ) : null}
         </div>
         {expanded && (
           <div className="px-4 pb-3.5 pl-14 flex flex-col gap-2 text-[13px]">
             {c.error && <div className="text-danger break-words">{c.error}</div>}
-            {c.status === 'needs-auth' && <div className="text-muted">Sign in from a chat with /mcp, or with <span className="font-mono">claude mcp login {c.name}</span> in a terminal.</div>}
+            {c.status === 'needs-auth' && <div className="text-muted"><Trans t={t} i18nKey="connectors.needsAuth" values={{ command: `claude mcp login ${c.name}` }} components={{ cmd: <span className="font-mono" /> }} /></div>}
             {c.target && <div className="font-mono text-[12px] text-soft break-all">{c.target}</div>}
-            {(c.envKeys || c.headerKeys) && <div className="text-muted">{c.envKeys ? `Environment: ${c.envKeys.join(', ')}` : `Headers: ${c.headerKeys!.join(', ')}`} <span className="text-dim">(values hidden)</span></div>}
-            {!!c.tools?.length && <div className="flex flex-wrap gap-1.5">{c.tools.slice(0, 60).map((t) => <span key={t} className="font-mono text-[11.5px] bg-chip text-soft rounded-md px-1.5 py-0.5">{t}</span>)}{c.tools.length > 60 && <span className="text-dim text-[12px]">and {c.tools.length - 60} more</span>}</div>}
+            {(c.envKeys || c.headerKeys) && <div className="text-muted">{c.envKeys ? t('connectors.environment', { keys: c.envKeys.join(', ') }) : t('connectors.headers', { keys: c.headerKeys!.join(', ') })} <span className="text-dim">{t('connectors.valuesHidden')}</span></div>}
+            {!!c.tools?.length && <div className="flex flex-wrap gap-1.5">{c.tools.slice(0, 60).map((t) => <span key={t} className="font-mono text-[11.5px] bg-chip text-soft rounded-md px-1.5 py-0.5">{t}</span>)}{c.tools.length > 60 && <span className="text-dim text-[12px]">{t('connectors.andMore', { count: c.tools.length - 60 })}</span>}</div>}
             {c.removable && (
-              <Button variant="danger" size="sm" className="self-start mt-1" loading={busy === `rm:${c.name}`} onClick={() => void removeConnector(c)}><Trash2 size={13} />Remove</Button>
+              <Button variant="danger" size="sm" className="self-start mt-1" loading={busy === `rm:${c.name}`} onClick={() => void removeConnector(c)}><Trash2 size={13} />{t('common:actions.remove')}</Button>
             )}
           </div>
         )}
@@ -210,7 +207,7 @@ export function PluginsPage() {
     <section className="flex flex-col gap-2.5">
       <div className="flex items-center justify-between gap-3">
         <h2 className="m-0 text-[13px] font-medium text-soft uppercase tracking-[.08em]">{title} <span className="text-dim normal-case tracking-normal">{count}</span></h2>
-        {more && <button type="button" onClick={more} className="bg-transparent border-0 text-[13px] text-muted hover:text-fg">See all</button>}
+        {more && <button type="button" onClick={more} className="bg-transparent border-0 text-[13px] text-muted hover:text-fg">{t('page.seeAll')}</button>}
       </div>
       {body}
     </section>
@@ -218,91 +215,91 @@ export function PluginsPage() {
 
   const pluginsBody = (all: boolean) => (<>
     {userPlugins.length ? grid((all ? userPlugins.slice(0, 6) : userPlugins).map(pluginCard)) : (
-      <EmptyState icon={<Puzzle size={26} />} title={q ? 'No plugins match' : 'No plugins installed'}>
-        {!q && <>Plugins add skills, connectors and agents in one install. <button type="button" onClick={() => setParam('tab', 'browse')} className="bg-transparent border-0 p-0 text-accent">Browse popular plugins</button>.</>}
+      <EmptyState icon={<Puzzle size={26} />} title={q ? t('installed.noneMatch') : t('installed.none')}>
+        {!q && <Trans t={t} i18nKey="installed.noneHint" components={{ browse: <button type="button" onClick={() => setParam('tab', 'browse')} className="bg-transparent border-0 p-0 text-accent" /> }} />}
       </EmptyState>
     )}
     {!all && builtins.length > 0 && (
       <div className="flex flex-col gap-2.5">
         <button type="button" onClick={() => setShowBuiltins((v) => !v)} className="self-start inline-flex items-center gap-1.5 bg-transparent border-0 text-[13px] text-muted hover:text-fg px-0">
-          {showBuiltins ? <ChevronDown size={14} /> : <ChevronRight size={14} />}Built into Claude Code ({builtins.length})
+          {showBuiltins ? <ChevronDown size={14} /> : <ChevronRight size={14} />}{t('installed.builtInCount', { count: builtins.length })}
         </button>
         {showBuiltins && grid(builtins.map(pluginCard))}
       </div>
     )}
   </>);
   const skillsBody = (all: boolean) => skills.length ? list((all ? skills.slice(0, 8) : skills).map(skillRow)) : (
-    <EmptyState icon={<Sparkles size={26} />} title={q ? 'No skills match' : 'No skills yet'}>
-      {!q && <>Skills are instructions Claude loads when a request matches. <button type="button" onClick={() => setModal({ kind: 'skill' })} className="bg-transparent border-0 p-0 text-accent">Write a skill</button>.</>}
+    <EmptyState icon={<Sparkles size={26} />} title={q ? t('skills.noneMatch') : t('skills.none')}>
+      {!q && <Trans t={t} i18nKey="skills.noneHint" components={{ write: <button type="button" onClick={() => setModal({ kind: 'skill' })} className="bg-transparent border-0 p-0 text-accent" /> }} />}
     </EmptyState>
   );
   const connectorsBody = (all: boolean) => (<>
-    {data?.connectorsError && <Notice>Could not read the live status of connectors ({data.connectorsError}). Showing what is in the settings files.</Notice>}
-    {!projectId && connectors.length > 0 && !all && <div className="text-[12.5px] text-dim">Claude Code turns connectors on and off per folder. Pick a project at the top to use the switches.</div>}
+    {data?.connectorsError && <Notice>{t('connectors.liveStatusError', { error: data.connectorsError })}</Notice>}
+    {!projectId && connectors.length > 0 && !all && <div className="text-[12.5px] text-dim">{t('connectors.perFolder')}</div>}
     {connectors.length ? list((all ? connectors.slice(0, 8) : connectors).map(connectorRow)) : (
-      <EmptyState icon={<Plug size={26} />} title={q ? 'No connectors match' : 'No connectors yet'}>
-        {!q && <>Connectors (MCP servers) give Claude tools from other apps. <button type="button" onClick={() => setModal({ kind: 'connector' })} className="bg-transparent border-0 p-0 text-accent">Add a connector</button>.</>}
+      <EmptyState icon={<Plug size={26} />} title={q ? t('connectors.noneMatch') : t('connectors.none')}>
+        {!q && <Trans t={t} i18nKey="connectors.noneHint" components={{ add: <button type="button" onClick={() => setModal({ kind: 'connector' })} className="bg-transparent border-0 p-0 text-accent" /> }} />}
       </EmptyState>
     )}
   </>);
 
   const scopeOptions = [
-    { value: '', label: 'Everywhere' },
-    ...projects.slice(0, 80).map((p) => ({ value: p.id, label: `Project: ${p.name}` })),
+    { value: '', label: t('page.everywhere') },
+    ...projects.slice(0, 80).map((p) => ({ value: p.id, label: t('page.projectOption', { name: p.name }) })),
   ];
 
   return (
     <Page>
       <Toast message={toast} onDone={() => setToast(null)} />
-      <PageHeader title="Plugins" icon={<Puzzle size={26} className="text-muted" />}
-        subtitle="Plugins, skills and connectors add tools and know-how to Claude Code. Turn them on or off, everywhere or per project."
+      <PageHeader title={t('page.title')} icon={<Puzzle size={26} className="text-muted" />}
+        subtitle={t('page.subtitle')}
         right={<div className="flex items-center gap-2">
-          <IconButton label="Refresh" onClick={() => void reload()}>{loading ? <Spinner size={15} /> : <RefreshCw size={15} />}</IconButton>
+          <IconButton label={t('common:actions.refresh')} onClick={() => void reload()}>{loading ? <Spinner size={15} /> : <RefreshCw size={15} />}</IconButton>
           {addMenu}
         </div>} />
 
       <div className="flex flex-wrap items-center gap-3">
-        <SearchBox value={query} onChange={setQuery} placeholder={tab === 'browse' ? 'Search all plugins' : 'Search plugins, skills and connectors'} />
+        <SearchBox value={query} onChange={setQuery} placeholder={tab === 'browse' ? t('page.searchAll') : t('page.searchInstalled')} />
         {profiles.length > 1 && (
-          <Select label="Claude profile" value={profileId} onChange={(v) => setParam('profileId', v)} className="w-[180px] max-[699px]:flex-[1_1_100%]"
+          <Select label={t('page.profileLabel')} value={profileId} onChange={(v) => setParam('profileId', v)} className="w-[180px] max-[699px]:flex-[1_1_100%]"
             options={profiles.map((p) => ({ value: p.id, label: p.label }))} />
         )}
-        <Select label="Where" value={projectId ?? ''} onChange={(v) => setParam('projectId', v || undefined)} className="w-[240px] max-[699px]:flex-[1_1_100%]"
+        <Select label={t('page.whereLabel')} value={projectId ?? ''} onChange={(v) => setParam('projectId', v || undefined)} className="w-[240px] max-[699px]:flex-[1_1_100%]"
           options={scopeOptions} />
       </div>
       {project && (
         <div className="flex items-center gap-2 text-[13px] text-muted -mt-2">
-          <FolderKanban size={14} />Showing what applies in <span className="text-fg">{project.name}</span><span className="font-mono text-[12px] text-dim truncate">{shortPath(project.path)}</span>
+          <FolderKanban size={14} /><span><Trans t={t} i18nKey="page.showingProject" values={{ name: project.name }} components={{ name: <span className="text-fg" /> }} /></span><span className="font-mono text-[12px] text-dim truncate">{shortPath(project.path)}</span>
         </div>
       )}
-      {!project && <div className="flex items-center gap-2 text-[13px] text-muted -mt-2"><Globe size={14} />Showing what applies in every project{profiles.length > 1 && profile ? ` for ${profile.label}` : ''}.</div>}
+      {!project && <div className="flex items-center gap-2 text-[13px] text-muted -mt-2"><Globe size={14} />{profiles.length > 1 && profile ? t('page.showingEverywhereFor', { profile: profile.label }) : t('page.showingEverywhere')}</div>}
 
-      <nav aria-label="Plugin sections" className="flex items-center gap-1 overflow-x-auto border-b border-line -mx-1 px-1">
-        {TABS.map((t) => {
-          const n = t.k === 'skills' ? data?.skills.length : t.k === 'connectors' ? data?.connectors.length : t.k === 'plugins' ? data?.plugins.filter((p) => !p.builtin).length : undefined;
+      <nav aria-label={t('page.sectionsNav')} className="flex items-center gap-1 overflow-x-auto border-b border-line -mx-1 px-1">
+        {TABS.map((k) => {
+          const n = k === 'skills' ? data?.skills.length : k === 'connectors' ? data?.connectors.length : k === 'plugins' ? data?.plugins.filter((p) => !p.builtin).length : undefined;
           return (
-            <button key={t.k} type="button" onClick={() => setParam('tab', t.k === 'all' ? undefined : t.k)} aria-current={tab === t.k ? 'page' : undefined}
-              className={cx('shrink-0 inline-flex items-center gap-1.5 bg-transparent border-0 border-b-2 px-3.5 min-h-[42px] text-[14px]', tab === t.k ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg')}>
-              {t.label}{n !== undefined && <span className="text-[12px] text-dim">{n}</span>}
+            <button key={k} type="button" onClick={() => setParam('tab', k === 'all' ? undefined : k)} aria-current={tab === k ? 'page' : undefined}
+              className={cx('shrink-0 inline-flex items-center gap-1.5 bg-transparent border-0 border-b-2 px-3.5 min-h-[42px] text-[14px]', tab === k ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg')}>
+              {t(`page.tabs.${k}`)}{n !== undefined && <span className="text-[12px] text-dim">{n}</span>}
             </button>
           );
         })}
         <span className="flex-1" />
         <button type="button" onClick={() => setParam('tab', 'browse')} aria-current={tab === 'browse' ? 'page' : undefined}
           className={cx('shrink-0 inline-flex items-center gap-1.5 bg-transparent border-0 border-b-2 px-3.5 min-h-[42px] text-[14px]', tab === 'browse' ? 'border-accent text-fg' : 'border-transparent text-accent hover:brightness-110')}>
-          <Compass size={15} />Browse
+          <Compass size={15} />{t('page.browse')}
         </button>
       </nav>
 
-      {!profileId && <EmptyState title="No Claude profile">Turn on a Claude profile in Settings first.</EmptyState>}
+      {!profileId && <EmptyState title={t('page.noProfile')}>{t('page.noProfileHint')}</EmptyState>}
       {tab === 'browse' && profileId && <Browse target={target} query={query} version={version} onOpen={(id) => setModal({ kind: 'detail', id })} />}
       {tab !== 'browse' && profileId && (<>
         {error && <ErrorNote>{error}</ErrorNote>}
-        {loading && !data && <div className="flex items-center gap-3 text-muted text-sm py-6"><Spinner />Reading plugins, skills and connectors…</div>}
+        {loading && !data && <div className="flex items-center gap-3 text-muted text-sm py-6"><Spinner />{t('page.reading')}</div>}
         {data && tab === 'all' && (<>
-          {section('Plugins', userPlugins.length, pluginsBody(true), userPlugins.length > 6 ? () => setParam('tab', 'plugins') : undefined)}
-          {section('Connectors', connectors.length, connectorsBody(true), connectors.length > 8 ? () => setParam('tab', 'connectors') : undefined)}
-          {section('Skills', skills.length, skillsBody(true), skills.length > 8 ? () => setParam('tab', 'skills') : undefined)}
+          {section(t('page.tabs.plugins'), userPlugins.length, pluginsBody(true), userPlugins.length > 6 ? () => setParam('tab', 'plugins') : undefined)}
+          {section(t('page.tabs.connectors'), connectors.length, connectorsBody(true), connectors.length > 8 ? () => setParam('tab', 'connectors') : undefined)}
+          {section(t('page.tabs.skills'), skills.length, skillsBody(true), skills.length > 8 ? () => setParam('tab', 'skills') : undefined)}
         </>)}
         {data && tab === 'plugins' && pluginsBody(false)}
         {data && tab === 'skills' && skillsBody(false)}

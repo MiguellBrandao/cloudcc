@@ -1,0 +1,63 @@
+{
+  "keys": {
+    "shiftTabMode": "⇧Tab mode",
+    "shiftTabAria": "Maj Tab, changer de mode",
+    "arrowUp": "Flèche haut",
+    "arrowDown": "Flèche bas",
+    "quickKeys": "Touches rapides"
+  },
+  "state": {
+    "running": "En cours",
+    "idle": "Inactif",
+    "exitedWithCode": "Terminé avec le code {{code}}",
+    "exited": "terminé",
+    "exitedCode": "terminé · code {{code}}",
+    "runningProcess": "exécute {{process}}",
+    "idleShort": "inactif"
+  },
+  "continueInCli": {
+    "title": "Ouvrir ce chat dans le CLI ?",
+    "body": "La conversation continue dans un terminal Claude Code. Tant qu'elle y est ouverte, le chat ici est en lecture seule, pour que les deux n'écrivent jamais en même temps. Quittez Claude dans le terminal (<mono>/exit</mono>) pour écrire à nouveau ici.",
+    "confirm": "Ouvrir dans le terminal"
+  },
+  "close": {
+    "title": "Fermer ce terminal ?",
+    "body": "<mono>{{process}}</mono> tourne encore dedans. Fermer le terminal l'arrête.",
+    "confirm": "Fermer le terminal",
+    "aria": "Fermer {{label}}"
+  },
+  "rename": {
+    "title": "Renommer le terminal",
+    "body": "Laissez vide pour afficher le programme qui y tourne.",
+    "aria": "Renommer {{label}}"
+  },
+  "menu": {
+    "openChatInCli": "Ouvrir ce chat dans le CLI",
+    "openChatInCliNote": "Continuer cette conversation dans Claude Code",
+    "terminal": "Terminal",
+    "terminalNote": "À la racine du projet",
+    "terminalInFolder": "Terminal dans un dossier…",
+    "terminalInFolderNote": "Choisir un dossier du projet",
+    "claudeCli": "Claude Code (CLI)",
+    "claudeCliNote": "Une nouvelle session Claude dans le terminal"
+  },
+  "newTerminal": "Nouveau terminal",
+  "moreKinds": "Autres types de terminal",
+  "chooseTerminal": "Choisir un terminal",
+  "terminal": "Terminal",
+  "terminals": "Terminaux",
+  "tabTitle": "{{label}}{{cwd}} · double-clic pour renommer",
+  "dismiss": "Ignorer",
+  "emptyProject": "Aucun terminal ouvert dans ce projet.",
+  "empty": "Aucun terminal ouvert.",
+  "picker": {
+    "title": "Ouvrir un terminal dans…",
+    "openHere": "Ouvrir ici",
+    "projectRoot": "racine du projet",
+    "noFolders": "Aucun sous-dossier. Ouvrez le terminal ici."
+  },
+  "pane": {
+    "closed": "[ce terminal a été fermé]",
+    "reconnecting": "[connexion perdue, reconnexion…]"
+  }
+}

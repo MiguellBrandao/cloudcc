@@ -1,0 +1,54 @@
+{
+  "discard": {
+    "title": "Scartare le modifiche non salvate?",
+    "body": "Le tue modifiche a {{path}} andranno perse."
+  },
+  "saved": "Salvato",
+  "uploaded_one": "{{count}} file caricato",
+  "uploaded_other": "{{count}} file caricati",
+  "create": {
+    "file": "Nuovo file",
+    "folder": "Nuova cartella"
+  },
+  "delete": {
+    "title": "Eliminare {{path}}?",
+    "body": "Viene rimosso dal disco. Non si può annullare da qui."
+  },
+  "renameItem": "Rinomina {{name}}",
+  "deleteItem": "Elimina {{name}}",
+  "filter": {
+    "label": "Filtra file",
+    "placeholder": "Filtra…"
+  },
+  "uploadFiles": "Carica file",
+  "columns": {
+    "name": "Nome",
+    "size": "Dimensione",
+    "modified": "Modificato"
+  },
+  "emptyFolder": "Questa cartella è vuota.",
+  "dropToUpload": "Trascina qui i file da caricare",
+  "dropToUploadWide": "Trascina qui i file da caricare. Fai clic su un file per aprirlo.",
+  "editor": {
+    "backToFiles": "Torna ai file",
+    "closeFile": "Chiudi file",
+    "unsaved": "Modifiche non salvate",
+    "reload": "Ricarica",
+    "download": "Scarica",
+    "openInNewTab": "Apri in una nuova scheda",
+    "tooLarge": "Questo file è troppo grande per modificarlo qui ({{size}}). Usa Scarica o Apri in una nuova scheda.",
+    "binary": "File binario ({{size}}). Usa Scarica o Apri in una nuova scheda."
+  },
+  "viewer": {
+    "position": "{{index}} di {{total}}",
+    "attached": "Allegato al messaggio",
+    "openFullSize": "Apri a dimensione intera",
+    "openFullSizeTitle": "Apri a dimensione intera in una nuova scheda",
+    "closeEsc": "Chiudi (Esc)",
+    "imageFailed": "Impossibile caricare l'immagine. Potrebbe non esistere o essere troppo grande.",
+    "previousImage": "Immagine precedente",
+    "nextImage": "Immagine successiva",
+    "binary": "Questo è un file binario ({{size}}), quindi non c'è nulla da mostrare.",
+    "truncated": "Vengono mostrati i primi {{shown}} di {{size}}."
+  }
+}

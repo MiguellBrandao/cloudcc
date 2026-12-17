@@ -1,0 +1,63 @@
+{
+  "keys": {
+    "shiftTabMode": "⇧Tab 模式",
+    "shiftTabAria": "Shift Tab，切換模式",
+    "arrowUp": "向上鍵",
+    "arrowDown": "向下鍵",
+    "quickKeys": "快捷鍵"
+  },
+  "state": {
+    "running": "執行中",
+    "idle": "閒置",
+    "exitedWithCode": "已結束，代碼 {{code}}",
+    "exited": "已結束",
+    "exitedCode": "已結束 · 代碼 {{code}}",
+    "runningProcess": "正在執行 {{process}}",
+    "idleShort": "閒置"
+  },
+  "continueInCli": {
+    "title": "在 CLI 中開啟這個對話？",
+    "body": "對話會在 Claude Code 終端機中繼續。在那裡開啟期間，這裡的對話為唯讀，避免兩邊同時寫入。在終端機中離開 Claude（<mono>/exit</mono>）就能再從這裡輸入。",
+    "confirm": "在終端機中開啟"
+  },
+  "close": {
+    "title": "關閉這個終端機？",
+    "body": "<mono>{{process}}</mono> 仍在其中執行。關閉終端機會停止它。",
+    "confirm": "關閉終端機",
+    "aria": "關閉 {{label}}"
+  },
+  "rename": {
+    "title": "重新命名終端機",
+    "body": "留空則顯示其中執行的程式。",
+    "aria": "重新命名 {{label}}"
+  },
+  "menu": {
+    "openChatInCli": "在 CLI 中開啟這個對話",
+    "openChatInCliNote": "在 Claude Code 中繼續這段對話",
+    "terminal": "終端機",
+    "terminalNote": "在專案根目錄",
+    "terminalInFolder": "在資料夾中開啟終端機…",
+    "terminalInFolderNote": "選擇專案中的資料夾",
+    "claudeCli": "Claude Code (CLI)",
+    "claudeCliNote": "在終端機中開新的 Claude 工作階段"
+  },
+  "newTerminal": "新終端機",
+  "moreKinds": "更多終端機類型",
+  "chooseTerminal": "選擇終端機",
+  "terminal": "終端機",
+  "terminals": "終端機",
+  "tabTitle": "{{label}}{{cwd}} · 按兩下重新命名",
+  "dismiss": "關閉",
+  "emptyProject": "此專案沒有開啟的終端機。",
+  "empty": "沒有開啟的終端機。",
+  "picker": {
+    "title": "在以下位置開啟終端機…",
+    "openHere": "在這裡開啟",
+    "projectRoot": "專案根目錄",
+    "noFolders": "裡面沒有資料夾。在這裡開啟終端機。"
+  },
+  "pane": {
+    "closed": "[此終端機已關閉]",
+    "reconnecting": "[連線中斷，重新連線中…]"
+  }
+}

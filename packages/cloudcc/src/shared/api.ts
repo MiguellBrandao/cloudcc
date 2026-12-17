@@ -1,7 +1,7 @@
 // Shared contract between the CloudCC server (src/server) and the web app (web/).
 // Every REST route is under /api, JSON in and out, authenticated with the
 // `cloudcc_session` HttpOnly cookie (except /api/status, /api/setup/*, /api/auth/login).
-// Errors: non-2xx with body { error: string }.
+// Errors: non-2xx with body ApiErrorBody { error: string, code?, params? }.
 
 export type OsKind = 'mac' | 'win' | 'linux';
 export type PermissionMode = 'default' | 'acceptEdits' | 'plan' | 'auto' | 'bypassPermissions';
@@ -146,8 +146,53 @@ export interface ProjectDetailResponse {
 
 // ---------- transcript ----------
 
+// ---------- translatable server text ----------
+// The server sends English text plus a stable code and params; the web app shows its own translation of the code
+// (locales/*/errors.json and chat.json) and falls back to the English text for codes it does not know.
+
+export type MessageParams = Record<string, string | number>;
+
+/** Body of every failed /api request: { error: English text, code?, params? } */
+export interface ApiErrorBody { error: string; code?: ErrorCode; params?: MessageParams }
+
+export type ErrorCode =
+  | 'crossSite' | 'notFound' | 'badRequest' | 'notSignedIn'
+  // setup and sign-in
+  | 'setupComplete' | 'setupLink' | 'usernameFormat' | 'passwordWeak' | 'loginLocked' | 'loginInvalid'
+  | 'passkeyUnknown' | 'currentPasswordWrong' | 'newPasswordWeak' | 'totpWrong' | 'wrongPassword'
+  | 'passkeyExpired' | 'passkeyHttps' | 'passkeyVerifyFailed' | 'passkeyNameNeeded' | 'passkeyNotFound' | 'noAccount'
+  // profiles, projects, chats
+  | 'unknownProfile' | 'keepOneProfile' | 'unknownProject' | 'sessionNotFound' | 'folderNotFound'
+  | 'chatBusyInCli' | 'chooseFile' | 'fileTooLarge25' | 'imageTooLarge'
+  // files
+  | 'outsideProject' | 'isFolder' | 'absolutePathNeeded' | 'fileMissing' | 'notRegularFile' | 'nameExists'
+  | 'deleteProjectRoot' | 'badFileName'
+  // terminals
+  | 'terminalPickFolder' | 'terminalFolderMissing' | 'terminalFolderOutside' | 'tooManyProjectTerminals'
+  | 'tooManyTerminals' | 'terminalStartFailed' | 'terminalClosed'
+  // plugins, skills, connectors
+  | 'claudeNotFound' | 'claudeTimeout' | 'claudeRunFailed' | 'skillNameFormat' | 'pluginNameFormat' | 'pickProjectFirst'
+  | 'pickSource' | 'skillNotFound' | 'skillDescriptionNeeded' | 'skillDescriptionTooLong' | 'skillTooLong' | 'skillExists'
+  | 'skillLinked' | 'connectorNameFormat' | 'pickScope' | 'pickProjectForScope' | 'commandNeeded' | 'confirmLocalServer'
+  | 'urlNeeded' | 'pickServerType' | 'connectorNotRemovable' | 'pickConnectorProject' | 'connectorToggleNeedsProject'
+  | 'settingsRace' | 'pluginNotInstalled' | 'pickInstallScope' | 'pickProjectForInstall' | 'confirmPluginInstall'
+  | 'installRefusedInSession' | 'installRefused' | 'builtinOffOnly' | 'pluginNotInSkillsFolder' | 'pluginManagedElsewhere'
+  | 'openProjectToRemovePlugin' | 'orgManaged' | 'marketplaceSource' | 'pluginNotFoundInSkills' | 'pluginLinked'
+  | 'alreadyInSkills' | 'badFilePath' | 'fileNotFound' | 'notAFile' | 'fileTooLarge' | 'outsidePlugin' | 'linkedFolder'
+  | 'fileExists' | 'removeWholePlugin' | 'chooseZip' | 'zipNoManifest' | 'uploadedPluginName' | 'uploadExpired'
+  | 'confirmUpload' | 'uploadExists';
+
+/** A status line from CloudCC in a chat. 'limit' params: { limit: 'fiveHour' | 'weekly' | 'usage', resetsAt?: ms } */
+export type NoticeCode =
+  | 'interrupted' | 'deniedCommand' | 'deniedTool' | 'ultracodeFailed' | 'settingFailed'
+  | 'authFailed' | 'rateLimit' | 'billing' | 'overloaded' | 'maxOutput' | 'apiError' | 'maxTurns'
+  | 'limitReached' | 'limitWarning';
+
+/** A background agent or command that ended: the client builds the line "Agent “X” finished · 1m 47s" from it. */
+export interface TaskLine { kind: 'agent' | 'command' | 'task'; label?: string; status: string; durationMs?: number }
+
 export type Block =
-  | { type: 'text'; text: string }
+  | { type: 'text'; text: string; /** set on the quiet line for an ended background task */ task?: TaskLine }
   | { type: 'thinking'; text: string }
   | { type: 'tool_use'; id: string; name: string; input: Record<string, unknown> }
   | { type: 'tool_result'; toolUseId: string; content: string; isError: boolean }
@@ -155,7 +200,7 @@ export type Block =
   /** a non-image attachment on a user message (a PDF, or a text file sent inline) */
   | { type: 'file'; name: string; mediaType?: string }
   /** a status line in the conversation: interrupted, blocked, error, usage limit */
-  | { type: 'notice'; tone: 'info' | 'warn' | 'error'; text: string };
+  | { type: 'notice'; tone: 'info' | 'warn' | 'error'; text: string; code?: NoticeCode; params?: MessageParams };
 
 export interface ChatMessage {
   id: string;
@@ -582,7 +627,11 @@ export interface PluginDetails {
 /** Result of anything that changes plugins, skills or connectors. */
 export interface PluginActionResult {
   ok: true;
+  /** English text; Claude Code's own message when it gave one */
   message?: string;
+  /** set when the message is CloudCC's own, so the web app can translate it */
+  code?: 'added' | 'removed' | 'installed' | 'updated' | 'marketplaceAdded' | 'marketplacesUpdated';
+  params?: MessageParams;
   /** idle chats of this profile that picked the change up now; busy ones get it in their next chat */
   reloaded: number;
   pending: number;
@@ -594,6 +643,8 @@ export interface PluginCommandApproval {
   command: string;
   sha256: string;
   message: string;
+  /** the command differs from the one the person approved before (message says so too) */
+  changed?: boolean;
   /** link: the folder the command prints is used in place; copy: it is copied into Claude Code's plugin cache */
   mode?: string;
 }

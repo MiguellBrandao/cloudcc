@@ -1,0 +1,23 @@
+{
+  "title": "Akun dan penggunaan",
+  "manage": "Kelola penggunaan di claude.ai",
+  "refresh": "Muat ulang",
+  "sameAsCli": "Angka yang sama dengan /usage di Claude Code, dibaca dari setiap akun.",
+  "planUsage": "Penggunaan paket",
+  "usage": "Penggunaan",
+  "asking": "Menanyakan Claude Code…",
+  "noProfile": "Tidak ada profil Claude yang aktif. Aktifkan satu di Pengaturan, Profil Claude.",
+  "plan": "Claude {{plan}}",
+  "account": "Akun Claude",
+  "limits": {
+    "fiveHour": "Batas 5 jam",
+    "weekly": "Batas mingguan",
+    "opus": "Batas Opus",
+    "sonnet": "Batas Sonnet",
+    "scoped": "Batas {{name}}"
+  },
+  "readError": "Tidak dapat membaca penggunaan: {{error}}",
+  "notApplicable": "Batas paket tidak berlaku untuk akun ini (API key atau penyedia cloud).",
+  "limitReached": "Batas tercapai",
+  "resets": "Reset {{at}} · dalam {{in}}"
+}

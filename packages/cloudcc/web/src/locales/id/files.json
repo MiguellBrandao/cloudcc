@@ -1,0 +1,54 @@
+{
+  "discard": {
+    "title": "Buang perubahan yang belum disimpan?",
+    "body": "Perubahanmu pada {{path}} akan hilang."
+  },
+  "saved": "Tersimpan",
+  "uploaded_one": "{{count}} file diunggah",
+  "uploaded_other": "{{count}} file diunggah",
+  "create": {
+    "file": "File baru",
+    "folder": "Folder baru"
+  },
+  "delete": {
+    "title": "Hapus {{path}}?",
+    "body": "Ini menghapusnya dari disk. Tidak bisa dibatalkan dari sini."
+  },
+  "renameItem": "Ganti nama {{name}}",
+  "deleteItem": "Hapus {{name}}",
+  "filter": {
+    "label": "Saring file",
+    "placeholder": "Saring…"
+  },
+  "uploadFiles": "Unggah file",
+  "columns": {
+    "name": "Nama",
+    "size": "Ukuran",
+    "modified": "Diubah"
+  },
+  "emptyFolder": "Folder ini kosong.",
+  "dropToUpload": "Letakkan file di sini untuk mengunggah",
+  "dropToUploadWide": "Letakkan file di sini untuk mengunggah. Klik file untuk membukanya.",
+  "editor": {
+    "backToFiles": "Kembali ke file",
+    "closeFile": "Tutup file",
+    "unsaved": "Perubahan belum disimpan",
+    "reload": "Muat ulang",
+    "download": "Unduh",
+    "openInNewTab": "Buka di tab baru",
+    "tooLarge": "File ini terlalu besar untuk diedit di sini ({{size}}). Gunakan Unduh atau Buka di tab baru.",
+    "binary": "File biner ({{size}}). Gunakan Unduh atau Buka di tab baru."
+  },
+  "viewer": {
+    "position": "{{index}} dari {{total}}",
+    "attached": "Dilampirkan ke pesan",
+    "openFullSize": "Buka ukuran penuh",
+    "openFullSizeTitle": "Buka ukuran penuh di tab baru",
+    "closeEsc": "Tutup (Esc)",
+    "imageFailed": "Gambar ini tidak dapat dimuat. Mungkin tidak ada, atau terlalu besar.",
+    "previousImage": "Gambar sebelumnya",
+    "nextImage": "Gambar berikutnya",
+    "binary": "Ini file biner ({{size}}), jadi tidak ada yang bisa ditampilkan di sini.",
+    "truncated": "Menampilkan {{shown}} pertama dari {{size}}."
+  }
+}

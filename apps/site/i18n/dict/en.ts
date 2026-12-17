@@ -1,0 +1,102 @@
+const en = {
+  meta: {
+    title: 'CloudCC · your own cloud for Claude Code',
+    description:
+      'Open source web UI for Claude Code that runs on your computer. Open your projects, chats, live sessions, shell, files and git from your phone, laptop or your own domain. One command: npx cloudcc.',
+    keywords: ['Claude Code', 'Claude Code web UI', 'Claude Code mobile', 'remote Claude Code', 'self-hosted', 'AI coding agent', 'terminal', 'cloudcc'],
+  },
+  nav: {
+    features: 'Features',
+    how: 'How it works',
+    remote: 'Remote access',
+    docs: 'Docs',
+    star: 'Star on GitHub',
+    openMenu: 'Open menu',
+    closeMenu: 'Close menu',
+    main: 'Main',
+    mobile: 'Mobile',
+    language: 'Language',
+  },
+  install: {
+    label: 'Install method',
+    npxHint: 'Needs Node.js 22+. Opens your browser when it is ready.',
+    curlHint: 'Checks for Node.js, then installs and starts CloudCC.',
+    psHint: 'PowerShell. No admin rights needed.',
+    copy: 'Copy',
+    copied: 'Copied',
+    copyCommand: 'Copy command',
+  },
+  hero: {
+    badge: 'Open source · for Claude Code · macOS, Windows & Linux',
+    title1: 'Your own cloud',
+    title2: 'for Claude Code.',
+    lead: 'Runs on your computer. Open your projects, chats and live sessions from your phone, laptop or your own domain.',
+    docs: 'Read the docs',
+  },
+  mock: {
+    projects: 'Projects',
+    running: 'Running',
+    task: 'Coupon codes at checkout',
+    user: 'Add coupon codes to the checkout. Percent discounts only for now.',
+    claude: 'I’ll apply the discount to every line item and run the tests.',
+    passed: '8 passed',
+    composer: 'Ask Claude… / for commands, @ for files',
+  },
+  features: {
+    eyebrow: 'Features',
+    title: 'Everything Claude Code does. Now in a browser.',
+    chat: ['Full chat', 'Models, reasoning effort, Auto, Plan, Accept edits and Manual modes. Attachments, slash commands, token usage.'],
+    shell: ['Real shell', 'The Claude CLI in a real terminal, with tabs and a key row for your phone keyboard.'],
+    projects: ['Projects and chats', 'Reads every .claude folder you have and separates projects from loose chats, automatically.'],
+    files: ['File manager', 'Browse, edit, upload and download files in any project.'],
+    git: ['Source control', 'Diffs, commits, branches, push and pull with your GitHub or GitLab account.'],
+    phone: ['Built for your phone', 'Installable as an app, so approving a command from the couch takes one tap.'],
+  },
+  how: {
+    eyebrow: 'How it works',
+    title: 'One command. Then forget it’s there.',
+    run: {
+      title: '1. Run it',
+      body: 'Finds your Claude folders and opens the setup page in your browser on its own.',
+      found: '2 profiles · 34 projects',
+      listening: 'Running on localhost:4317',
+      opening: 'Opening your browser…',
+    },
+    setup: {
+      title: '2. Set it up in the browser',
+      body: 'A short wizard: account, Claude profiles, Git and remote access.',
+      account: 'Account and password',
+      github: 'GitHub connected',
+      twoFactor: 'Two-factor (optional)',
+    },
+    always: {
+      title: '3. Always on',
+      body: 'Registers as a native background service on macOS, Windows or Linux.',
+      login: 'Starts when you log in',
+    },
+  },
+  remote: {
+    eyebrow: 'Remote access',
+    title: 'No open ports. Your own domain.',
+    lead: 'Pick how you reach your computer. CloudCC handles the tunnel, the certificate and the login.',
+    lan: ['Local network', 'Same Wi-Fi, scan a QR code'],
+    tailscale: ['Tailscale', 'Private network for your devices, no domain needed'],
+    domain: ['Custom domain', 'Cloudflare Tunnel with your domain, automatic HTTPS'],
+    proxy: ['Advanced: bring your own proxy', 'Caddy, nginx, a VPS… point it at the local port'],
+    free: 'free',
+    recommended: 'recommended',
+    manual: 'manual',
+  },
+  cta: {
+    title: 'Up and running in 30 seconds.',
+    docs: 'Read the docs',
+  },
+  footer: {
+    legal: '© 2026 CloudCC · MIT License · Community project, not affiliated with Anthropic.',
+    docs: 'Docs',
+    changelog: 'Changelog',
+  },
+};
+
+export type Dict = typeof en;
+export default en;

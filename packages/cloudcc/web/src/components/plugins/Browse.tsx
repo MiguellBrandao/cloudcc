@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Check, Download, Puzzle, RefreshCw } from 'lucide-react';
 import type { AvailablePluginsResponse } from '@shared/api';
 import { errMsg } from '../../lib/api';
@@ -10,6 +11,7 @@ const PAGE = 30;
 
 /** The plugin catalog of the profile's marketplaces: most installed first, or search. */
 export function Browse({ target, query, onOpen, version }: { target: PluginTarget; query: string; onOpen: (id: string) => void; version: number }) {
+  const { t } = useTranslation(['plugins', 'common']);
   const [market, setMarket] = useState('');
   const [data, setData] = useState<AvailablePluginsResponse | null>(null);
   const [items, setItems] = useState<AvailablePluginsResponse['items']>([]);
@@ -36,19 +38,19 @@ export function Browse({ target, query, onOpen, version }: { target: PluginTarge
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <div className="text-[13px] text-muted flex-1 min-w-[200px]">
-          {q ? `${data?.total ?? '…'} results for "${q}"` : 'Popular plugins, most installed first'}
-          {data && <span className="text-dim"> · catalog read {timeAgo(data.cachedAt)}</span>}
+          {q ? (data ? t('browse.results', { count: data.total, query: q }) : '…') : t('browse.popular')}
+          {data && <span className="text-dim"> · {t('browse.catalogRead', { when: timeAgo(data.cachedAt) })}</span>}
         </div>
         {data && data.marketplaces.length > 1 && (
-          <Select label="Marketplace" value={market} onChange={setMarket} className="w-[230px] max-[520px]:w-full"
-            options={[{ value: '', label: 'All marketplaces' }, ...data.marketplaces.map((m) => ({ value: m, label: m }))]} />
+          <Select label={t('browse.marketplace')} value={market} onChange={setMarket} className="w-[230px] max-[520px]:w-full"
+            options={[{ value: '', label: t('browse.allMarketplaces') }, ...data.marketplaces.map((m) => ({ value: m, label: m }))]} />
         )}
-        <button type="button" onClick={() => setFresh((n) => n + 1)} title="Read the catalog again" aria-label="Refresh catalog" className="w-10 h-10 rounded-[10px] border border-line bg-transparent text-muted hover:text-fg inline-flex items-center justify-center"><RefreshCw size={15} /></button>
+        <button type="button" onClick={() => setFresh((n) => n + 1)} title={t('browse.refreshTitle')} aria-label={t('browse.refreshLabel')} className="w-10 h-10 rounded-[10px] border border-line bg-transparent text-muted hover:text-fg inline-flex items-center justify-center"><RefreshCw size={15} /></button>
       </div>
       {err && <ErrorNote>{err}</ErrorNote>}
       {!err && !loading && items.length === 0 && (
-        <EmptyState icon={<Puzzle size={26} />} title={q ? 'No plugins match' : 'No plugins to browse'}>
-          {q ? 'Try other words.' : 'Add a marketplace from the Add menu to see its plugins here.'}
+        <EmptyState icon={<Puzzle size={26} />} title={q ? t('browse.noneMatch') : t('browse.none')}>
+          {q ? t('browse.noneMatchHint') : t('browse.noneHint')}
         </EmptyState>
       )}
       <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))' }}>
@@ -60,7 +62,7 @@ export function Browse({ target, query, onOpen, version }: { target: PluginTarge
                 <span className="block font-semibold text-[15px] truncate">{p.name}</span>
                 <span className="block text-[12px] text-dim truncate">{p.marketplace}</span>
               </span>
-              {p.installed ? <span className="inline-flex items-center gap-1 text-[12px] text-ok shrink-0"><Check size={13} />Installed</span>
+              {p.installed ? <span className="inline-flex items-center gap-1 text-[12px] text-ok shrink-0"><Check size={13} />{t('browse.installed')}</span>
                 : p.installCount !== undefined && <span className="inline-flex items-center gap-1 text-[12px] text-muted shrink-0"><Download size={12} />{formatCount(p.installCount)}</span>}
             </div>
             {p.description && <div className="text-[13px] text-muted leading-snug line-clamp-2">{p.description}</div>}
@@ -69,7 +71,7 @@ export function Browse({ target, query, onOpen, version }: { target: PluginTarge
       </div>
       {loading && <div className="flex justify-center py-4"><Spinner /></div>}
       {!loading && data && items.length < data.total && (
-        <Button className="self-center" onClick={() => setPage((n) => n + 1)}>Show more ({data.total - items.length} left)</Button>
+        <Button className="self-center" onClick={() => setPage((n) => n + 1)}>{t('browse.showMore', { count: data.total - items.length })}</Button>
       )}
     </div>
   );

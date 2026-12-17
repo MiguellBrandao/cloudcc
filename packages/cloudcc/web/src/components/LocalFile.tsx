@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, FileText, Image as ImageIcon, Maximize2, X }
 import type { LocalFileResponse } from '@shared/api';
 import { api, errMsg, qs } from '../lib/api';
 import { formatBytes } from '../lib/format';
+import { useTranslation } from 'react-i18next';
 import { FloatBox } from './FloatBox';
 import { cx, Spinner } from './ui';
 
@@ -91,6 +92,7 @@ async function openFullSize(src: string) {
 
 /** Full-screen image viewer: dark backdrop, the image alone in the middle, name and path on top. */
 export function Lightbox({ items, start, onClose }: { items: LightboxImage[]; start: number; onClose: () => void }) {
+  const { t } = useTranslation(['files', 'common']);
   const [i, setI] = useState(Math.min(Math.max(0, start), items.length - 1));
   const [bad, setBad] = useState<Set<number>>(new Set());
   const many = items.length > 1;
@@ -111,23 +113,23 @@ export function Lightbox({ items, start, onClose }: { items: LightboxImage[]; st
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="relative shrink-0 flex items-start justify-center px-28 pt-4 pb-3 pointer-events-none max-[600px]:px-4 max-[600px]:pt-16">
         <div className="text-center min-w-0 pointer-events-auto">
-          <div className="text-[14px] font-medium text-white truncate">{it.name}{many && <span className="text-white/50 font-normal"> · {i + 1} of {items.length}</span>}</div>
-          <div className={cx('text-[12px] text-white/55 truncate mt-0.5', it.path && 'font-mono')} title={it.path}>{it.path ?? 'Attached to the message'}</div>
+          <div className="text-[14px] font-medium text-white truncate">{it.name}{many && <span className="text-white/50 font-normal"> · {t('viewer.position', { index: i + 1, total: items.length })}</span>}</div>
+          <div className={cx('text-[12px] text-white/55 truncate mt-0.5', it.path && 'font-mono')} title={it.path}>{it.path ?? t('viewer.attached')}</div>
         </div>
         <div className="absolute right-3 top-3 flex gap-2 pointer-events-auto">
-          <button type="button" aria-label="Open full size" title="Open full size in a new tab" onClick={() => void openFullSize(it.src)} className={iconBtn}><Maximize2 size={17} /></button>
-          <button type="button" aria-label="Close" title="Close (Esc)" onClick={onClose} className={iconBtn}><X size={19} /></button>
+          <button type="button" aria-label={t('viewer.openFullSize')} title={t('viewer.openFullSizeTitle')} onClick={() => void openFullSize(it.src)} className={iconBtn}><Maximize2 size={17} /></button>
+          <button type="button" aria-label={t('common:actions.close')} title={t('viewer.closeEsc')} onClick={onClose} className={iconBtn}><X size={19} /></button>
         </div>
       </div>
       <div className="flex-1 min-h-0 flex items-center justify-center px-4 pb-6 min-[700px]:px-20" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
         {bad.has(i)
-          ? <div className="text-[14px] text-white/70">This image could not be loaded. It may not exist, or it is too large.</div>
+          ? <div className="text-[14px] text-white/70">{t('viewer.imageFailed')}</div>
           : <img key={it.src} src={it.src} alt={it.name} onError={() => setBad((b) => new Set(b).add(i))} className="max-w-full max-h-full object-contain rounded-md shadow-[0_10px_40px_rgba(0,0,0,.6)]" />}
       </div>
       {many && (
         <>
-          <button type="button" aria-label="Previous image" onClick={() => go(-1)} className={cx(iconBtn, 'absolute left-4 top-1/2 -translate-y-1/2')}><ChevronLeft size={20} /></button>
-          <button type="button" aria-label="Next image" onClick={() => go(1)} className={cx(iconBtn, 'absolute right-4 top-1/2 -translate-y-1/2')}><ChevronRight size={20} /></button>
+          <button type="button" aria-label={t('viewer.previousImage')} onClick={() => go(-1)} className={cx(iconBtn, 'absolute left-4 top-1/2 -translate-y-1/2')}><ChevronLeft size={20} /></button>
+          <button type="button" aria-label={t('viewer.nextImage')} onClick={() => go(1)} className={cx(iconBtn, 'absolute right-4 top-1/2 -translate-y-1/2')}><ChevronRight size={20} /></button>
         </>
       )}
     </div>,
@@ -136,6 +138,7 @@ export function Lightbox({ items, start, onClose }: { items: LightboxImage[]; st
 }
 
 export function LocalFileViewer({ path, onClose }: { path: string; onClose: () => void }) {
+  const { t } = useTranslation(['files', 'common']);
   const image = isImagePath(path) && !/\.svg$/i.test(path);
   const [file, setFile] = useState<LocalFileResponse | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -154,16 +157,16 @@ export function LocalFileViewer({ path, onClose }: { path: string; onClose: () =
   let body: React.ReactNode;
   if (image) {
     body = imgErr
-      ? <div className="p-6 text-[13.5px] text-del">This image could not be loaded. It may not exist, or it is too large.</div>
+      ? <div className="p-6 text-[13.5px] text-del">{t('viewer.imageFailed')}</div>
       : <div className="flex-1 min-h-0 overflow-auto flex items-center justify-center p-3 bg-deep"><img src={rawUrl(path)} alt={baseName(path)} onError={() => setImgErr(true)} className="max-w-full max-h-[72dvh] object-contain" /></div>;
   } else if (err) body = <div className="p-6 text-[13.5px] text-del">{err}</div>;
-  else if (!file) body = <div className="p-6 flex items-center gap-2 text-muted text-[13.5px]"><Spinner size={14} />Loading…</div>;
+  else if (!file) body = <div className="p-6 flex items-center gap-2 text-muted text-[13.5px]"><Spinner size={14} />{t('common:status.loading')}</div>;
   else if (file.binary && file.mediaType.startsWith('image/')) body = <div className="flex-1 min-h-0 overflow-auto flex items-center justify-center p-3 bg-deep"><img src={rawUrl(path)} alt={baseName(path)} className="max-w-full max-h-[72dvh] object-contain" /></div>;
-  else if (file.binary) body = <div className="p-6 text-[13.5px] text-muted">This is a binary file ({formatBytes(file.size)}), so there is nothing to show here.</div>;
+  else if (file.binary) body = <div className="p-6 text-[13.5px] text-muted">{t('viewer.binary', { size: formatBytes(file.size) })}</div>;
   else body = (
     <div className="flex-1 min-h-0 overflow-auto bg-deep">
       <pre className="m-0 p-3.5 font-mono text-[12.5px] leading-relaxed text-soft whitespace-pre">{file.content}</pre>
-      {file.truncated && <div className="px-3.5 pb-3 text-[12px] text-muted">Showing the first {formatBytes(file.content.length)} of {formatBytes(file.size)}.</div>}
+      {file.truncated && <div className="px-3.5 pb-3 text-[12px] text-muted">{t('viewer.truncated', { shown: formatBytes(file.content.length), size: formatBytes(file.size) })}</div>}
     </div>
   );
 

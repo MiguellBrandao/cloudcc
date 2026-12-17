@@ -1,0 +1,63 @@
+{
+  "keys": {
+    "shiftTabMode": "⇧Tab Modus",
+    "shiftTabAria": "Umschalt Tab, Modus wechseln",
+    "arrowUp": "Pfeil hoch",
+    "arrowDown": "Pfeil runter",
+    "quickKeys": "Schnelltasten"
+  },
+  "state": {
+    "running": "Aktiv",
+    "idle": "Inaktiv",
+    "exitedWithCode": "Beendet mit Code {{code}}",
+    "exited": "beendet",
+    "exitedCode": "beendet · Code {{code}}",
+    "runningProcess": "führt {{process}} aus",
+    "idleShort": "inaktiv"
+  },
+  "continueInCli": {
+    "title": "Diesen Chat in der CLI öffnen?",
+    "body": "Die Unterhaltung geht in einem Claude Code-Terminal weiter. Solange sie dort offen ist, ist der Chat hier schreibgeschützt, damit nie beide gleichzeitig schreiben. Beende Claude im Terminal (<mono>/exit</mono>), um hier wieder zu schreiben.",
+    "confirm": "Im Terminal öffnen"
+  },
+  "close": {
+    "title": "Dieses Terminal schließen?",
+    "body": "<mono>{{process}}</mono> läuft darin noch. Schließen beendet es.",
+    "confirm": "Terminal schließen",
+    "aria": "{{label}} schließen"
+  },
+  "rename": {
+    "title": "Terminal umbenennen",
+    "body": "Leer lassen, um das darin laufende Programm anzuzeigen.",
+    "aria": "{{label}} umbenennen"
+  },
+  "menu": {
+    "openChatInCli": "Diesen Chat in der CLI öffnen",
+    "openChatInCliNote": "Diese Unterhaltung in Claude Code fortsetzen",
+    "terminal": "Terminal",
+    "terminalNote": "Im Projektstamm",
+    "terminalInFolder": "Terminal in Ordner…",
+    "terminalInFolderNote": "Einen Ordner im Projekt wählen",
+    "claudeCli": "Claude Code (CLI)",
+    "claudeCliNote": "Eine neue Claude-Session im Terminal"
+  },
+  "newTerminal": "Neues Terminal",
+  "moreKinds": "Weitere Terminal-Arten",
+  "chooseTerminal": "Terminal wählen",
+  "terminal": "Terminal",
+  "terminals": "Terminals",
+  "tabTitle": "{{label}}{{cwd}} · Doppelklick zum Umbenennen",
+  "dismiss": "Ausblenden",
+  "emptyProject": "Keine offenen Terminals in diesem Projekt.",
+  "empty": "Keine offenen Terminals.",
+  "picker": {
+    "title": "Terminal öffnen in…",
+    "openHere": "Hier öffnen",
+    "projectRoot": "Projektstamm",
+    "noFolders": "Keine Unterordner. Öffne das Terminal hier."
+  },
+  "pane": {
+    "closed": "[dieses Terminal wurde geschlossen]",
+    "reconnecting": "[Verbindung verloren, verbinde neu…]"
+  }
+}

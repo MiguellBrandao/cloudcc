@@ -1,0 +1,71 @@
+{
+  "mainNavigation": "기본 탐색",
+  "home": "홈",
+  "running": "실행 중",
+  "projects": "프로젝트",
+  "chats": "채팅",
+  "plugins": "Plugin",
+  "settings": "설정",
+  "usage": "사용량",
+  "search": "검색",
+  "searchShortcut": "검색 (Ctrl+K)",
+  "newSession": "새 세션",
+  "newChat": "새 채팅",
+  "seeAll": "모두 보기",
+  "recentProjects": "최근 프로젝트",
+  "recentChats": "최근 채팅",
+  "noProjects": "아직 프로젝트가 없어요",
+  "allProfiles": "모든 프로필 ({{count}})",
+  "profile": "프로필",
+  "signOut": "로그아웃",
+  "remote": {
+    "public": "공개 링크",
+    "lan": "로컬 네트워크",
+    "local": "이 컴퓨터에서만",
+    "copy": "주소 복사"
+  },
+  "palette": {
+    "placeholder": "프로젝트, 채팅, 설정 검색…",
+    "nothingFound": "\"{{query}}\"에 대한 결과가 없어요.",
+    "move": "<kbd>↑↓</kbd> 이동",
+    "open": "<kbd>enter</kbd> 열기",
+    "anywhere": "어디서나 ⌘K / Ctrl+K",
+    "groups": {
+      "running": "실행 중",
+      "projects": "프로젝트",
+      "newChat": "새 채팅",
+      "chats": "채팅",
+      "goTo": "이동"
+    },
+    "needsApproval": "승인 필요",
+    "runningHint": "실행 중",
+    "newChatIn": "{{name}}에서 새 채팅",
+    "pages": {
+      "home": "홈",
+      "projects": "모든 프로젝트",
+      "chats": "모든 채팅",
+      "running": "실행 중인 세션",
+      "remote": "설정: 원격 액세스",
+      "security": "설정: 보안",
+      "profiles": "설정: Claude 프로필",
+      "git": "설정: Git 계정",
+      "service": "설정: 상시 실행",
+      "appearance": "설정: 화면 표시"
+    }
+  },
+  "project": {
+    "back": "뒤로",
+    "sections": "프로젝트 섹션",
+    "tabs": {
+      "chats": "채팅",
+      "terminal": "터미널",
+      "files": "파일",
+      "git": "소스 제어"
+    },
+    "changes_one": "변경 {{count}}개",
+    "changes_other": "변경 {{count}}개",
+    "pluginsTitle": "이 프로젝트의 Plugin, Skill, 커넥터",
+    "pluginsForProject": "이 프로젝트의 Plugin",
+    "plugins": "Plugin"
+  }
+}

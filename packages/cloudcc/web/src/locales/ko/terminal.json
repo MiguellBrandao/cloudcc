@@ -1,0 +1,63 @@
+{
+  "keys": {
+    "shiftTabMode": "⇧Tab 모드",
+    "shiftTabAria": "Shift Tab, 모드 변경",
+    "arrowUp": "위쪽 화살표",
+    "arrowDown": "아래쪽 화살표",
+    "quickKeys": "빠른 키"
+  },
+  "state": {
+    "running": "실행 중",
+    "idle": "유휴",
+    "exitedWithCode": "코드 {{code}}(으)로 종료됨",
+    "exited": "종료됨",
+    "exitedCode": "종료됨 · 코드 {{code}}",
+    "runningProcess": "{{process}} 실행 중",
+    "idleShort": "유휴"
+  },
+  "continueInCli": {
+    "title": "이 채팅을 CLI에서 열까요?",
+    "body": "대화는 Claude Code 터미널에서 이어져요. 그곳에서 열려 있는 동안 여기 채팅은 읽기 전용이라, 두 곳에서 동시에 쓰는 일은 없어요. 여기서 다시 쓰려면 터미널에서 Claude를 종료(<mono>/exit</mono>)하세요.",
+    "confirm": "터미널에서 열기"
+  },
+  "close": {
+    "title": "이 터미널을 닫을까요?",
+    "body": "<mono>{{process}}</mono>이(가) 아직 실행 중이에요. 터미널을 닫으면 중지돼요.",
+    "confirm": "터미널 닫기",
+    "aria": "{{label}} 닫기"
+  },
+  "rename": {
+    "title": "터미널 이름 바꾸기",
+    "body": "비워 두면 실행 중인 프로그램 이름이 표시돼요.",
+    "aria": "{{label}} 이름 바꾸기"
+  },
+  "menu": {
+    "openChatInCli": "이 채팅을 CLI에서 열기",
+    "openChatInCliNote": "이 대화를 Claude Code에서 계속",
+    "terminal": "터미널",
+    "terminalNote": "프로젝트 루트에서",
+    "terminalInFolder": "폴더에서 터미널 열기…",
+    "terminalInFolderNote": "프로젝트 안의 폴더 선택",
+    "claudeCli": "Claude Code (CLI)",
+    "claudeCliNote": "터미널에서 새 Claude 세션"
+  },
+  "newTerminal": "새 터미널",
+  "moreKinds": "다른 종류의 터미널",
+  "chooseTerminal": "터미널 선택",
+  "terminal": "터미널",
+  "terminals": "터미널",
+  "tabTitle": "{{label}}{{cwd}} · 두 번 클릭하여 이름 바꾸기",
+  "dismiss": "닫기",
+  "emptyProject": "이 프로젝트에 열린 터미널이 없어요.",
+  "empty": "열린 터미널이 없어요.",
+  "picker": {
+    "title": "터미널을 열 위치…",
+    "openHere": "여기서 열기",
+    "projectRoot": "프로젝트 루트",
+    "noFolders": "안에 폴더가 없어요. 여기서 터미널을 여세요."
+  },
+  "pane": {
+    "closed": "[이 터미널은 닫혔어요]",
+    "reconnecting": "[연결이 끊겼어요. 다시 연결하는 중…]"
+  }
+}

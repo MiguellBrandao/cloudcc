@@ -5,23 +5,26 @@ import {
 import type { Attachment, ChatMessage, CommandInfo, EffortLevel, FileEntry, MetaResponse, PermissionMode } from '@shared/api';
 import { api, qs } from '../../lib/api';
 import { useApp } from '../../lib/appContext';
-import { fileToBase64 } from '../../lib/format';
+import { fileToBase64, formatNumber } from '../../lib/format';
 import { useIsMobile } from '../../lib/useMedia';
 import { cx } from '../ui';
 import { FloatBox } from '../FloatBox';
 import { UsageBox } from '../UsageWidgets';
 import { AgentMapPanel, useAgentActivity } from './AgentMap';
 import { InstructionsBox, McpBox, SlashCommandsBox, StatusBox, mergeCommands } from './Panels';
-import { EFFORT_LABEL, EffortSlider, ModelMenu, modelLabelFor } from './ModelMenu';
+import { EffortSlider, ModelMenu, effortLabel, modelLabelFor } from './ModelMenu';
+import { Trans, useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 
 export const MODE_ORDER: PermissionMode[] = ['auto', 'plan', 'acceptEdits', 'default'];
 // desk: no border, tinted; chip: the phone chips above the input, with a border
-const MODE_UI: Record<string, { label: string; icon: React.ReactNode; desk: string; chip: string; hint: string }> = {
-  auto: { label: 'Auto', icon: <Zap size={15} />, desk: 'bg-accent-bg text-accent', chip: 'bg-accent-bg border-accent-line text-accent', hint: 'Claude decides; risky actions are checked' },
-  plan: { label: 'Plan', icon: <ListTodo size={15} />, desk: 'bg-info-bg text-info', chip: 'bg-info-bg border-info-line text-info', hint: 'Plans first, changes nothing' },
-  acceptEdits: { label: 'Accept edits', icon: <Pencil size={15} />, desk: 'bg-ok-bg text-ok', chip: 'bg-ok-bg border-ok-line text-ok', hint: 'File edits run without asking' },
-  default: { label: 'Manual', icon: <Hand size={15} />, desk: 'bg-transparent text-soft hover:bg-hover', chip: 'bg-transparent border-line2 text-soft', hint: 'Asks before every action' },
-  bypassPermissions: { label: 'Bypass', icon: <Zap size={15} />, desk: 'bg-danger-bg text-danger', chip: 'bg-danger-bg border-danger text-danger', hint: 'Never asks' },
+// label and hint: chat.json mode.<key>.label / .hint
+const MODE_UI: Record<string, { key: 'auto' | 'plan' | 'acceptEdits' | 'default' | 'bypassPermissions'; icon: React.ReactNode; desk: string; chip: string }> = {
+  auto: { key: 'auto', icon: <Zap size={15} />, desk: 'bg-accent-bg text-accent', chip: 'bg-accent-bg border-accent-line text-accent' },
+  plan: { key: 'plan', icon: <ListTodo size={15} />, desk: 'bg-info-bg text-info', chip: 'bg-info-bg border-info-line text-info' },
+  acceptEdits: { key: 'acceptEdits', icon: <Pencil size={15} />, desk: 'bg-ok-bg text-ok', chip: 'bg-ok-bg border-ok-line text-ok' },
+  default: { key: 'default', icon: <Hand size={15} />, desk: 'bg-transparent text-soft hover:bg-hover', chip: 'bg-transparent border-line2 text-soft' },
+  bypassPermissions: { key: 'bypassPermissions', icon: <Zap size={15} />, desk: 'bg-danger-bg text-danger', chip: 'bg-danger-bg border-danger text-danger' },
 };
 
 export interface ComposerProps {
@@ -56,7 +59,7 @@ export interface ComposerProps {
 type Panel = 'none' | 'commands' | 'mention' | 'model' | 'mcp' | 'slash-list' | 'status' | 'agents' | 'usage' | 'instructions';
 type LocalAction = Panel | 'new' | 'export' | 'help';
 
-const SOURCE_GROUP: Record<NonNullable<CommandInfo['source']>, string> = { project: 'This project', user: 'Your skills and commands', plugin: 'Plugins', builtin: 'Claude Code' };
+const sourceGroup = (s: NonNullable<CommandInfo['source']>) => i18n.t(`chat:composer.source.${s}`);
 const SOURCE_ORDER: NonNullable<CommandInfo['source']>[] = ['project', 'user', 'plugin', 'builtin'];
 
 interface MenuItem { id: string; group: string; label: string; hint?: React.ReactNode; keywords?: string; run: () => void; right?: React.ReactNode }
@@ -68,6 +71,7 @@ const LOCAL: Record<string, LocalAction> = {
 };
 
 export function Composer(p: ComposerProps) {
+  const { t: tr } = useTranslation(['chat', 'common']);
   const { status, overview } = useApp();
   const mobile = useIsMobile();
   const [text, setText] = useState('');
@@ -191,29 +195,31 @@ export function Composer(p: ComposerProps) {
   const items = useMemo<MenuItem[]>(() => {
     const q = (slashQuery ?? '').toLowerCase().replace(/^\//, '');
     const modeUi = MODE_UI[p.mode] ?? MODE_UI.default;
+    const g = (k: 'context' | 'session' | 'model' | 'customize' | 'account' | 'support') => tr(`composer.group.${k}`);
+    const m = (k: string) => tr(`composer.menu.${k as 'attach'}`);
     const base: MenuItem[] = [
-      { id: 'attach', group: 'Context', label: 'Attach file', keywords: 'upload image', run: () => { dropSlash(); close(); fileRef.current?.click(); } },
-      ...(p.projectId ? [{ id: 'mention', group: 'Context', label: 'Mention a file from this project', keywords: '@', run: () => { setText((t) => (menuQ !== null ? `${t}${t && !t.endsWith(' ') ? ' ' : ''}@` : '@')); close(); taRef.current?.focus(); } }] : []),
-      { id: 'new', group: 'Session', label: 'New session', hint: 'Start fresh in this folder', keywords: 'clear', run: () => runLocal('new') },
-      { id: 'compact', group: 'Session', label: 'Compact conversation', hint: 'Summarize to free context', run: () => { dropSlash(); close(); p.onSend('/compact', []); } },
-      { id: 'export', group: 'Session', label: 'Export session', hint: 'Download as Markdown', run: () => runLocal('export') },
-      { id: 'agents', group: 'Session', label: 'Agents and tasks', hint: activity.agents.length || activity.todos.length ? `${activity.agents.length} agents · ${activity.doneTodos}/${activity.todos.length} tasks` : 'Sub-agents and the task list', keywords: 'todo', run: () => runLocal('agents') },
-      { id: 'model', group: 'Model', label: 'Switch model', right: <span className="text-muted text-[12px]">{modelLabel}</span>, run: () => runLocal('model') },
-      { id: 'effort', group: 'Model', label: `Effort (${EFFORT_LABEL[p.effort]})`, keywords: 'thinking reasoning', right: <EffortSlider value={p.effort} efforts={p.meta?.efforts} onChange={p.onEffort} />, run: () => {
+      { id: 'attach', group: g('context'), label: m('attach'), keywords: 'upload image', run: () => { dropSlash(); close(); fileRef.current?.click(); } },
+      ...(p.projectId ? [{ id: 'mention', group: g('context'), label: m('mention'), keywords: '@', run: () => { setText((t) => (menuQ !== null ? `${t}${t && !t.endsWith(' ') ? ' ' : ''}@` : '@')); close(); taRef.current?.focus(); } }] : []),
+      { id: 'new', group: g('session'), label: m('new'), hint: m('newHint'), keywords: 'clear', run: () => runLocal('new') },
+      { id: 'compact', group: g('session'), label: m('compact'), hint: m('compactHint'), run: () => { dropSlash(); close(); p.onSend('/compact', []); } },
+      { id: 'export', group: g('session'), label: m('export'), hint: m('exportHint'), run: () => runLocal('export') },
+      { id: 'agents', group: g('session'), label: m('agents'), hint: activity.agents.length || activity.todos.length ? tr('composer.menu.agentsCount', { count: activity.agents.length, done: activity.doneTodos, total: activity.todos.length }) : m('agentsHint'), keywords: 'todo', run: () => runLocal('agents') },
+      { id: 'model', group: g('model'), label: m('model'), right: <span className="text-muted text-[12px]">{modelLabel}</span>, run: () => runLocal('model') },
+      { id: 'effort', group: g('model'), label: tr('composer.menu.effort', { effort: effortLabel(p.effort) }), keywords: 'thinking reasoning', right: <EffortSlider value={p.effort} efforts={p.meta?.efforts} onChange={p.onEffort} />, run: () => {
         const list = p.meta?.efforts ?? ['low', 'medium', 'high', 'xhigh', 'max'];
         p.onEffort(list[(list.indexOf(p.effort) + 1) % list.length]);
       } },
-      { id: 'mode', group: 'Model', label: `Mode (${modeUi.label})`, hint: modeUi.hint, keywords: 'permission auto plan manual', run: cycle },
-      { id: 'mcp', group: 'Customize', label: 'MCP servers', hint: 'Connected tools', run: () => runLocal('mcp') },
-      { id: 'slash', group: 'Customize', label: 'Slash commands', hint: 'Skills and custom commands', keywords: 'skills commands', run: () => runLocal('slash-list') },
-      { id: 'instructions', group: 'Customize', label: 'Instructions', hint: 'CLAUDE.md', keywords: 'claude.md memory', run: () => runLocal('instructions') },
-      { id: 'usage', group: 'Account', label: 'Usage', hint: 'Plan limits', run: () => runLocal('usage') },
-      { id: 'status', group: 'Support', label: 'Status', hint: 'Version, account, MCP', keywords: 'context', run: () => runLocal('status') },
-      { id: 'help', group: 'Support', label: 'View help docs', run: () => runLocal('help') },
+      { id: 'mode', group: g('model'), label: tr('composer.menu.mode', { mode: tr(`mode.${modeUi.key}.label`) }), hint: tr(`mode.${modeUi.key}.hint`), keywords: 'permission auto plan manual', run: cycle },
+      { id: 'mcp', group: g('customize'), label: m('mcp'), hint: m('mcpHint'), run: () => runLocal('mcp') },
+      { id: 'slash', group: g('customize'), label: m('slash'), hint: m('slashHint'), keywords: 'skills commands', run: () => runLocal('slash-list') },
+      { id: 'instructions', group: g('customize'), label: m('instructions'), hint: 'CLAUDE.md', keywords: 'claude.md memory', run: () => runLocal('instructions') },
+      { id: 'usage', group: g('account'), label: m('usage'), hint: m('usageHint'), run: () => runLocal('usage') },
+      { id: 'status', group: g('support'), label: m('status'), hint: m('statusHint'), keywords: 'context', run: () => runLocal('status') },
+      { id: 'help', group: g('support'), label: m('help'), run: () => runLocal('help') },
     ];
     const match = (i: MenuItem) => !q || i.label.toLowerCase().includes(q) || i.id.includes(q) || (i.keywords ?? '').includes(q);
     const out = base.filter(match);
-    const cmdItem = (c: CommandInfo): MenuItem => ({ id: 'cmd-' + c.name, group: SOURCE_GROUP[c.source ?? 'builtin'], label: '/' + c.name, hint: c.description, run: () => insertCommand(c.name) });
+    const cmdItem = (c: CommandInfo): MenuItem => ({ id: 'cmd-' + c.name, group: sourceGroup(c.source ?? 'builtin'), label: '/' + c.name, hint: c.description, run: () => insertCommand(c.name) });
     if (q) {
       // the folder's own skills and commands first, then the user's, plugins and Claude Code's
       const extra = mergeCommands(cmds ?? []).filter((c) => !LOCAL[c.name] && c.name.toLowerCase().includes(q))
@@ -226,7 +232,7 @@ export function Composer(p: ComposerProps) {
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slashQuery, menuQ, cmds, p.model, p.effort, p.mode, p.meta, p.projectId, activity, modelLabel]);
+  }, [slashQuery, menuQ, cmds, p.model, p.effort, p.mode, p.meta, p.projectId, activity, modelLabel, tr]);
 
   const pickMention = (e: FileEntry) => {
     const replacement = e.type === 'dir' ? `@${e.path}/` : `@${e.path} `;
@@ -286,37 +292,37 @@ export function Composer(p: ComposerProps) {
     : 'h-9 rounded-lg px-2.5 text-[13px] border-0 bg-transparent hover:bg-hover';
   const roundSend = mobile ? 'rounded-full' : 'rounded-[10px]';
   const sendBtn = showStop ? (
-    <button type="button" aria-label={p.stopping ? 'Stopping' : 'Stop Claude'} title={p.stopping ? 'Stopping…' : 'Stop (Esc)'} onClick={p.onStop} disabled={p.stopping}
+    <button type="button" aria-label={p.stopping ? tr('composer.stopping') : tr('composer.stopClaude')} title={p.stopping ? tr('composer.stoppingEllipsis') : tr('composer.stopEsc')} onClick={p.onStop} disabled={p.stopping}
       className={cx('shrink-0 w-10 h-10 bg-accent text-white border-0 inline-flex items-center justify-center hover:brightness-110 disabled:opacity-50 disabled:hover:brightness-100', roundSend)}><Square size={13} fill="currentColor" strokeWidth={0} /></button>
   ) : (
-    <button type="button" aria-label="Send" onClick={submit} disabled={!canSend}
+    <button type="button" aria-label={tr('composer.send')} onClick={submit} disabled={!canSend}
       className={cx('shrink-0 w-10 h-10 bg-accent text-white border-0 inline-flex items-center justify-center hover:brightness-110 disabled:opacity-60 disabled:hover:brightness-100', roundSend)}><ArrowUp size={18} strokeWidth={2.4} /></button>
   );
   const slashBtn = (
-    <button type="button" onClick={openMenu} aria-expanded={panel === 'commands' && menuQ !== null} aria-label="Commands" title="Commands (/)"
+    <button type="button" onClick={openMenu} aria-expanded={panel === 'commands' && menuQ !== null} aria-label={tr('composer.commands')} title={tr('composer.commandsSlash')}
       className={cx('shrink-0 inline-flex items-center justify-center text-soft hover:text-fg', btn, mobile ? 'w-9 px-0' : 'w-9 px-0', panel === 'commands' && menuQ !== null && 'bg-raised text-fg')}>
       <SquareSlash size={17} />
     </button>
   );
   const agentBtn = (
-    <button type="button" onClick={() => toggle('agents')} aria-expanded={panel === 'agents'} title="Agents and tasks"
+    <button type="button" onClick={() => toggle('agents')} aria-expanded={panel === 'agents'} title={tr('composer.menu.agents')}
       className={cx('shrink-0 inline-flex items-center gap-1.5 text-soft hover:text-fg', btn, panel === 'agents' && 'bg-raised text-fg')}>
       <Bot size={16} className={activity.activeAgents ? 'text-accent' : undefined} />
       {activity.activeAgents > 0 ? <span className="text-accent tabular-nums">{activity.activeAgents}</span>
         : activity.todos.length > 0 ? <span className="tabular-nums">{activity.doneTodos}/{activity.todos.length}</span>
-          : <span className={mobile ? 'max-[380px]:hidden' : 'max-[1100px]:hidden'}>Agents</span>}
+          : <span className={mobile ? 'max-[380px]:hidden' : 'max-[1100px]:hidden'}>{tr('composer.agents')}</span>}
     </button>
   );
   const modelBtn = (
     <button type="button" onClick={() => toggle('model')} aria-expanded={panel === 'model'}
       className={cx('inline-flex items-center gap-1.5 text-fg min-w-0', btn, mobile ? 'shrink' : 'shrink-0', panel === 'model' && 'bg-raised')}>
-      <span className="truncate">{modelLabel}<span className="text-muted"> · {EFFORT_LABEL[p.effort]}</span></span><ChevronDown size={14} className="shrink-0 text-muted" />
+      <span className="truncate">{modelLabel}<span className="text-muted"> · {effortLabel(p.effort)}</span></span><ChevronDown size={14} className="shrink-0 text-muted" />
     </button>
   );
   const modeBtn = (
-    <button type="button" onClick={cycle} title={`${mode.hint}. Click or Shift+Tab to change.`}
+    <button type="button" onClick={cycle} title={tr('composer.modeTitle', { hint: tr(`mode.${mode.key}.hint`) })}
       className={cx('shrink-0 inline-flex items-center gap-1.5', mobile ? `h-9 rounded-full px-3 text-[13px] border ${mode.chip}` : `h-9 rounded-lg px-2.5 text-[13px] border-0 ${mode.desk}`)}>
-      {mode.icon}<span className={mobile ? 'max-[360px]:hidden' : undefined}>{mode.label}</span>
+      {mode.icon}<span className={mobile ? 'max-[360px]:hidden' : undefined}>{tr(`mode.${mode.key}.label`)}</span>
     </button>
   );
   const attachList = attachments.length > 0 && (
@@ -324,21 +330,21 @@ export function Composer(p: ComposerProps) {
       {attachments.map((a, i) => (
         <span key={i} className="inline-flex gap-1.5 items-center text-[12px] text-soft bg-raised rounded-md pl-2 pr-1 py-1 max-w-[240px]">
           {a.mediaType.startsWith('image/') ? <ImageIcon size={12} /> : <Paperclip size={12} />}<span className="truncate">{a.name}</span>
-          <button type="button" aria-label={`Remove ${a.name}`} onClick={() => setAttachments((l) => l.filter((_, j) => j !== i))} className="w-5 h-5 inline-flex items-center justify-center bg-transparent border-0 text-dim hover:text-fg"><X size={12} /></button>
+          <button type="button" aria-label={tr('composer.removeAttachment', { name: a.name })} onClick={() => setAttachments((l) => l.filter((_, j) => j !== i))} className="w-5 h-5 inline-flex items-center justify-center bg-transparent border-0 text-dim hover:text-fg"><X size={12} /></button>
         </span>
       ))}
     </div>
   );
   const textarea = (
     <>
-      <label htmlFor="composer" className="sr-only">Message</label>
+      <label htmlFor="composer" className="sr-only">{tr('composer.message')}</label>
       <textarea id="composer" ref={taRef} rows={mobile ? 1 : 2} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown}
         onPaste={(e) => { const files = Array.from(e.clipboardData.files); if (files.length) { e.preventDefault(); void addFiles(files); } }}
-        placeholder={p.disabled ? (p.disabledText ?? 'Connecting…') : p.running ? 'Claude is working. Type to queue a message…' : mobile ? 'Message or / command…' : 'Ask Claude… / for commands, @ for files'}
+        placeholder={p.disabled ? (p.disabledText ?? tr('common:status.connecting')) : p.running ? tr('composer.placeholderRunning') : mobile ? tr('composer.placeholderMobile') : tr('composer.placeholder')}
         className={cx('bg-transparent border-0 resize-none text-fg outline-none focus-visible:outline-none placeholder:text-dim', mobile ? 'flex-1 min-w-0 text-[16px] leading-normal py-2' : 'text-[15px] leading-relaxed')} />
     </>
   );
-  const ctx = p.usage?.contextWindow ? `${(p.usage.contextTokens / 1000).toFixed(1)}k of ${Math.round(p.usage.contextWindow / 1000)}k tokens (${Math.round((p.usage.contextTokens / p.usage.contextWindow) * 100)}%)` : 'Measured after the next reply';
+  const ctx = p.usage?.contextWindow ? tr('composer.status.contextValue', { used: formatNumber(p.usage.contextTokens / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), total: formatNumber(Math.round(p.usage.contextWindow / 1000)), percent: Math.round((p.usage.contextTokens / p.usage.contextWindow) * 100) }) : tr('composer.status.contextPending');
 
   return (
     <div className="relative min-w-0" ref={boxRef}>
@@ -350,15 +356,15 @@ export function Composer(p: ComposerProps) {
             <div className="p-2 pb-1.5 border-b border-line shrink-0">
               <label className="flex items-center gap-2 bg-bg border border-info/70 rounded-lg px-2.5 min-h-9 text-muted">
                 <SquareSlash size={14} />
-                <input autoFocus value={menuQ} onChange={(e) => setMenuQ(e.target.value)} onKeyDown={(e) => { menuKeys(e); }} placeholder="Filter commands…" aria-label="Filter commands"
+                <input autoFocus value={menuQ} onChange={(e) => setMenuQ(e.target.value)} onKeyDown={(e) => { menuKeys(e); }} placeholder={tr('composer.filterPlaceholder')} aria-label={tr('composer.filterLabel')}
                   className="flex-1 min-w-0 bg-transparent border-0 outline-none focus-visible:outline-none text-fg text-[14px]" />
               </label>
             </div>
           ) : (
-            <div className="px-3.5 pt-2.5 pb-2 text-[13px] text-muted border-b border-line shrink-0">{slashQuery ? <>Filter: <span className="text-fg font-mono">/{slashQuery}</span></> : 'Commands · type to filter'}</div>
+            <div className="px-3.5 pt-2.5 pb-2 text-[13px] text-muted border-b border-line shrink-0">{slashQuery ? <Trans ns="chat" i18nKey="composer.filter" values={{ query: '/' + slashQuery }} components={{ q: <span className="text-fg font-mono" /> }} /> : tr('composer.typeToFilter')}</div>
           )}
-          <div className="overflow-y-auto p-1.5" role="listbox" aria-label="Commands">
-            {items.length === 0 && <div className="px-3 py-4 text-[13px] text-muted">{menuQ !== null ? 'No command matches.' : 'No command matches. Press Enter to send it to Claude as written.'}</div>}
+          <div className="overflow-y-auto p-1.5" role="listbox" aria-label={tr('composer.commands')}>
+            {items.length === 0 && <div className="px-3 py-4 text-[13px] text-muted">{menuQ !== null ? tr('composer.noMatch') : tr('composer.noMatchSend')}</div>}
             {items.map((it, i) => (
               <div key={it.id}>
                 {(i === 0 || items[i - 1].group !== it.group) && <div className={cx('px-2.5 pb-1 text-[12px] text-dim', i > 0 && 'pt-2.5 mt-1 border-t border-line')}>{it.group}</div>}
@@ -391,7 +397,7 @@ export function Composer(p: ComposerProps) {
           ultracode={p.ultracode} onUltracode={p.onUltracode} onClose={close} />
       )}
       {panel === 'agents' && (
-        <FloatBox title="Agent map" onClose={close} place="center" width={560} tall>
+        <FloatBox title={tr('composer.agentMap')} onClose={close} place="center" width={560} tall>
           <div className="overflow-y-auto px-2 pb-3"><AgentMapPanel model={activity.main?.model ? modelLabelFor(activity.main.model, p.meta) : modelLabel} contextTokens={p.usage?.contextTokens || activity.main?.contextTokens} activity={activity} /></div>
         </FloatBox>
       )}
@@ -402,16 +408,16 @@ export function Composer(p: ComposerProps) {
       {panel === 'status' && (
         <StatusBox target={target} onClose={close} onMcp={() => setPanel('mcp')} rows={{
           session: [
-            ['Session name', p.title],
-            ...(p.sessionId ? [['Session ID', <span key="id" className="font-mono text-[12.5px] break-all">{p.sessionId}</span>] as [string, React.ReactNode]] : []),
-            ...(p.cwd ? [['Working folder', <span key="cwd" className="font-mono text-[12.5px] break-all">{p.cwd}</span>] as [string, React.ReactNode]] : []),
-            ...(profileLabel ? [['Claude profile', profileLabel] as [string, React.ReactNode]] : []),
+            [tr('composer.status.sessionName'), p.title],
+            ...(p.sessionId ? [[tr('composer.status.sessionId'), <span key="id" className="font-mono text-[12.5px] break-all">{p.sessionId}</span>] as [string, React.ReactNode]] : []),
+            ...(p.cwd ? [[tr('composer.status.workingFolder'), <span key="cwd" className="font-mono text-[12.5px] break-all">{p.cwd}</span>] as [string, React.ReactNode]] : []),
+            ...(profileLabel ? [[tr('composer.status.profile'), profileLabel] as [string, React.ReactNode]] : []),
           ],
           env: [
-            ['Model', `${p.model || 'Default'} · ${EFFORT_LABEL[p.effort]} effort${p.ultracode ? ' · Ultracode' : ''}`],
-            ['Mode', mode.label],
-            ['Context', ctx],
-            ...(p.usage?.costUsd !== undefined ? [['Session cost', `$${p.usage.costUsd.toFixed(2)}`] as [string, React.ReactNode]] : []),
+            [tr('composer.status.model'), `${p.model || tr('modelMenu.default')} · ${tr('composer.status.effort', { effort: effortLabel(p.effort) })}${p.ultracode ? ' · Ultracode' : ''}`],
+            [tr('composer.status.mode'), tr(`mode.${mode.key}.label`)],
+            [tr('composer.status.context'), ctx],
+            ...(p.usage?.costUsd !== undefined ? [[tr('composer.status.cost'), formatNumber(p.usage.costUsd, { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 })] as [string, React.ReactNode]] : []),
             ['CloudCC', `v${status.version}`],
           ],
         }} />
@@ -422,7 +428,7 @@ export function Composer(p: ComposerProps) {
           <div className="flex gap-1.5 min-w-0">{modeBtn}{modelBtn}{agentBtn}{slashBtn}</div>
           {attachList}
           <div className="flex items-end gap-1.5 bg-surface border border-line2 rounded-[24px] px-1.5 py-1.5 focus-within:border-line3 min-w-0">
-            <button type="button" aria-label="Attach file or image" onClick={() => fileRef.current?.click()} className="w-10 h-10 rounded-full bg-transparent border-0 text-muted inline-flex items-center justify-center shrink-0"><Paperclip size={19} /></button>
+            <button type="button" aria-label={tr('composer.attach')} onClick={() => fileRef.current?.click()} className="w-10 h-10 rounded-full bg-transparent border-0 text-muted inline-flex items-center justify-center shrink-0"><Paperclip size={19} /></button>
             {textarea}
             {sendBtn}
           </div>
@@ -433,7 +439,7 @@ export function Composer(p: ComposerProps) {
           {attachList}
           {textarea}
           <div className="flex items-center gap-0.5">
-            <button type="button" aria-label="Attach file or image" title="Attach file or image" onClick={() => fileRef.current?.click()}
+            <button type="button" aria-label={tr('composer.attach')} title={tr('composer.attach')} onClick={() => fileRef.current?.click()}
               className="shrink-0 w-9 h-9 rounded-lg border-0 bg-transparent text-soft hover:text-fg hover:bg-hover inline-flex items-center justify-center"><Paperclip size={17} /></button>
             {slashBtn}
             {agentBtn}

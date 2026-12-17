@@ -1,0 +1,54 @@
+{
+  "diff": {
+    "empty": "No changes to show."
+  },
+  "notRepo": {
+    "title": "Not a Git repository",
+    "body": "Run <mono>git init</mono> in the Terminal to start tracking this project."
+  },
+  "file": {
+    "unstage": "Unstage",
+    "discard": "Discard changes",
+    "stage": "Stage",
+    "discardTitle": "Discard changes to {{path}}?",
+    "discardUntracked": "This deletes the new file.",
+    "discardTracked": "Your local edits to this file will be lost."
+  },
+  "branch": {
+    "detached": "detached",
+    "switched": "Switched to {{branch}}",
+    "new": "New branch",
+    "newMenu": "New branch…",
+    "createAndSwitch": "Create and switch",
+    "created": "Created {{branch}}"
+  },
+  "sync": {
+    "pullAria": "Pull, {{count}} incoming",
+    "pushAria": "Push, {{count}} outgoing",
+    "pulled": "Pulled",
+    "pushed": "Pushed"
+  },
+  "commit": {
+    "messageLabel": "Commit message",
+    "messagePlaceholder": "feat: describe your change",
+    "commit": "Commit",
+    "commitAll": "Commit all",
+    "committed": "Committed",
+    "writeIt": "Write it"
+  },
+  "lists": {
+    "staged": "Staged · {{count}}",
+    "unstageAll": "Unstage all",
+    "changes": "Changes · {{count}}",
+    "stageAll": "Stage all",
+    "clean": "Working tree clean.",
+    "history": "History"
+  },
+  "detail": {
+    "staged": "staged",
+    "workingTree": "working tree",
+    "selectFile": "Select a file to see its diff.",
+    "afterPushing": "After pushing:",
+    "openPullRequest": "Open pull request"
+  }
+}

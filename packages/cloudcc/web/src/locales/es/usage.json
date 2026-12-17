@@ -1,0 +1,23 @@
+{
+  "title": "Cuenta y uso",
+  "manage": "Gestionar el uso en claude.ai",
+  "refresh": "Actualizar",
+  "sameAsCli": "Los mismos números que /usage en Claude Code, leídos de cada cuenta.",
+  "planUsage": "Uso del plan",
+  "usage": "Uso",
+  "asking": "Consultando a Claude Code…",
+  "noProfile": "No hay ningún perfil de Claude activado. Activa uno en Ajustes, Perfiles de Claude.",
+  "plan": "Claude {{plan}}",
+  "account": "Cuenta de Claude",
+  "limits": {
+    "fiveHour": "Límite de 5 horas",
+    "weekly": "Límite semanal",
+    "opus": "Límite de Opus",
+    "sonnet": "Límite de Sonnet",
+    "scoped": "Límite de {{name}}"
+  },
+  "readError": "No se pudo leer el uso: {{error}}",
+  "notApplicable": "Los límites del plan no se aplican a esta cuenta (clave de API o proveedor en la nube).",
+  "limitReached": "Límite alcanzado",
+  "resets": "Se reinicia {{at}} · en {{in}}"
+}

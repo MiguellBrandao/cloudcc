@@ -48,7 +48,7 @@ export function claudeBin(): string {
     const p = path.join(d, exe);
     if (d && fs.existsSync(p)) return (binCache = p);
   }
-  throw new HttpError(500, 'Could not find the Claude Code program. Install Claude Code, or set CLOUDCC_CLAUDE_BIN.');
+  throw new HttpError(500, 'Could not find the Claude Code program. Install Claude Code, or set CLOUDCC_CLAUDE_BIN.', 'claudeNotFound');
 }
 
 interface CliResult { code: number; stdout: string; stderr: string }
@@ -64,8 +64,8 @@ function runCli(profileId: string, args: string[], opts: { cwd?: string; input?:
     const cap = 80 * 1024 * 1024;
     child.stdout.on('data', (d) => { if (stdout.length < cap) stdout += d; });
     child.stderr.on('data', (d) => { if (stderr.length < 1024 * 1024) stderr += d; });
-    const timer = setTimeout(() => { child.kill('SIGTERM'); reject(new HttpError(504, `claude ${args.slice(0, 2).join(' ')} took too long`)); }, opts.timeoutMs ?? 60_000);
-    child.on('error', (e) => { clearTimeout(timer); reject(new HttpError(500, `Could not run Claude Code: ${e.message}`)); });
+    const timer = setTimeout(() => { child.kill('SIGTERM'); reject(new HttpError(504, `claude ${args.slice(0, 2).join(' ')} took too long`, 'claudeTimeout', { command: `claude ${args.slice(0, 2).join(' ')}` })); }, opts.timeoutMs ?? 60_000);
+    child.on('error', (e) => { clearTimeout(timer); reject(new HttpError(500, `Could not run Claude Code: ${e.message}`, 'claudeRunFailed', { detail: e.message })); });
     child.on('close', (code) => { clearTimeout(timer); resolve({ code: code ?? 1, stdout, stderr }); });
     child.stdin.on('error', () => { /* closed early */ });
     child.stdin.end(opts.input ?? '');
@@ -112,14 +112,14 @@ function readJsonFile<T>(file: string): T | undefined {
 }
 
 const NAME_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
-function checkName(name: unknown, what: string): string {
-  if (typeof name !== 'string' || !NAME_RE.test(name)) throw new HttpError(400, `Use lowercase letters, numbers and dashes for the ${what} name (up to 64)`);
+function checkName(name: unknown, what: 'skill' | 'plugin'): string {
+  if (typeof name !== 'string' || !NAME_RE.test(name)) throw new HttpError(400, `Use lowercase letters, numbers and dashes for the ${what} name (up to 64)`, what === 'skill' ? 'skillNameFormat' : 'pluginNameFormat');
   return name;
 }
 
 function skillsDir(t: Target, source: 'personal' | 'project') {
   if (source === 'project') {
-    if (!t.projectId) throw new HttpError(400, 'Pick a project first');
+    if (!t.projectId) throw new HttpError(400, 'Pick a project first', 'pickProjectFirst');
     return path.join(t.cwd, '.claude', 'skills');
   }
   return path.join(t.dir, 'skills');
@@ -411,26 +411,26 @@ function safeReaddir(dir: string) { try { return fs.readdirSync(dir); } catch { 
 export function readSkill(t: Target, source: 'personal' | 'project', name: string): SkillContent {
   const dir = path.join(skillsDir(t, source), checkName(name, 'skill'));
   let text: string;
-  try { text = fs.readFileSync(path.join(dir, 'SKILL.md'), 'utf8'); } catch { throw new HttpError(404, 'Skill not found'); }
+  try { text = fs.readFileSync(path.join(dir, 'SKILL.md'), 'utf8'); } catch { throw new HttpError(404, 'Skill not found', 'skillNotFound'); }
   const { data, body } = parseFrontmatter(text);
   return { name, description: data.description ?? '', body: body.replace(/^\r?\n/, ''), source, displayPath: source === 'personal' ? tildify(dir) : dir };
 }
 
 export async function writeSkill(t: Target, source: 'personal' | 'project', name: string, description: string, body: string, create: boolean): Promise<PluginActionResult> {
   checkName(name, 'skill');
-  if (typeof description !== 'string' || !description.trim()) throw new HttpError(400, 'Describe when Claude should use this skill');
-  if (description.length > 1024) throw new HttpError(400, 'Keep the description under 1024 characters');
-  if (typeof body !== 'string' || body.length > 512 * 1024) throw new HttpError(400, 'The skill text is too long');
+  if (typeof description !== 'string' || !description.trim()) throw new HttpError(400, 'Describe when Claude should use this skill', 'skillDescriptionNeeded');
+  if (description.length > 1024) throw new HttpError(400, 'Keep the description under 1024 characters', 'skillDescriptionTooLong');
+  if (typeof body !== 'string' || body.length > 512 * 1024) throw new HttpError(400, 'The skill text is too long', 'skillTooLong');
   const base = skillsDir(t, source);
   const dir = path.join(base, name);
   const file = path.join(dir, 'SKILL.md');
   if (create) {
-    if (fs.existsSync(dir)) throw new HttpError(409, `A skill named ${name} already exists`);
+    if (fs.existsSync(dir)) throw new HttpError(409, `A skill named ${name} already exists`, 'skillExists', { name });
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(file, skillFile(name, description, body));
   } else {
-    if (!fs.existsSync(file)) throw new HttpError(404, 'Skill not found');
-    if (isLink(dir)) throw new HttpError(403, 'This skill is linked from another folder; edit it there');
+    if (!fs.existsSync(file)) throw new HttpError(404, 'Skill not found', 'skillNotFound');
+    if (isLink(dir)) throw new HttpError(403, 'This skill is linked from another folder; edit it there', 'skillLinked');
     const { rawLines } = parseFrontmatter(fs.readFileSync(file, 'utf8'));
     fs.writeFileSync(file, skillFile(name, description, body, otherFrontLines(rawLines)));
   }
@@ -440,10 +440,10 @@ export async function writeSkill(t: Target, source: 'personal' | 'project', name
 export async function deleteSkill(t: Target, source: 'personal' | 'project', name: string): Promise<PluginActionResult> {
   const base = skillsDir(t, source);
   const dir = path.join(base, checkName(name, 'skill'));
-  if (!fs.existsSync(path.join(dir, 'SKILL.md'))) throw new HttpError(404, 'Skill not found');
+  if (!fs.existsSync(path.join(dir, 'SKILL.md'))) throw new HttpError(404, 'Skill not found', 'skillNotFound');
   if (isLink(dir)) fs.unlinkSync(dir); // only the link; the linked folder stays
   else toTrash(path.join(t.dir, 'skills'), dir); // the profile's trash, never inside a repository
-  return { ok: true, message: `Removed ${name}`, ...(await applyChange(t.profileId, 'skills')) };
+  return { ok: true, message: `Removed ${name}`, code: 'removed' as const, params: { name }, ...(await applyChange(t.profileId, 'skills')) };
 }
 
 // ---------------- connectors (MCP servers) ----------------
@@ -556,9 +556,9 @@ async function listConnectors(t: Target): Promise<{ list: ConnectorInfo[]; error
 
 export async function addConnector(t: Target, req: ConnectorAddRequest): Promise<PluginActionResult> {
   const name = String(req.name ?? '').trim();
-  if (!/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/.test(name)) throw new HttpError(400, 'Use letters, numbers, dots, dashes or underscores for the name');
-  if (!['user', 'local', 'project'].includes(req.scope)) throw new HttpError(400, 'Pick where to add it');
-  if (req.scope !== 'user' && !t.projectId) throw new HttpError(400, 'Pick a project to add it there');
+  if (!/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/.test(name)) throw new HttpError(400, 'Use letters, numbers, dots, dashes or underscores for the name', 'connectorNameFormat');
+  if (!['user', 'local', 'project'].includes(req.scope)) throw new HttpError(400, 'Pick where to add it', 'pickScope');
+  if (req.scope !== 'user' && !t.projectId) throw new HttpError(400, 'Pick a project to add it there', 'pickProjectForScope');
   const clean = (o?: Record<string, string>) => {
     const r: Record<string, string> = {};
     for (const [k, v] of Object.entries(o ?? {})) if (k.trim()) r[k.trim()] = String(v ?? '');
@@ -567,21 +567,21 @@ export async function addConnector(t: Target, req: ConnectorAddRequest): Promise
   let cfg: Record<string, unknown>;
   if (req.type === 'stdio') {
     const command = String(req.command ?? '').trim();
-    if (!command) throw new HttpError(400, 'Enter the command that starts the server');
-    if (req.confirm !== true) throw new HttpError(428, 'A local server runs a program on this computer. Confirm to add it.');
+    if (!command) throw new HttpError(400, 'Enter the command that starts the server', 'commandNeeded');
+    if (req.confirm !== true) throw new HttpError(428, 'A local server runs a program on this computer. Confirm to add it.', 'confirmLocalServer');
     cfg = { type: 'stdio', command, args: (req.args ?? []).map(String).filter((a) => a !== ''), env: clean(req.env) };
   } else if (req.type === 'http' || req.type === 'sse') {
     const url = String(req.url ?? '').trim();
-    try { const u = new URL(url); if (!/^https?:$/.test(u.protocol)) throw new Error(); } catch { throw new HttpError(400, 'Enter an http or https URL'); }
+    try { const u = new URL(url); if (!/^https?:$/.test(u.protocol)) throw new Error(); } catch { throw new HttpError(400, 'Enter an http or https URL', 'urlNeeded'); }
     cfg = { type: req.type, url, headers: clean(req.headers) };
-  } else throw new HttpError(400, 'Pick a server type');
+  } else throw new HttpError(400, 'Pick a server type', 'pickServerType');
   await runAction(t.profileId, ['mcp', 'add-json', '-s', req.scope, name, '-'], { cwd: t.cwd, input: JSON.stringify(cfg), timeoutMs: 30_000 });
-  return { ok: true, message: `Added ${name}`, ...(await applyChange(t.profileId, 'plugins')) };
+  return { ok: true, message: `Added ${name}`, code: 'added' as const, params: { name }, ...(await applyChange(t.profileId, 'plugins')) };
 }
 
 export async function removeConnector(t: Target, name: string, scope: string): Promise<PluginActionResult> {
-  if (!['user', 'local', 'project'].includes(scope)) throw new HttpError(400, 'This connector cannot be removed here');
-  if (scope !== 'user' && !t.projectId) throw new HttpError(400, 'Pick the project it belongs to');
+  if (!['user', 'local', 'project'].includes(scope)) throw new HttpError(400, 'This connector cannot be removed here', 'connectorNotRemovable');
+  if (scope !== 'user' && !t.projectId) throw new HttpError(400, 'Pick the project it belongs to', 'pickConnectorProject');
   await runAction(t.profileId, ['mcp', 'remove', '-s', scope, String(name)], { cwd: t.cwd, timeoutMs: 30_000 });
   return { ok: true, message: `Removed ${name}`, ...(await applyChange(t.profileId, 'plugins')) };
 }
@@ -592,8 +592,8 @@ function disabledList(file: string, cwd: string): string[] {
 
 /** Turns a connector on or off for one folder. Claude Code keeps this in projects[folder].disabledMcpServers. */
 export async function toggleConnector(t: Target, name: string, enabled: boolean): Promise<PluginActionResult> {
-  if (!t.projectId) throw new HttpError(400, 'Pick a project: Claude Code turns connectors on and off per folder');
-  if (typeof name !== 'string' || !name) throw new HttpError(400, 'Bad request');
+  if (!t.projectId) throw new HttpError(400, 'Pick a project: Claude Code turns connectors on and off per folder', 'connectorToggleNeedsProject');
+  if (typeof name !== 'string' || !name) throw new HttpError(400, 'Bad request', 'badRequest');
   const file = claudeJsonPath(t.dir);
   // The SDK's toggleMcpServer only changes the running process (checked: it does not save), and Claude Code has
   // no CLI command for it, so save it the way /mcp does: projects[folder].disabledMcpServers in .claude.json.
@@ -609,7 +609,7 @@ export async function toggleConnector(t: Target, name: string, enabled: boolean)
   const tmp = `${file}.cloudcc-${process.pid}.tmp`;
   const mode = fs.existsSync(file) ? fs.statSync(file).mode & 0o777 : 0o600;
   fs.writeFileSync(tmp, JSON.stringify(j, null, 2), { mode });
-  if ((fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '{}') !== raw) { fs.unlinkSync(tmp); throw new HttpError(409, 'Claude Code changed its settings at the same moment. Try again.'); }
+  if ((fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '{}') !== raw) { fs.unlinkSync(tmp); throw new HttpError(409, 'Claude Code changed its settings at the same moment. Try again.', 'settingsRace'); }
   fs.renameSync(tmp, file);
   // A chat open in this folder gets the change now too (connecting a server can take a while: do not wait).
   liveForCwd(t.profileId, t.cwd)?.toggleMcpServer(name, enabled).catch(() => undefined);
@@ -818,18 +818,18 @@ function parseDetails(text: string) {
 
 async function installedEntry(t: Target, id: string) {
   const p = (await cliPlugins(t)).find((x) => x.id === id);
-  if (!p) throw new HttpError(404, 'That plugin is not installed');
+  if (!p) throw new HttpError(404, 'That plugin is not installed', 'pluginNotInstalled');
   return p;
 }
 
 function checkScope(t: Target, scope: unknown): 'user' | 'project' | 'local' {
-  if (scope !== 'user' && scope !== 'project' && scope !== 'local') throw new HttpError(400, 'Pick where to install it');
-  if (scope !== 'user' && !t.projectId) throw new HttpError(400, 'Pick a project to install it there');
+  if (scope !== 'user' && scope !== 'project' && scope !== 'local') throw new HttpError(400, 'Pick where to install it', 'pickInstallScope');
+  if (scope !== 'user' && !t.projectId) throw new HttpError(400, 'Pick a project to install it there', 'pickProjectForInstall');
   return scope;
 }
 
 export async function install(t: Target, id: string, scope: unknown, confirm: unknown, acceptCommand?: string) {
-  if (confirm !== true) throw new HttpError(428, 'Installing a plugin lets it run code on this computer. Confirm to install it.');
+  if (confirm !== true) throw new HttpError(428, 'Installing a plugin lets it run code on this computer. Confirm to install it.', 'confirmPluginInstall');
   if (typeof id !== 'string' || !/^[\w.:-]+@[\w.:-]+$/.test(id)) throw new HttpError(400, 'Bad plugin id');
   const s = checkScope(t, scope);
   const args = ['plugin', 'install', id, '--scope', s, '--json'];
@@ -847,6 +847,7 @@ export async function install(t: Target, id: string, scope: unknown, confirm: un
       command: j.shownCommand.command ?? '',
       sha256: j.shownCommand.sha256,
       mode: j.shownCommand.mode,
+      changed: !!acceptCommand,
       message: (acceptCommand ? 'The install command changed since you approved it. ' : '')
         + 'This plugin is installed by running the command below on this computer, with your permissions. Claude Code has not run it. Check it, and run it only if you trust where it comes from.',
     };
@@ -857,26 +858,27 @@ export async function install(t: Target, id: string, scope: unknown, confirm: un
     const inSession = /inside a Claude Code session/i.test(`${r.stdout}\n${r.stderr}`);
     throw new HttpError(409, inSession
       ? `Claude Code did not run the command: CloudCC was started from inside a Claude Code session, where approvals are refused. Start CloudCC from a normal terminal or as a service, or run "claude plugin install ${id}" in a terminal.`
-      : `Claude Code did not accept the approval here. Run "claude plugin install ${id}" in a terminal to review and run the command.`);
+      : `Claude Code did not accept the approval here. Run "claude plugin install ${id}" in a terminal to review and run the command.`,
+    inSession ? 'installRefusedInSession' : 'installRefused', { command: `claude plugin install ${id}` });
   }
   if (r.code !== 0 || j?.outcome === 'failed') throw cliError(r, 'Could not install the plugin');
   availCache.delete(t.profileId);
-  return { ok: true as const, message: j?.message ?? `Installed ${splitId(id).name}`, ...(await applyChange(t.profileId, 'plugins')) };
+  return { ok: true as const, message: j?.message ?? `Installed ${splitId(id).name}`, ...(j?.message ? {} : { code: 'installed' as const, params: { name: splitId(id).name } }), ...(await applyChange(t.profileId, 'plugins')) };
 }
 
 export async function uninstall(t: Target, id: string): Promise<PluginActionResult> {
   const p = await installedEntry(t, id);
   const { marketplace, name } = splitId(id);
-  if (marketplace === 'builtin') throw new HttpError(400, 'Built-in plugins can only be turned off');
+  if (marketplace === 'builtin') throw new HttpError(400, 'Built-in plugins can only be turned off', 'builtinOffOnly');
   if (marketplace === 'skills-dir') {
     // Made on this computer: Claude Code says "Remove: delete the directory". Move it to the skills trash.
     const base = path.resolve(t.dir, 'skills');
     const root = path.resolve(p.installPath ?? '');
-    if (!root.startsWith(base + path.sep)) throw new HttpError(403, 'That plugin is not in this profile\'s skills folder');
+    if (!root.startsWith(base + path.sep)) throw new HttpError(403, 'That plugin is not in this profile\'s skills folder', 'pluginNotInSkillsFolder');
     if (isLink(root)) fs.unlinkSync(root); else toTrash(base, root);
   } else {
-    if (p.scope !== 'user' && p.scope !== 'project' && p.scope !== 'local') throw new HttpError(400, 'This plugin is managed elsewhere and cannot be removed here');
-    if (p.scope !== 'user' && !t.projectId) throw new HttpError(400, 'Open this project to remove a plugin installed there');
+    if (p.scope !== 'user' && p.scope !== 'project' && p.scope !== 'local') throw new HttpError(400, 'This plugin is managed elsewhere and cannot be removed here', 'pluginManagedElsewhere');
+    if (p.scope !== 'user' && !t.projectId) throw new HttpError(400, 'Open this project to remove a plugin installed there', 'openProjectToRemovePlugin');
     await runAction(t.profileId, ['plugin', 'uninstall', id, '--scope', p.scope, '--json'], { cwd: t.cwd, timeoutMs: 60_000 });
   }
   availCache.delete(t.profileId);
@@ -885,7 +887,7 @@ export async function uninstall(t: Target, id: string): Promise<PluginActionResu
 
 export async function setEnabled(t: Target, id: string, enabled: boolean): Promise<PluginActionResult> {
   const p = await installedEntry(t, id);
-  if (p.lock === 'on' || p.lock === 'off' || p.scope === 'managed') throw new HttpError(403, 'Your organization manages this plugin');
+  if (p.lock === 'on' || p.lock === 'off' || p.scope === 'managed') throw new HttpError(403, 'Your organization manages this plugin', 'orgManaged');
   const args = ['plugin', enabled ? 'enable' : 'disable', id, '--json'];
   // In a project view, the switch applies to this project only (its .claude/settings.local.json).
   if (t.projectId) args.push('--scope', 'local');
@@ -897,16 +899,16 @@ export async function setEnabled(t: Target, id: string, enabled: boolean): Promi
 export async function update(t: Target, id: string): Promise<PluginActionResult> {
   await installedEntry(t, id);
   const { result } = await runAction(t.profileId, ['plugin', 'update', id, '--json'], { cwd: t.cwd, timeoutMs: 180_000 });
-  return { ok: true, message: result?.message ?? 'Updated', ...(await applyChange(t.profileId, 'plugins')) };
+  return { ok: true, message: result?.message ?? 'Updated', ...(result?.message ? {} : { code: 'updated' as const }), ...(await applyChange(t.profileId, 'plugins')) };
 }
 
 export async function marketplaceAdd(t: Target, source: string, scope: unknown): Promise<PluginActionResult> {
   const src = String(source ?? '').trim();
-  if (!src || src.length > 500 || /^-/.test(src) || /[\s]/.test(src)) throw new HttpError(400, 'Enter owner/repo, a git URL, a URL to marketplace.json or a folder path');
+  if (!src || src.length > 500 || /^-/.test(src) || /[\s]/.test(src)) throw new HttpError(400, 'Enter owner/repo, a git URL, a URL to marketplace.json or a folder path', 'marketplaceSource');
   const s = checkScope(t, scope ?? 'user');
   const { result } = await runAction(t.profileId, ['plugin', 'marketplace', 'add', src, '--scope', s, '--json'], { cwd: t.cwd, timeoutMs: 180_000 });
   availCache.delete(t.profileId);
-  return { ok: true, message: result?.message ?? 'Marketplace added', reloaded: 0, pending: 0 };
+  return { ok: true, message: result?.message ?? 'Marketplace added', ...(result?.message ? {} : { code: 'marketplaceAdded' as const }), reloaded: 0, pending: 0 };
 }
 
 export async function marketplaceRemove(t: Target, name: string): Promise<PluginActionResult> {
@@ -924,21 +926,21 @@ export async function marketplaceUpdate(t: Target, name?: string): Promise<Plugi
   }
   await runAction(t.profileId, args, { cwd: t.cwd, timeoutMs: 180_000 });
   availCache.delete(t.profileId);
-  return { ok: true, message: 'Marketplaces updated', reloaded: 0, pending: 0 };
+  return { ok: true, message: 'Marketplaces updated', code: 'marketplacesUpdated' as const, reloaded: 0, pending: 0 };
 }
 
 // ---------------- plugins made here: create, files, validate ----------------
 
 function pluginRoot(t: Target, name: string) {
   const root = path.join(t.dir, 'skills', checkName(name, 'plugin'));
-  if (!fs.existsSync(path.join(root, '.claude-plugin', 'plugin.json'))) throw new HttpError(404, 'Plugin not found in this profile\'s skills folder');
-  if (isLink(root)) throw new HttpError(403, 'This plugin is linked from another folder; edit it there');
+  if (!fs.existsSync(path.join(root, '.claude-plugin', 'plugin.json'))) throw new HttpError(404, 'Plugin not found in this profile\'s skills folder', 'pluginNotFoundInSkills');
+  if (isLink(root)) throw new HttpError(403, 'This plugin is linked from another folder; edit it there', 'pluginLinked');
   return root;
 }
 
 export async function createPlugin(t: Target, name: string, description: string, withParts: string[]) {
   checkName(name, 'plugin');
-  if (fs.existsSync(path.join(t.dir, 'skills', name))) throw new HttpError(409, `${name} already exists in the skills folder`);
+  if (fs.existsSync(path.join(t.dir, 'skills', name))) throw new HttpError(409, `${name} already exists in the skills folder`, 'alreadyInSkills', { name });
   const parts = (withParts ?? []).filter((w) => ['skills', 'agents', 'hooks', 'mcp'].includes(w));
   const args = ['plugin', 'init', name];
   if (description?.trim()) args.push('--description', description.trim().slice(0, 500));
@@ -968,15 +970,15 @@ export function listPluginFiles(t: Target, name: string): PluginFilesResponse {
 }
 
 function relPath(p: unknown) {
-  if (typeof p !== 'string' || !p.trim() || p.length > 400 || p.includes('\0')) throw new HttpError(400, 'Bad file path');
+  if (typeof p !== 'string' || !p.trim() || p.length > 400 || p.includes('\0')) throw new HttpError(400, 'Bad file path', 'badFilePath');
   return p.replace(/\\/g, '/').replace(/^\/+/, '');
 }
 
 export function readPluginFile(t: Target, name: string, rel: string): PluginFileContent {
   const file = safeJoin(pluginRoot(t, name), relPath(rel));
   let st: fs.Stats;
-  try { st = fs.statSync(file); } catch { throw new HttpError(404, 'File not found'); }
-  if (!st.isFile()) throw new HttpError(400, 'Not a file');
+  try { st = fs.statSync(file); } catch { throw new HttpError(404, 'File not found', 'fileNotFound'); }
+  if (!st.isFile()) throw new HttpError(400, 'Not a file', 'notAFile');
   if (st.size > 1024 * 1024) return { path: rel, content: '', binary: true, size: st.size };
   const buf = fs.readFileSync(file);
   const binary = buf.subarray(0, 8000).includes(0);
@@ -986,19 +988,19 @@ export function readPluginFile(t: Target, name: string, rel: string): PluginFile
 export async function writePluginFile(t: Target, name: string, rel: string, content: string, create: boolean) {
   const root = pluginRoot(t, name);
   const r = relPath(rel);
-  if (typeof content !== 'string' || content.length > 1024 * 1024) throw new HttpError(400, 'The file is too large');
+  if (typeof content !== 'string' || content.length > 1024 * 1024) throw new HttpError(400, 'The file is too large', 'fileTooLarge');
   const abs = path.resolve(root, r);
-  if (!abs.startsWith(path.resolve(root) + path.sep)) throw new HttpError(403, 'Path is outside the plugin');
+  if (!abs.startsWith(path.resolve(root) + path.sep)) throw new HttpError(403, 'Path is outside the plugin', 'outsidePlugin');
   // refuse linked folders on the way before creating anything
   let cur = path.resolve(root);
   for (const part of path.relative(cur, path.dirname(abs)).split(path.sep).filter(Boolean)) {
     cur = path.join(cur, part);
-    if (isLink(cur)) throw new HttpError(403, 'Path goes through a linked folder');
+    if (isLink(cur)) throw new HttpError(403, 'Path goes through a linked folder', 'linkedFolder');
   }
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   const file = safeJoin(root, r);
-  if (create && fs.existsSync(file)) throw new HttpError(409, 'A file with that name already exists');
-  if (!create && !fs.existsSync(file)) throw new HttpError(404, 'File not found');
+  if (create && fs.existsSync(file)) throw new HttpError(409, 'A file with that name already exists', 'fileExists');
+  if (!create && !fs.existsSync(file)) throw new HttpError(404, 'File not found', 'fileNotFound');
   fs.writeFileSync(file, content);
   return { validation: await validatePlugin(t, name), ...(await applyChange(t.profileId, 'plugins')) };
 }
@@ -1006,7 +1008,7 @@ export async function writePluginFile(t: Target, name: string, rel: string, cont
 export async function deletePluginFile(t: Target, name: string, rel: string) {
   const root = pluginRoot(t, name);
   const file = safeJoin(root, relPath(rel));
-  if (path.resolve(file) === path.resolve(root)) throw new HttpError(400, 'Remove the whole plugin from its details instead');
+  if (path.resolve(file) === path.resolve(root)) throw new HttpError(400, 'Remove the whole plugin from its details instead', 'removeWholePlugin');
   const st = fs.lstatSync(file);
   if (st.isDirectory()) fs.rmSync(file, { recursive: true });
   else fs.unlinkSync(file);
@@ -1050,8 +1052,8 @@ function dropUpload(token: string) {
 setInterval(() => { for (const [k, u] of uploads) if (Date.now() - u.at > 15 * 60_000) dropUpload(k); }, 60_000).unref();
 
 export async function uploadPreview(t: Target, fileName: string, data: Buffer): Promise<PluginUploadPreview> {
-  if (!/\.(zip|plugin|skill)$/i.test(fileName)) throw new HttpError(400, 'Choose a .zip or .plugin file');
-  if (data.length > 25 * 1024 * 1024) throw new HttpError(413, 'The file is larger than 25 MB');
+  if (!/\.(zip|plugin|skill)$/i.test(fileName)) throw new HttpError(400, 'Choose a .zip or .plugin file', 'chooseZip');
+  if (data.length > 25 * 1024 * 1024) throw new HttpError(413, 'The file is larger than 25 MB', 'fileTooLarge25');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cloudcc-plugin-'));
   const token = crypto.randomBytes(16).toString('hex');
   try {
@@ -1062,9 +1064,9 @@ export async function uploadPreview(t: Target, fileName: string, data: Buffer): 
     if (top.length === 1 && isDir(path.join(dir, top[0])) && top[0] !== '.claude-plugin') root = path.join(dir, top[0]);
     const manifest = readJsonFile<{ name?: string; description?: string; version?: string }>(path.join(root, '.claude-plugin', 'plugin.json'));
     const skill = manifest ? undefined : readSkillMeta(root);
-    if (!manifest && !skill) throw new HttpError(400, 'No .claude-plugin/plugin.json or SKILL.md found in this file');
+    if (!manifest && !skill) throw new HttpError(400, 'No .claude-plugin/plugin.json or SKILL.md found in this file', 'zipNoManifest');
     const name = String(manifest?.name ?? skill?.name ?? '').trim();
-    if (!NAME_RE.test(name)) throw new HttpError(400, `The plugin name "${name}" must use lowercase letters, numbers and dashes`);
+    if (!NAME_RE.test(name)) throw new HttpError(400, `The plugin name "${name}" must use lowercase letters, numbers and dashes`, 'uploadedPluginName', { name });
     uploads.set(token, { profileId: t.profileId, dir, root, name, at: Date.now() });
     return {
       token, name, files, bytes,
@@ -1083,14 +1085,14 @@ export async function uploadPreview(t: Target, fileName: string, data: Buffer): 
 
 export async function uploadConfirm(t: Target, token: string, confirm: unknown): Promise<PluginActionResult> {
   const u = uploads.get(String(token));
-  if (!u || u.profileId !== t.profileId) throw new HttpError(404, 'That upload expired. Choose the file again.');
-  if (confirm !== true) throw new HttpError(428, 'A plugin can run code on this computer. Confirm to install it.');
+  if (!u || u.profileId !== t.profileId) throw new HttpError(404, 'That upload expired. Choose the file again.', 'uploadExpired');
+  if (confirm !== true) throw new HttpError(428, 'A plugin can run code on this computer. Confirm to install it.', 'confirmUpload');
   const target = path.join(t.dir, 'skills', u.name);
-  if (fs.existsSync(target)) throw new HttpError(409, `${u.name} already exists in the skills folder. Remove it first.`);
+  if (fs.existsSync(target)) throw new HttpError(409, `${u.name} already exists in the skills folder. Remove it first.`, 'uploadExists', { name: u.name });
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.cpSync(u.root, target, { recursive: true, errorOnExist: true, force: false, verbatimSymlinks: true });
   dropUpload(String(token));
-  return { ok: true, message: `Added ${u.name}`, ...(await applyChange(t.profileId, 'plugins')) };
+  return { ok: true, message: `Added ${u.name}`, code: 'added' as const, params: { name: u.name }, ...(await applyChange(t.profileId, 'plugins')) };
 }
 
 // ---------------- apply to running chats ----------------

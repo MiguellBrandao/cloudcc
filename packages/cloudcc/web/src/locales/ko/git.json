@@ -1,0 +1,54 @@
+{
+  "diff": {
+    "empty": "표시할 변경 사항이 없어요."
+  },
+  "notRepo": {
+    "title": "Git 저장소가 아니에요",
+    "body": "터미널에서 <mono>git init</mono>을 실행하면 이 프로젝트의 추적을 시작할 수 있어요."
+  },
+  "file": {
+    "unstage": "스테이징 취소",
+    "discard": "변경 사항 버리기",
+    "stage": "스테이징",
+    "discardTitle": "{{path}}의 변경 사항을 버릴까요?",
+    "discardUntracked": "새 파일이 삭제돼요.",
+    "discardTracked": "이 파일의 로컬 편집 내용이 사라져요."
+  },
+  "branch": {
+    "detached": "detached",
+    "switched": "{{branch}}(으)로 전환함",
+    "new": "새 브랜치",
+    "newMenu": "새 브랜치…",
+    "createAndSwitch": "만들고 전환",
+    "created": "{{branch}} 만듦"
+  },
+  "sync": {
+    "pullAria": "풀, 들어오는 커밋 {{count}}개",
+    "pushAria": "푸시, 나가는 커밋 {{count}}개",
+    "pulled": "풀 완료",
+    "pushed": "푸시 완료"
+  },
+  "commit": {
+    "messageLabel": "커밋 메시지",
+    "messagePlaceholder": "feat: 변경 내용 설명",
+    "commit": "커밋",
+    "commitAll": "모두 커밋",
+    "committed": "커밋 완료",
+    "writeIt": "작성하기"
+  },
+  "lists": {
+    "staged": "스테이징됨 · {{count}}",
+    "unstageAll": "모두 스테이징 취소",
+    "changes": "변경 사항 · {{count}}",
+    "stageAll": "모두 스테이징",
+    "clean": "작업 트리에 변경 사항이 없어요.",
+    "history": "기록"
+  },
+  "detail": {
+    "staged": "스테이징됨",
+    "workingTree": "작업 트리",
+    "selectFile": "파일을 선택하면 diff가 표시돼요.",
+    "afterPushing": "푸시한 후:",
+    "openPullRequest": "풀 리퀘스트 열기"
+  }
+}

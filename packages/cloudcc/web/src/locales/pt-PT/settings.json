@@ -1,0 +1,264 @@
+{
+  "title": "Definições",
+  "sectionsLabel": "Secções das definições",
+  "sections": {
+    "remote": "Acesso remoto",
+    "security": "Segurança",
+    "profiles": "Perfis do Claude",
+    "git": "Contas Git",
+    "service": "Sempre ligado",
+    "appearance": "Aspeto"
+  },
+  "descriptions": {
+    "remote": "Rede local e acesso a partir de qualquer lado",
+    "security": "Palavra-passe, chaves de acesso, dois fatores, dispositivos",
+    "profiles": "Que contas Claude mostrar",
+    "git": "Sessão no GitHub e GitLab",
+    "service": "Iniciar ao entrar, manter acordado",
+    "appearance": "Tema, cor de destaque e idioma"
+  },
+  "links": {
+    "usage": "Utilização",
+    "usageDesc": "Limites do plano de cada conta Claude",
+    "plugins": "Plugins",
+    "pluginsDesc": "Plugins, skills e conectores para o Claude"
+  },
+  "copy": {
+    "label": "Copiar",
+    "ariaLabel": "{{label}} {{text}}"
+  },
+  "remote": {
+    "status": {
+      "off": "Desligado",
+      "starting": "A iniciar…",
+      "connected": "Ligado",
+      "error": "Erro"
+    },
+    "mode": {
+      "none": "Não configurado",
+      "cloudflare": "Cloudflare Tunnel",
+      "tailscale": "Tailscale",
+      "manual": "Configuração própria"
+    },
+    "methods": {
+      "cloudflare": {
+        "tag": "Guiado · recomendado",
+        "desc": "O teu próprio domínio com HTTPS automático. Sem portas abertas no router."
+      },
+      "tailscale": {
+        "tag": "Privado",
+        "desc": "Só os teus dispositivos, através de uma rede privada. Não precisa de domínio."
+      },
+      "manual": {
+        "tag": "Avançado",
+        "desc": "Reverse proxy, VPS ou reencaminhamento de portas. O CloudCC só precisa do endereço público."
+      }
+    },
+    "lan": {
+      "title": "Rede local",
+      "desc": "Abre o CloudCC num telemóvel ou computador na mesma rede Wi-Fi.",
+      "switch": "Acesso pela rede local",
+      "toastOn": "Rede local ligada",
+      "toastOff": "Rede local desligada",
+      "noAddress": "Nenhum endereço de rede encontrado. Verifica se este computador está ligado a uma rede.",
+      "passkeysNote": "As chaves de acesso não funcionam nestes endereços http:// (os browsers só as permitem em https:// e localhost). Entra com a tua palavra-passe.",
+      "qrAlt": "Código QR do endereço da rede local",
+      "off": "Desligado. Só este computador pode abrir o CloudCC, em <0>http://localhost:{{port}}</0>."
+    },
+    "anywhere": {
+      "title": "Acesso a partir de qualquer lado",
+      "pickHow": "Abre o CloudCC fora de casa. Escolhe como:",
+      "using": "A usar {{mode}}",
+      "qrAlt": "Código QR do endereço público",
+      "toastOff": "Acesso remoto desligado",
+      "hideOptions": "Ocultar opções",
+      "changeMethod": "Mudar de método",
+      "inUse": "Em uso",
+      "setUp": "Configurar",
+      "tunnelConnected": "Túnel ligado"
+    },
+    "tailscale": {
+      "install": "Instala o Tailscale neste computador e no telemóvel e entra na mesma conta: <0>tailscale.com/download</0>.",
+      "runs": "O CloudCC corre <0>tailscale serve --bg {{port}}</0> para ficar acessível no endereço HTTPS privado da tua máquina.",
+      "enable": "Ativar Tailscale",
+      "enabled": "Tailscale ativado"
+    },
+    "manual": {
+      "saved": "Endereço público guardado",
+      "listens": "O CloudCC escuta em <0>127.0.0.1:{{port}}</0>. Aponta o teu proxy para lá e indica ao CloudCC o endereço público, para que links, cookies e códigos QR o usem.",
+      "listensLan": "O CloudCC escuta em <0>127.0.0.1:{{port}}</0> e na tua rede local. Aponta o teu proxy para lá e indica ao CloudCC o endereço público, para que links, cookies e códigos QR o usem.",
+      "urlLabel": "URL público",
+      "vps": "<0>Caddy ou nginx numa VPS:</0> liga a VPS a este computador (WireGuard, frp, túnel SSH) e faz reverse proxy para a porta {{port}}, incluindo WebSockets.",
+      "portForwarding": "<0>Reencaminhamento de portas + DNS dinâmico:</0> reencaminha uma porta do router para este computador e coloca HTTPS à frente. Muitas ligações domésticas (CGNAT) bloqueiam isto, e expõe a página de entrada à internet, por isso liga a autenticação de dois fatores."
+    },
+    "cloudflare": {
+      "needsTool": "O CloudCC usa a ferramenta gratuita <0>cloudflared</0> da Cloudflare. Instala-a e depois volta aqui.",
+      "downloadLinux": "Transferir para Linux",
+      "installed": "Já instalei",
+      "dnsNote": "O DNS do teu domínio tem de ser gerido pela Cloudflare (plano gratuito). O domínio continua registado onde está (Hostinger, GoDaddy…); só os nameservers passam para a Cloudflare. A Cloudflare importa os teus registos DNS existentes, mas confirma que os registos do site e do email estão todos lá.",
+      "step1": "Entra na Cloudflare e escolhe o teu domínio",
+      "openLoginAgain": "Abrir o login de novo",
+      "signIn": "Entrar na Cloudflare",
+      "waiting": "À espera que autorizes no novo separador…",
+      "tabNotOpen": "O separador não abriu? <0>Abre a página de login</0>",
+      "step2": "Escolhe o endereço do CloudCC",
+      "hostname": "Hostname",
+      "createTunnel": "Criar túnel",
+      "createsTunnel": "Cria um túnel chamado cloudcc, adiciona o registo DNS e inicia-o com HTTPS."
+    }
+  },
+  "security": {
+    "password": "Palavra-passe",
+    "signedInAs": "Sessão iniciada como {{username}}",
+    "changePassword": "Alterar palavra-passe",
+    "twoFactor": {
+      "title": "Autenticação de dois fatores",
+      "on": "Ligada · app de autenticação",
+      "off": "Desligada · recomendada para acesso remoto",
+      "authenticatorApp": "App de autenticação",
+      "qrAlt": "Código QR para a tua app de autenticação",
+      "scan": "Lê o código e escreve os 6 dígitos.",
+      "key": "Chave: <0>{{secret}}</0>",
+      "codeLabel": "Código de 6 dígitos",
+      "verify": "Verificar",
+      "turnedOn": "Dois fatores ligado",
+      "saveCodes": "Guarda estes códigos de recuperação:",
+      "turnOff": "Desligar dois fatores",
+      "turnOffTitle": "Desligar dois fatores",
+      "yourPassword": "A tua palavra-passe",
+      "confirmWithPassword": "Introduz a tua palavra-passe para confirmar.",
+      "turnedOff": "Dois fatores desligado"
+    },
+    "passkeys": {
+      "title": "Chaves de acesso",
+      "desc": "Entra com Face ID, Touch ID, Windows Hello ou uma chave de segurança, sem escrever a palavra-passe. Uma chave de acesso funciona no endereço onde foi criada, por isso adiciona uma para cada endereço que usas.",
+      "renameTitle": "Mudar o nome da chave de acesso",
+      "removeTitle": "Remover a chave de acesso?",
+      "removeBody": "Deixas de poder entrar com <0>{{name}}</0> em {{address}}. Elimina-a também do gestor de palavras-passe do dispositivo."
+    },
+    "devices": {
+      "title": "Dispositivos com sessão iniciada",
+      "thisDevice": " · este dispositivo",
+      "signOut": "Terminar sessão",
+      "signedOut": "Sessão terminada"
+    },
+    "passwordChanged": "Palavra-passe alterada",
+    "changeDialog": {
+      "current": "Palavra-passe atual",
+      "new": "Nova palavra-passe",
+      "newHint": "Pelo menos 6 caracteres, com uma letra, um número e um símbolo.",
+      "confirm": "Confirmar nova palavra-passe"
+    }
+  },
+  "passkeyList": {
+    "thisAddress": " · este endereço",
+    "used": "usada {{when}}",
+    "added": "adicionada {{when}}",
+    "rename": "Mudar o nome de {{name}}",
+    "remove": "Remover {{name}}",
+    "addAnother": "Adicionar outra chave de acesso",
+    "add": "Adicionar uma chave de acesso"
+  },
+  "profiles": {
+    "title": "Perfis do Claude",
+    "rescanned": "Procura concluída",
+    "scanAgain": "Procurar de novo",
+    "addFolderTitle": "Adicionar uma pasta do Claude",
+    "addFolderPlaceholder": "/Users/you/.claude-work",
+    "added": "Perfil adicionado",
+    "addFolder": "Adicionar pasta",
+    "explain": "Cada pasta é uma conta Claude. As novas sessões correm com essa pasta como <0>CLAUDE_CONFIG_DIR</0>.",
+    "singleHidden": "Com um só perfil, o seletor fica escondido em todo o lado.",
+    "keepOne": "Pelo menos um perfil do Claude tem de ficar ligado",
+    "show": "Mostrar {{name}}",
+    "default": "predefinido",
+    "projects_one": "{{count}} projeto",
+    "projects_other": "{{count}} projetos",
+    "chats_one": "{{count}} conversa",
+    "chats_other": "{{count}} conversas",
+    "renameTitle": "Mudar o nome do perfil",
+    "makeDefault": "Tornar predefinido",
+    "chrome": {
+      "switch": "Claude in Chrome para {{name}}",
+      "name": "Claude in Chrome",
+      "inNewChats": " em novas conversas.",
+      "followsClaude": "Segue a definição \"Ativado por predefinição\" do Claude Code.",
+      "followsClaudeMissing": "Segue a definição \"Ativado por predefinição\" do Claude Code; a extensão não foi encontrada.",
+      "setHere": "Definido aqui, em vez da definição do Claude Code.",
+      "useClaudeSetting": "Usar a definição do Claude Code"
+    },
+    "artifacts": {
+      "switch": "Artifacts do Claude para {{name}}",
+      "desc": "<0>Artifacts</0> em novas conversas: páginas, apresentações e quadros que o Claude publica na tua conta claude.ai, como na extensão do VS Code."
+    }
+  },
+  "git": {
+    "title": "Contas Git",
+    "signedInAs": "Sessão iniciada como @{{user}}",
+    "cliNotSignedIn": "CLI instalada, sem sessão iniciada. Corre {{command}} num Terminal.",
+    "cliMissing": "CLI não instalada (opcional).",
+    "connected": "Ligado",
+    "notSignedIn": "Sem sessão",
+    "notFound": "Não encontrado",
+    "identity": "Identidade dos commits: <0>{{identity}}</0> (da tua configuração Git).",
+    "notSet": "não definida",
+    "credentialsNote": "O CloudCC usa as credenciais Git que já existem neste computador. Para ligar uma conta, abre um Terminal em qualquer projeto e corre <0>gh auth login</0>."
+  },
+  "service": {
+    "installed": "Inicia automaticamente quando entras",
+    "notInstalled": "Não instalado como serviço em segundo plano",
+    "details": "{{os}} · {{manager}} · porta {{port}} · v{{version}} · ativo há {{hours}}h {{minutes}}m",
+    "uninstall": "Desinstalar serviço",
+    "removed": "Serviço removido",
+    "install": "Instalar serviço",
+    "installedToast": "Serviço instalado",
+    "keepAwakeTitle": "Manter o computador acordado enquanto uma sessão corre",
+    "keepAwakeDesc": "{{tool}} enquanto o Claude está a trabalhar.",
+    "keepAwake": "Manter acordado",
+    "keepAwakeOn": "Manter acordado ligado",
+    "keepAwakeOff": "Manter acordado desligado"
+  },
+  "appearance": {
+    "theme": "Tema",
+    "themeDesc": "Grafite é o predefinido. O terminal fica sempre escuro.",
+    "themes": {
+      "graphite": "Grafite",
+      "slate": "Ardósia",
+      "zinc": "Zinco",
+      "light": "Claro"
+    },
+    "accent": "Cor de destaque",
+    "accentDesc": "Botões, realces e o contorno de foco.",
+    "accents": {
+      "orange": "Laranja",
+      "blue": "Azul",
+      "green": "Verde",
+      "violet": "Violeta",
+      "rose": "Rosa",
+      "amber": "Âmbar",
+      "teal": "Azul-petróleo"
+    },
+    "scale": "Tamanho da interface",
+    "scaleDesc": "Aumenta ou diminui o texto e os controlos. Médio é o predefinido.",
+    "scales": {
+      "small": "Pequeno",
+      "medium": "Médio",
+      "large": "Grande",
+      "larger": "Maior",
+      "largest": "Máximo"
+    },
+    "chatWidth": "Largura da conversa",
+    "chatWidthDesc": "A largura máxima das mensagens em ecrãs grandes.",
+    "widths": {
+      "comfortable": "Confortável",
+      "wide": "Larga",
+      "full": "Largura total"
+    },
+    "language": "Idioma",
+    "languageDesc": "O idioma do CloudCC neste dispositivo. As respostas do Claude não mudam.",
+    "languageAuto": "Automático (idioma do sistema)",
+    "reset": "Repor predefinições",
+    "resetDone": "Aspeto reposto",
+    "savedNote": "Guardado neste dispositivo. As sessões abrem na última vista que usaste (Conversa ou Terminal)."
+  }
+}

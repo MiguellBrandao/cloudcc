@@ -1,0 +1,63 @@
+{
+  "keys": {
+    "shiftTabMode": "⇧Tab mode",
+    "shiftTabAria": "Shift Tab, change mode",
+    "arrowUp": "Arrow up",
+    "arrowDown": "Arrow down",
+    "quickKeys": "Quick keys"
+  },
+  "state": {
+    "running": "Running",
+    "idle": "Idle",
+    "exitedWithCode": "Exited with code {{code}}",
+    "exited": "exited",
+    "exitedCode": "exited · code {{code}}",
+    "runningProcess": "running {{process}}",
+    "idleShort": "idle"
+  },
+  "continueInCli": {
+    "title": "Open this chat in the CLI?",
+    "body": "The conversation continues in a Claude Code terminal. While it is open there, the chat here is read only, so the two never write at the same time. Leave Claude in the terminal (<mono>/exit</mono>) to write here again.",
+    "confirm": "Open in terminal"
+  },
+  "close": {
+    "title": "Close this terminal?",
+    "body": "<mono>{{process}}</mono> is still running in it. Closing the terminal stops it.",
+    "confirm": "Close terminal",
+    "aria": "Close {{label}}"
+  },
+  "rename": {
+    "title": "Rename terminal",
+    "body": "Leave it empty to show the program that runs in it.",
+    "aria": "Rename {{label}}"
+  },
+  "menu": {
+    "openChatInCli": "Open this chat in the CLI",
+    "openChatInCliNote": "Continue this conversation in Claude Code",
+    "terminal": "Terminal",
+    "terminalNote": "At the project root",
+    "terminalInFolder": "Terminal in folder…",
+    "terminalInFolderNote": "Pick a folder inside the project",
+    "claudeCli": "Claude Code (CLI)",
+    "claudeCliNote": "A new Claude session in the terminal"
+  },
+  "newTerminal": "New terminal",
+  "moreKinds": "More kinds of terminal",
+  "chooseTerminal": "Choose a terminal",
+  "terminal": "Terminal",
+  "terminals": "Terminals",
+  "tabTitle": "{{label}}{{cwd}} · double-click to rename",
+  "dismiss": "Dismiss",
+  "emptyProject": "No terminals open in this project.",
+  "empty": "No terminals open.",
+  "picker": {
+    "title": "Open a terminal in…",
+    "openHere": "Open here",
+    "projectRoot": "project root",
+    "noFolders": "No folders inside. Open the terminal here."
+  },
+  "pane": {
+    "closed": "[this terminal was closed]",
+    "reconnecting": "[connection lost, reconnecting…]"
+  }
+}

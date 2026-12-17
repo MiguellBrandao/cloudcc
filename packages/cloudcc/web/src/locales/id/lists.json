@@ -1,0 +1,55 @@
+{
+  "search": "Cari",
+  "seeAll": "Lihat semua",
+  "newSession": "Sesi baru",
+  "newChat": "Chat baru",
+  "status": {
+    "running": "berjalan",
+    "waiting": "menunggu",
+    "idle": "diam"
+  },
+  "card": {
+    "needsApproval": "perlu persetujuan",
+    "inAnotherApp": "di aplikasi lain",
+    "pid": "PID {{pid}}",
+    "working": "bekerja",
+    "running": "berjalan"
+  },
+  "projects": {
+    "title": "Proyek",
+    "subtitle_one": "{{count}} proyek · folder tempat kamu memakai Claude Code",
+    "subtitle_other": "{{count}} proyek · folder tempat kamu memakai Claude Code",
+    "search": "Cari proyek…",
+    "sortRecent": "Terbaru",
+    "sortName": "Nama",
+    "noMatching": "Tidak ada proyek yang cocok",
+    "none": "Belum ada proyek",
+    "tryAnother": "Coba nama atau folder lain.",
+    "explain": "Proyek muncul setelah kamu memakai Claude Code di dalam folder kode (yang berisi git, package.json, CLAUDE.md…)."
+  },
+  "chats": {
+    "title": "Chat",
+    "subtitle_one": "{{count}} chat · sesi yang dimulai di luar folder proyek",
+    "subtitle_other": "{{count}} chat · sesi yang dimulai di luar folder proyek",
+    "search": "Cari chat…",
+    "noMatching": "Tidak ada chat yang cocok",
+    "none": "Belum ada chat",
+    "tryOther": "Coba kata lain.",
+    "explain": "Chat adalah sesi Claude Code yang dimulai di luar folder proyek, misalnya di folder home kamu."
+  },
+  "running": {
+    "title": "Berjalan",
+    "sessionsWorking_one": "{{count}} sesi bekerja",
+    "sessionsWorking_other": "{{count}} sesi bekerja",
+    "waitingForYou": "{{count}} menunggumu",
+    "terminals_one": "{{count}} terminal menjalankan perintah",
+    "terminals_other": "{{count}} terminal menjalankan perintah",
+    "updates": "{{parts}} · diperbarui otomatis",
+    "explainShort": "Sesi dan terminal yang sedang bekerja, di sini atau di aplikasi lain",
+    "waitingApproval": "Menunggu persetujuanmu",
+    "working": "Bekerja",
+    "terminalsTitle": "Terminal",
+    "nothing": "Tidak ada yang berjalan",
+    "explain": "Saat Claude bekerja dalam sesi, baik dimulai di sini maupun di terminal atau editor di komputer ini, sesi itu muncul di sini. Begitu juga perintah yang berjalan di terminal CloudCC."
+  }
+}

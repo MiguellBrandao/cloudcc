@@ -1,0 +1,63 @@
+{
+  "keys": {
+    "shiftTabMode": "⇧Tab モード",
+    "shiftTabAria": "Shift Tab、モードを変更",
+    "arrowUp": "上矢印",
+    "arrowDown": "下矢印",
+    "quickKeys": "クイックキー"
+  },
+  "state": {
+    "running": "実行中",
+    "idle": "アイドル",
+    "exitedWithCode": "コード {{code}} で終了しました",
+    "exited": "終了",
+    "exitedCode": "終了 · コード {{code}}",
+    "runningProcess": "{{process}} を実行中",
+    "idleShort": "アイドル"
+  },
+  "continueInCli": {
+    "title": "このチャットを CLI で開きますか?",
+    "body": "会話は Claude Code のターミナルで続きます。そちらで開いている間、ここのチャットは読み取り専用になり、両方から同時に書き込むことはありません。ここで再び書き込むには、ターミナルで Claude を終了 (<mono>/exit</mono>) してください。",
+    "confirm": "ターミナルで開く"
+  },
+  "close": {
+    "title": "このターミナルを閉じますか?",
+    "body": "<mono>{{process}}</mono> がまだ実行中です。ターミナルを閉じると停止します。",
+    "confirm": "ターミナルを閉じる",
+    "aria": "{{label}} を閉じる"
+  },
+  "rename": {
+    "title": "ターミナルの名前を変更",
+    "body": "空のままにすると、実行中のプログラム名が表示されます。",
+    "aria": "{{label}} の名前を変更"
+  },
+  "menu": {
+    "openChatInCli": "このチャットを CLI で開く",
+    "openChatInCliNote": "この会話を Claude Code で続ける",
+    "terminal": "ターミナル",
+    "terminalNote": "プロジェクトのルートで",
+    "terminalInFolder": "フォルダでターミナル…",
+    "terminalInFolderNote": "プロジェクト内のフォルダを選択",
+    "claudeCli": "Claude Code (CLI)",
+    "claudeCliNote": "ターミナルで新しい Claude セッション"
+  },
+  "newTerminal": "新しいターミナル",
+  "moreKinds": "その他のターミナル",
+  "chooseTerminal": "ターミナルを選択",
+  "terminal": "ターミナル",
+  "terminals": "ターミナル",
+  "tabTitle": "{{label}}{{cwd}} · ダブルクリックで名前を変更",
+  "dismiss": "閉じる",
+  "emptyProject": "このプロジェクトで開いているターミナルはありません。",
+  "empty": "開いているターミナルはありません。",
+  "picker": {
+    "title": "ターミナルを開く場所…",
+    "openHere": "ここで開く",
+    "projectRoot": "プロジェクトのルート",
+    "noFolders": "中にフォルダはありません。ここでターミナルを開いてください。"
+  },
+  "pane": {
+    "closed": "[このターミナルは閉じられました]",
+    "reconnecting": "[接続が切れました。再接続中…]"
+  }
+}

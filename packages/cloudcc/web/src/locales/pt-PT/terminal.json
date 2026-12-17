@@ -1,0 +1,63 @@
+{
+  "keys": {
+    "shiftTabMode": "⇧Tab modo",
+    "shiftTabAria": "Shift Tab, mudar de modo",
+    "arrowUp": "Seta para cima",
+    "arrowDown": "Seta para baixo",
+    "quickKeys": "Teclas rápidas"
+  },
+  "state": {
+    "running": "A correr",
+    "idle": "Inativo",
+    "exitedWithCode": "Terminou com o código {{code}}",
+    "exited": "terminou",
+    "exitedCode": "terminou · código {{code}}",
+    "runningProcess": "a correr {{process}}",
+    "idleShort": "inativo"
+  },
+  "continueInCli": {
+    "title": "Abrir esta conversa na CLI?",
+    "body": "A conversa continua num terminal do Claude Code. Enquanto estiver aberta lá, a conversa aqui fica só de leitura, para que as duas nunca escrevam ao mesmo tempo. Sai do Claude no terminal (<mono>/exit</mono>) para voltares a escrever aqui.",
+    "confirm": "Abrir no terminal"
+  },
+  "close": {
+    "title": "Fechar este terminal?",
+    "body": "<mono>{{process}}</mono> ainda está a correr nele. Fechar o terminal para-o.",
+    "confirm": "Fechar terminal",
+    "aria": "Fechar {{label}}"
+  },
+  "rename": {
+    "title": "Mudar o nome do terminal",
+    "body": "Deixa vazio para mostrar o programa que corre nele.",
+    "aria": "Mudar o nome de {{label}}"
+  },
+  "menu": {
+    "openChatInCli": "Abrir esta conversa na CLI",
+    "openChatInCliNote": "Continua esta conversa no Claude Code",
+    "terminal": "Terminal",
+    "terminalNote": "Na raiz do projeto",
+    "terminalInFolder": "Terminal numa pasta…",
+    "terminalInFolderNote": "Escolhe uma pasta dentro do projeto",
+    "claudeCli": "Claude Code (CLI)",
+    "claudeCliNote": "Uma nova sessão do Claude no terminal"
+  },
+  "newTerminal": "Novo terminal",
+  "moreKinds": "Mais tipos de terminal",
+  "chooseTerminal": "Escolhe um terminal",
+  "terminal": "Terminal",
+  "terminals": "Terminais",
+  "tabTitle": "{{label}}{{cwd}} · duplo clique para mudar o nome",
+  "dismiss": "Dispensar",
+  "emptyProject": "Nenhum terminal aberto neste projeto.",
+  "empty": "Nenhum terminal aberto.",
+  "picker": {
+    "title": "Abrir um terminal em…",
+    "openHere": "Abrir aqui",
+    "projectRoot": "raiz do projeto",
+    "noFolders": "Não há pastas aqui dentro. Abre o terminal aqui."
+  },
+  "pane": {
+    "closed": "[este terminal foi fechado]",
+    "reconnecting": "[ligação perdida, a ligar de novo…]"
+  }
+}

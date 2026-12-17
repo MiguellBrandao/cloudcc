@@ -1,0 +1,264 @@
+{
+  "title": "Einstellungen",
+  "sectionsLabel": "Einstellungsbereiche",
+  "sections": {
+    "remote": "Fernzugriff",
+    "security": "Sicherheit",
+    "profiles": "Claude-Profile",
+    "git": "Git-Konten",
+    "service": "Immer an",
+    "appearance": "Darstellung"
+  },
+  "descriptions": {
+    "remote": "Lokales Netzwerk und Zugriff von überall",
+    "security": "Passwort, Passkeys, Zwei-Faktor, Geräte",
+    "profiles": "Welche Claude-Konten angezeigt werden",
+    "git": "Anmeldung bei GitHub und GitLab",
+    "service": "Beim Login starten, wach halten",
+    "appearance": "Theme, Akzentfarbe und Sprache"
+  },
+  "links": {
+    "usage": "Nutzung",
+    "usageDesc": "Plan-Limits für jedes Claude-Konto",
+    "plugins": "Plugins",
+    "pluginsDesc": "Plugins, Skills und Connectors für Claude"
+  },
+  "copy": {
+    "label": "Kopieren",
+    "ariaLabel": "{{label}} {{text}}"
+  },
+  "remote": {
+    "status": {
+      "off": "Aus",
+      "starting": "Startet…",
+      "connected": "Verbunden",
+      "error": "Fehler"
+    },
+    "mode": {
+      "none": "Nicht eingerichtet",
+      "cloudflare": "Cloudflare Tunnel",
+      "tailscale": "Tailscale",
+      "manual": "Eigenes Setup"
+    },
+    "methods": {
+      "cloudflare": {
+        "tag": "Geführt · empfohlen",
+        "desc": "Deine eigene Domain mit automatischem HTTPS. Keine offenen Ports an deinem Router."
+      },
+      "tailscale": {
+        "tag": "Privat",
+        "desc": "Nur deine eigenen Geräte, über ein privates Netzwerk. Keine Domain nötig."
+      },
+      "manual": {
+        "tag": "Fortgeschritten",
+        "desc": "Reverse Proxy, VPS oder Portweiterleitung. CloudCC braucht nur die öffentliche Adresse."
+      }
+    },
+    "lan": {
+      "title": "Lokales Netzwerk",
+      "desc": "Öffne CloudCC auf einem Handy oder Computer im selben WLAN.",
+      "switch": "Zugriff im lokalen Netzwerk",
+      "toastOn": "Lokales Netzwerk an",
+      "toastOff": "Lokales Netzwerk aus",
+      "noAddress": "Keine Netzwerkadresse gefunden. Prüfe, ob dieser Computer mit einem Netzwerk verbunden ist.",
+      "passkeysNote": "Passkeys funktionieren nicht unter diesen http://-Adressen (Browser erlauben sie nur unter https:// und localhost). Melde dich mit deinem Passwort an.",
+      "qrAlt": "QR-Code für die Adresse im lokalen Netzwerk",
+      "off": "Aus. Nur dieser Computer kann CloudCC öffnen, unter <0>http://localhost:{{port}}</0>."
+    },
+    "anywhere": {
+      "title": "Zugriff von überall",
+      "pickHow": "Öffne CloudCC unterwegs. Wähle wie:",
+      "using": "Über {{mode}}",
+      "qrAlt": "QR-Code für die öffentliche Adresse",
+      "toastOff": "Fernzugriff ausgeschaltet",
+      "hideOptions": "Optionen ausblenden",
+      "changeMethod": "Methode ändern",
+      "inUse": "Aktiv",
+      "setUp": "Einrichten",
+      "tunnelConnected": "Tunnel verbunden"
+    },
+    "tailscale": {
+      "install": "Installiere Tailscale auf diesem Computer und auf deinem Handy und melde dich mit demselben Konto an: <0>tailscale.com/download</0>.",
+      "runs": "CloudCC führt <0>tailscale serve --bg {{port}}</0> aus und ist dann unter der privaten HTTPS-Adresse deines Rechners erreichbar.",
+      "enable": "Tailscale aktivieren",
+      "enabled": "Tailscale aktiviert"
+    },
+    "manual": {
+      "saved": "Öffentliche Adresse gespeichert",
+      "listens": "CloudCC lauscht auf <0>127.0.0.1:{{port}}</0>. Richte deinen Proxy darauf aus und gib CloudCC die öffentliche Adresse, damit Links, Cookies und QR-Codes sie verwenden.",
+      "listensLan": "CloudCC lauscht auf <0>127.0.0.1:{{port}}</0> und in deinem lokalen Netzwerk. Richte deinen Proxy darauf aus und gib CloudCC die öffentliche Adresse, damit Links, Cookies und QR-Codes sie verwenden.",
+      "urlLabel": "Öffentliche URL",
+      "vps": "<0>Caddy oder nginx auf einem VPS:</0> verbinde den VPS mit diesem Computer (WireGuard, frp, SSH-Tunnel) und leite per Reverse Proxy auf Port {{port}} weiter, inklusive WebSockets.",
+      "portForwarding": "<0>Portweiterleitung + dynamisches DNS:</0> leite einen Port an deinem Router an diesen Computer weiter und schalte HTTPS davor. Viele Heimanschlüsse (CGNAT) blockieren das, und die Anmeldeseite ist dann im Internet erreichbar, also schalte Zwei-Faktor ein."
+    },
+    "cloudflare": {
+      "needsTool": "CloudCC nutzt das kostenlose Tool <0>cloudflared</0> von Cloudflare. Installiere es und komm dann hierher zurück.",
+      "downloadLinux": "Für Linux herunterladen",
+      "installed": "Ich habe es installiert",
+      "dnsNote": "Das DNS deiner Domain muss von Cloudflare verwaltet werden (kostenloser Plan). Die Domain bleibt dort registriert, wo sie ist (Hostinger, GoDaddy…); nur ihre Nameserver ziehen zu Cloudflare um. Cloudflare importiert deine bestehenden DNS-Einträge, aber prüfe, ob die Einträge für Website und E-Mail alle da sind.",
+      "step1": "Melde dich bei Cloudflare an und wähle deine Domain",
+      "openLoginAgain": "Anmeldung erneut öffnen",
+      "signIn": "Bei Cloudflare anmelden",
+      "waiting": "Warte auf deine Autorisierung im neuen Tab…",
+      "tabNotOpen": "Tab nicht geöffnet? <0>Anmeldeseite öffnen</0>",
+      "step2": "Wähle die Adresse für CloudCC",
+      "hostname": "Hostname",
+      "createTunnel": "Tunnel erstellen",
+      "createsTunnel": "Erstellt einen Tunnel namens cloudcc, fügt den DNS-Eintrag hinzu und startet ihn mit HTTPS."
+    }
+  },
+  "security": {
+    "password": "Passwort",
+    "signedInAs": "Angemeldet als {{username}}",
+    "changePassword": "Passwort ändern",
+    "twoFactor": {
+      "title": "Zwei-Faktor-Authentifizierung",
+      "on": "An · Authenticator-App",
+      "off": "Aus · empfohlen für Fernzugriff",
+      "authenticatorApp": "Authenticator-App",
+      "qrAlt": "QR-Code für deine Authenticator-App",
+      "scan": "Scanne den Code und gib dann die 6 Ziffern ein.",
+      "key": "Schlüssel: <0>{{secret}}</0>",
+      "codeLabel": "6-stelliger Code",
+      "verify": "Bestätigen",
+      "turnedOn": "Zwei-Faktor eingeschaltet",
+      "saveCodes": "Bewahre diese Wiederherstellungscodes auf:",
+      "turnOff": "Zwei-Faktor ausschalten",
+      "turnOffTitle": "Zwei-Faktor ausschalten",
+      "yourPassword": "Dein Passwort",
+      "confirmWithPassword": "Gib zur Bestätigung dein Passwort ein.",
+      "turnedOff": "Zwei-Faktor ausgeschaltet"
+    },
+    "passkeys": {
+      "title": "Passkeys",
+      "desc": "Melde dich mit Face ID, Touch ID, Windows Hello oder einem Sicherheitsschlüssel an, ohne dein Passwort einzugeben. Ein Passkey funktioniert unter der Adresse, unter der er erstellt wurde, also füge für jede Adresse, die du nutzt, einen hinzu.",
+      "renameTitle": "Passkey umbenennen",
+      "removeTitle": "Passkey entfernen?",
+      "removeBody": "Du kannst dich dann nicht mehr mit <0>{{name}}</0> unter {{address}} anmelden. Lösche ihn auch aus dem Passwortmanager deines Geräts."
+    },
+    "devices": {
+      "title": "Angemeldete Geräte",
+      "thisDevice": " · dieses Gerät",
+      "signOut": "Abmelden",
+      "signedOut": "Abgemeldet"
+    },
+    "passwordChanged": "Passwort geändert",
+    "changeDialog": {
+      "current": "Aktuelles Passwort",
+      "new": "Neues Passwort",
+      "newHint": "Mindestens 6 Zeichen, mit einem Buchstaben, einer Zahl und einem Sonderzeichen.",
+      "confirm": "Neues Passwort bestätigen"
+    }
+  },
+  "passkeyList": {
+    "thisAddress": " · diese Adresse",
+    "used": "genutzt {{when}}",
+    "added": "hinzugefügt {{when}}",
+    "rename": "{{name}} umbenennen",
+    "remove": "{{name}} entfernen",
+    "addAnother": "Weiteren Passkey hinzufügen",
+    "add": "Passkey hinzufügen"
+  },
+  "profiles": {
+    "title": "Claude-Profile",
+    "rescanned": "Erneut durchsucht",
+    "scanAgain": "Erneut suchen",
+    "addFolderTitle": "Claude-Ordner hinzufügen",
+    "addFolderPlaceholder": "/Users/you/.claude-work",
+    "added": "Profil hinzugefügt",
+    "addFolder": "Ordner hinzufügen",
+    "explain": "Jeder Ordner ist ein Claude-Konto. Neue Sessions laufen mit diesem Ordner als <0>CLAUDE_CONFIG_DIR</0>.",
+    "singleHidden": "Bei nur einem Profil ist der Wechsler überall ausgeblendet.",
+    "keepOne": "Mindestens ein Claude-Profil muss eingeschaltet bleiben",
+    "show": "{{name}} anzeigen",
+    "default": "Standard",
+    "projects_one": "{{count}} Projekt",
+    "projects_other": "{{count}} Projekte",
+    "chats_one": "{{count}} Chat",
+    "chats_other": "{{count}} Chats",
+    "renameTitle": "Profil umbenennen",
+    "makeDefault": "Als Standard",
+    "chrome": {
+      "switch": "Claude in Chrome für {{name}}",
+      "name": "Claude in Chrome",
+      "inNewChats": " in neuen Chats.",
+      "followsClaude": "Folgt der Claude Code-Einstellung „Enabled by default“.",
+      "followsClaudeMissing": "Folgt der Claude Code-Einstellung „Enabled by default“; die Erweiterung wurde nicht gefunden.",
+      "setHere": "Hier festgelegt, statt der Claude Code-Einstellung.",
+      "useClaudeSetting": "Claude Code-Einstellung verwenden"
+    },
+    "artifacts": {
+      "switch": "Claude-Artifacts für {{name}}",
+      "desc": "<0>Artifacts</0> in neuen Chats: Seiten, Folien und Whiteboards, die Claude in deinem claude.ai-Konto veröffentlicht, wie in der VS Code-Erweiterung."
+    }
+  },
+  "git": {
+    "title": "Git-Konten",
+    "signedInAs": "Angemeldet als @{{user}}",
+    "cliNotSignedIn": "CLI installiert, nicht angemeldet. Führe {{command}} in einem Terminal aus.",
+    "cliMissing": "CLI nicht installiert (optional).",
+    "connected": "Verbunden",
+    "notSignedIn": "Nicht angemeldet",
+    "notFound": "Nicht gefunden",
+    "identity": "Commit-Identität: <0>{{identity}}</0> (aus deiner Git-Konfiguration).",
+    "notSet": "nicht gesetzt",
+    "credentialsNote": "CloudCC nutzt die Git-Zugangsdaten, die schon auf diesem Computer sind. Um ein Konto zu verbinden, öffne in einem Projekt ein Terminal und führe <0>gh auth login</0> aus."
+  },
+  "service": {
+    "installed": "Startet automatisch bei deiner Anmeldung",
+    "notInstalled": "Nicht als Hintergrunddienst installiert",
+    "details": "{{os}} · {{manager}} · Port {{port}} · v{{version}} · läuft seit {{hours}}h {{minutes}}m",
+    "uninstall": "Dienst deinstallieren",
+    "removed": "Dienst entfernt",
+    "install": "Dienst installieren",
+    "installedToast": "Dienst installiert",
+    "keepAwakeTitle": "Computer wach halten, solange eine Session läuft",
+    "keepAwakeDesc": "{{tool}}, während Claude arbeitet.",
+    "keepAwake": "Wach halten",
+    "keepAwakeOn": "Wach halten an",
+    "keepAwakeOff": "Wach halten aus"
+  },
+  "appearance": {
+    "theme": "Theme",
+    "themeDesc": "Graphit ist der Standard. Das Terminal bleibt immer dunkel.",
+    "themes": {
+      "graphite": "Graphit",
+      "slate": "Schiefer",
+      "zinc": "Zink",
+      "light": "Hell"
+    },
+    "accent": "Akzentfarbe",
+    "accentDesc": "Buttons, Hervorhebungen und der Fokusrahmen.",
+    "accents": {
+      "orange": "Orange",
+      "blue": "Blau",
+      "green": "Grün",
+      "violet": "Violett",
+      "rose": "Rosé",
+      "amber": "Bernstein",
+      "teal": "Petrol"
+    },
+    "scale": "Größe der Oberfläche",
+    "scaleDesc": "Macht Text und Bedienelemente größer oder kleiner. Mittel ist der Standard.",
+    "scales": {
+      "small": "Klein",
+      "medium": "Mittel",
+      "large": "Groß",
+      "larger": "Größer",
+      "largest": "Am größten"
+    },
+    "chatWidth": "Chat-Breite",
+    "chatWidthDesc": "Wie breit Nachrichten auf großen Bildschirmen werden.",
+    "widths": {
+      "comfortable": "Angenehm",
+      "wide": "Breit",
+      "full": "Volle Breite"
+    },
+    "language": "Sprache",
+    "languageDesc": "Die Sprache von CloudCC auf diesem Gerät. Claudes Antworten sind davon nicht betroffen.",
+    "languageAuto": "Automatisch (Systemsprache)",
+    "reset": "Auf Standard zurücksetzen",
+    "resetDone": "Darstellung zurückgesetzt",
+    "savedNote": "Auf diesem Gerät gespeichert. Sessions öffnen sich in der zuletzt genutzten Ansicht (Chat oder Terminal)."
+  }
+}

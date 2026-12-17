@@ -1,0 +1,55 @@
+{
+  "search": "検索",
+  "seeAll": "すべて表示",
+  "newSession": "新しいセッション",
+  "newChat": "新しいチャット",
+  "status": {
+    "running": "実行中",
+    "waiting": "待機中",
+    "idle": "アイドル"
+  },
+  "card": {
+    "needsApproval": "承認待ち",
+    "inAnotherApp": "別のアプリで実行中",
+    "pid": "PID {{pid}}",
+    "working": "作業中",
+    "running": "実行中"
+  },
+  "projects": {
+    "title": "プロジェクト",
+    "subtitle_one": "{{count}}件のプロジェクト · Claude Code を使ったフォルダ",
+    "subtitle_other": "{{count}}件のプロジェクト · Claude Code を使ったフォルダ",
+    "search": "プロジェクトを検索…",
+    "sortRecent": "最近",
+    "sortName": "名前",
+    "noMatching": "一致するプロジェクトはありません",
+    "none": "プロジェクトはまだありません",
+    "tryAnother": "別の名前やフォルダで試してください。",
+    "explain": "コードのフォルダ (git、package.json、CLAUDE.md などがあるもの) で Claude Code を使うと、プロジェクトが表示されます。"
+  },
+  "chats": {
+    "title": "チャット",
+    "subtitle_one": "{{count}}件のチャット · プロジェクトフォルダの外で始めたセッション",
+    "subtitle_other": "{{count}}件のチャット · プロジェクトフォルダの外で始めたセッション",
+    "search": "チャットを検索…",
+    "noMatching": "一致するチャットはありません",
+    "none": "チャットはまだありません",
+    "tryOther": "別の言葉で試してください。",
+    "explain": "チャットは、プロジェクトフォルダの外 (ホームフォルダなど) で始めた Claude Code のセッションです。"
+  },
+  "running": {
+    "title": "実行中",
+    "sessionsWorking_one": "{{count}}件のセッションが作業中",
+    "sessionsWorking_other": "{{count}}件のセッションが作業中",
+    "waitingForYou": "{{count}}件があなたを待っています",
+    "terminals_one": "{{count}}個のターミナルでコマンドを実行中",
+    "terminals_other": "{{count}}個のターミナルでコマンドを実行中",
+    "updates": "{{parts}} · 自動で更新",
+    "explainShort": "ここや別のアプリで、いま作業中のセッションとターミナル",
+    "waitingApproval": "承認待ち",
+    "working": "作業中",
+    "terminalsTitle": "ターミナル",
+    "nothing": "実行中のものはありません",
+    "explain": "ここで始めたセッションでも、このコンピューターのターミナルやエディタで始めたセッションでも、Claude が作業中ならここに表示されます。CloudCC のターミナルで実行中のコマンドも表示されます。"
+  }
+}

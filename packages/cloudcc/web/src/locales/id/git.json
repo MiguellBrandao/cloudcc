@@ -1,0 +1,54 @@
+{
+  "diff": {
+    "empty": "Tidak ada perubahan untuk ditampilkan."
+  },
+  "notRepo": {
+    "title": "Bukan repositori Git",
+    "body": "Jalankan <mono>git init</mono> di Terminal untuk mulai melacak proyek ini."
+  },
+  "file": {
+    "unstage": "Unstage",
+    "discard": "Buang perubahan",
+    "stage": "Stage",
+    "discardTitle": "Buang perubahan pada {{path}}?",
+    "discardUntracked": "Ini menghapus file baru tersebut.",
+    "discardTracked": "Editan lokalmu pada file ini akan hilang."
+  },
+  "branch": {
+    "detached": "detached",
+    "switched": "Beralih ke {{branch}}",
+    "new": "Branch baru",
+    "newMenu": "Branch baru…",
+    "createAndSwitch": "Buat dan beralih",
+    "created": "{{branch}} dibuat"
+  },
+  "sync": {
+    "pullAria": "Pull, {{count}} masuk",
+    "pushAria": "Push, {{count}} keluar",
+    "pulled": "Pull selesai",
+    "pushed": "Push selesai"
+  },
+  "commit": {
+    "messageLabel": "Pesan commit",
+    "messagePlaceholder": "feat: jelaskan perubahanmu",
+    "commit": "Commit",
+    "commitAll": "Commit semua",
+    "committed": "Commit berhasil",
+    "writeIt": "Tulis pesan"
+  },
+  "lists": {
+    "staged": "Staged · {{count}}",
+    "unstageAll": "Unstage semua",
+    "changes": "Perubahan · {{count}}",
+    "stageAll": "Stage semua",
+    "clean": "Working tree bersih.",
+    "history": "Riwayat"
+  },
+  "detail": {
+    "staged": "staged",
+    "workingTree": "working tree",
+    "selectFile": "Pilih file untuk melihat diff-nya.",
+    "afterPushing": "Setelah push:",
+    "openPullRequest": "Buka pull request"
+  }
+}

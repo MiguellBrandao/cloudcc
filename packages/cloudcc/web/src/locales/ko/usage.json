@@ -1,0 +1,23 @@
+{
+  "title": "계정 및 사용량",
+  "manage": "claude.ai에서 사용량 관리",
+  "refresh": "새로고침",
+  "sameAsCli": "Claude Code의 /usage와 같은 수치를 각 계정에서 읽어 와요.",
+  "planUsage": "플랜 사용량",
+  "usage": "사용량",
+  "asking": "Claude Code에 요청하는 중…",
+  "noProfile": "켜진 Claude 프로필이 없어요. 설정 > Claude 프로필에서 하나를 켜세요.",
+  "plan": "Claude {{plan}}",
+  "account": "Claude 계정",
+  "limits": {
+    "fiveHour": "5시간 한도",
+    "weekly": "주간 한도",
+    "opus": "Opus 한도",
+    "sonnet": "Sonnet 한도",
+    "scoped": "{{name}} 한도"
+  },
+  "readError": "사용량을 읽을 수 없어요: {{error}}",
+  "notApplicable": "이 계정에는 플랜 한도가 적용되지 않아요(API 키 또는 클라우드 제공업체).",
+  "limitReached": "한도 도달",
+  "resets": "{{at}}에 초기화 · {{in}} 남음"
+}

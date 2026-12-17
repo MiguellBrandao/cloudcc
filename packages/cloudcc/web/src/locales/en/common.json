@@ -1,0 +1,83 @@
+{
+  "actions": {
+    "add": "Add",
+    "apply": "Apply",
+    "back": "Back",
+    "cancel": "Cancel",
+    "close": "Close",
+    "confirm": "Confirm",
+    "continue": "Continue",
+    "copy": "Copy",
+    "copied": "Copied",
+    "create": "Create",
+    "delete": "Delete",
+    "discard": "Discard",
+    "done": "Done",
+    "edit": "Edit",
+    "install": "Install",
+    "more": "More",
+    "next": "Next",
+    "ok": "OK",
+    "open": "Open",
+    "refresh": "Refresh",
+    "remove": "Remove",
+    "rename": "Rename",
+    "retry": "Retry",
+    "save": "Save",
+    "saving": "Saving…",
+    "search": "Search",
+    "showLess": "Show less",
+    "showMore": "Show more",
+    "tryAgain": "Try again",
+    "turnOff": "Turn off",
+    "turnOn": "Turn on",
+    "update": "Update"
+  },
+  "status": {
+    "loading": "Loading…",
+    "connecting": "Connecting…",
+    "on": "On",
+    "off": "Off",
+    "none": "None",
+    "unknown": "Unknown",
+    "error": "Error"
+  },
+  "time": {
+    "now": "now",
+    "ago": {
+      "minutes_one": "{{count}} min ago",
+      "minutes_other": "{{count}} min ago",
+      "hours_one": "{{count}} h ago",
+      "hours_other": "{{count}} h ago",
+      "yesterday": "yesterday",
+      "days_one": "{{count}} day ago",
+      "days_other": "{{count}} days ago",
+      "weeks_one": "{{count}} wk ago",
+      "weeks_other": "{{count}} wk ago"
+    },
+    "seconds": "{{count}}s",
+    "minutes": "{{count}} min",
+    "hoursMinutes": "{{hours}} h {{minutes}} min",
+    "hours": "{{count}} h",
+    "short": {
+      "minutes": "{{count}}m",
+      "hoursMinutes": "{{hours}}h {{minutes}}m",
+      "daysHours": "{{days}}d {{hours}}h"
+    },
+    "dateAtTime": "{{date}} at {{time}}"
+  },
+  "greeting": {
+    "night": "Good night",
+    "morning": "Good morning",
+    "afternoon": "Good afternoon",
+    "evening": "Good evening"
+  },
+  "units": {
+    "bytes": "{{value}} B",
+    "kilobytes": "{{value}} KB",
+    "megabytes": "{{value}} MB"
+  },
+  "app": {
+    "unreachable": "Can't reach the CloudCC server: {{error}}"
+  }
+}

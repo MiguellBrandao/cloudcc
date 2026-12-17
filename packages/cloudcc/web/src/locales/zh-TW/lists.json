@@ -1,0 +1,55 @@
+{
+  "search": "搜尋",
+  "seeAll": "查看全部",
+  "newSession": "新工作階段",
+  "newChat": "新對話",
+  "status": {
+    "running": "執行中",
+    "waiting": "等待中",
+    "idle": "閒置"
+  },
+  "card": {
+    "needsApproval": "待核准",
+    "inAnotherApp": "在其他應用程式中",
+    "pid": "PID {{pid}}",
+    "working": "工作中",
+    "running": "執行中"
+  },
+  "projects": {
+    "title": "專案",
+    "subtitle_one": "{{count}} 個專案 · 你用過 Claude Code 的資料夾",
+    "subtitle_other": "{{count}} 個專案 · 你用過 Claude Code 的資料夾",
+    "search": "搜尋專案…",
+    "sortRecent": "最近",
+    "sortName": "名稱",
+    "noMatching": "沒有符合的專案",
+    "none": "還沒有專案",
+    "tryAnother": "試試其他名稱或資料夾。",
+    "explain": "在程式碼資料夾（含 git、package.json、CLAUDE.md…）中使用 Claude Code 後，專案就會出現在這裡。"
+  },
+  "chats": {
+    "title": "對話",
+    "subtitle_one": "{{count}} 個對話 · 在專案資料夾外開始的工作階段",
+    "subtitle_other": "{{count}} 個對話 · 在專案資料夾外開始的工作階段",
+    "search": "搜尋對話…",
+    "noMatching": "沒有符合的對話",
+    "none": "還沒有對話",
+    "tryOther": "試試其他關鍵字。",
+    "explain": "對話是在專案資料夾外開始的 Claude Code 工作階段，例如在你的家目錄中。"
+  },
+  "running": {
+    "title": "執行中",
+    "sessionsWorking_one": "{{count}} 個工作階段工作中",
+    "sessionsWorking_other": "{{count}} 個工作階段工作中",
+    "waitingForYou": "{{count}} 個在等你",
+    "terminals_one": "{{count}} 個終端機正在執行指令",
+    "terminals_other": "{{count}} 個終端機正在執行指令",
+    "updates": "{{parts}} · 自動更新",
+    "explainShort": "目前正在工作的工作階段與終端機，不論在這裡或其他應用程式",
+    "waitingApproval": "等待你核准",
+    "working": "工作中",
+    "terminalsTitle": "終端機",
+    "nothing": "沒有東西在執行",
+    "explain": "當 Claude 在工作階段中工作時，不論是從這裡、或從這台電腦的終端機或編輯器開始，都會顯示在這裡。CloudCC 終端機中執行的指令也一樣。"
+  }
+}

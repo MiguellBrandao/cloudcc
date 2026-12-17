@@ -1,0 +1,71 @@
+{
+  "mainNavigation": "Hauptnavigation",
+  "home": "Start",
+  "running": "Aktiv",
+  "projects": "Projekte",
+  "chats": "Chats",
+  "plugins": "Plugins",
+  "settings": "Einstellungen",
+  "usage": "Nutzung",
+  "search": "Suchen",
+  "searchShortcut": "Suchen (Ctrl+K)",
+  "newSession": "Neue Session",
+  "newChat": "Neuer Chat",
+  "seeAll": "Alle anzeigen",
+  "recentProjects": "Letzte Projekte",
+  "recentChats": "Letzte Chats",
+  "noProjects": "Noch keine Projekte",
+  "allProfiles": "Alle Profile ({{count}})",
+  "profile": "Profil",
+  "signOut": "Abmelden",
+  "remote": {
+    "public": "Öffentlicher Link",
+    "lan": "Lokales Netzwerk",
+    "local": "Nur dieser Computer",
+    "copy": "Adresse kopieren"
+  },
+  "palette": {
+    "placeholder": "Projekte, Chats, Einstellungen suchen…",
+    "nothingFound": "Nichts gefunden für „{{query}}“.",
+    "move": "<kbd>↑↓</kbd> zum Bewegen",
+    "open": "<kbd>Enter</kbd> zum Öffnen",
+    "anywhere": "⌘K / Ctrl+K von überall",
+    "groups": {
+      "running": "Aktiv",
+      "projects": "Projekte",
+      "newChat": "Neuer Chat",
+      "chats": "Chats",
+      "goTo": "Gehe zu"
+    },
+    "needsApproval": "wartet auf Freigabe",
+    "runningHint": "aktiv",
+    "newChatIn": "Neuer Chat in {{name}}",
+    "pages": {
+      "home": "Start",
+      "projects": "Alle Projekte",
+      "chats": "Alle Chats",
+      "running": "Aktive Sessions",
+      "remote": "Einstellungen: Fernzugriff",
+      "security": "Einstellungen: Sicherheit",
+      "profiles": "Einstellungen: Claude-Profile",
+      "git": "Einstellungen: Git-Konten",
+      "service": "Einstellungen: Immer an",
+      "appearance": "Einstellungen: Darstellung"
+    }
+  },
+  "project": {
+    "back": "Zurück",
+    "sections": "Projektbereiche",
+    "tabs": {
+      "chats": "Chats",
+      "terminal": "Terminal",
+      "files": "Dateien",
+      "git": "Versionskontrolle"
+    },
+    "changes_one": "{{count}} Änderung",
+    "changes_other": "{{count}} Änderungen",
+    "pluginsTitle": "Plugins, Skills und Connectors für dieses Projekt",
+    "pluginsForProject": "Plugins für dieses Projekt",
+    "plugins": "Plugins"
+  }
+}

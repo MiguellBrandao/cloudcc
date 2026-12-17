@@ -1,0 +1,83 @@
+{
+  "actions": {
+    "add": "Hinzufügen",
+    "apply": "Anwenden",
+    "back": "Zurück",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "confirm": "Bestätigen",
+    "continue": "Weiter",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "create": "Erstellen",
+    "delete": "Löschen",
+    "discard": "Verwerfen",
+    "done": "Fertig",
+    "edit": "Bearbeiten",
+    "install": "Installieren",
+    "more": "Mehr",
+    "next": "Weiter",
+    "ok": "OK",
+    "open": "Öffnen",
+    "refresh": "Aktualisieren",
+    "remove": "Entfernen",
+    "rename": "Umbenennen",
+    "retry": "Wiederholen",
+    "save": "Speichern",
+    "saving": "Wird gespeichert…",
+    "search": "Suchen",
+    "showLess": "Weniger anzeigen",
+    "showMore": "Mehr anzeigen",
+    "tryAgain": "Erneut versuchen",
+    "turnOff": "Ausschalten",
+    "turnOn": "Einschalten",
+    "update": "Aktualisieren"
+  },
+  "status": {
+    "loading": "Wird geladen…",
+    "connecting": "Verbinde…",
+    "on": "An",
+    "off": "Aus",
+    "none": "Keine",
+    "unknown": "Unbekannt",
+    "error": "Fehler"
+  },
+  "time": {
+    "now": "jetzt",
+    "ago": {
+      "minutes_one": "vor {{count}} Min.",
+      "minutes_other": "vor {{count}} Min.",
+      "hours_one": "vor {{count}} Std.",
+      "hours_other": "vor {{count}} Std.",
+      "yesterday": "gestern",
+      "days_one": "vor {{count}} Tag",
+      "days_other": "vor {{count}} Tagen",
+      "weeks_one": "vor {{count}} Wo.",
+      "weeks_other": "vor {{count}} Wo."
+    },
+    "seconds": "{{count}} s",
+    "minutes": "{{count}} Min.",
+    "hoursMinutes": "{{hours}} Std. {{minutes}} Min.",
+    "hours": "{{count}} Std.",
+    "short": {
+      "minutes": "{{count}}m",
+      "hoursMinutes": "{{hours}}h {{minutes}}m",
+      "daysHours": "{{days}}T {{hours}}h"
+    },
+    "dateAtTime": "{{date}} um {{time}}"
+  },
+  "greeting": {
+    "night": "Gute Nacht",
+    "morning": "Guten Morgen",
+    "afternoon": "Guten Tag",
+    "evening": "Guten Abend"
+  },
+  "units": {
+    "bytes": "{{value}} B",
+    "kilobytes": "{{value}} KB",
+    "megabytes": "{{value}} MB"
+  },
+  "app": {
+    "unreachable": "CloudCC-Server nicht erreichbar: {{error}}"
+  }
+}

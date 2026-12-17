@@ -1,0 +1,54 @@
+{
+  "discard": {
+    "title": "Descartar alterações não salvas?",
+    "body": "Suas alterações em {{path}} serão perdidas."
+  },
+  "saved": "Salvo",
+  "uploaded_one": "{{count}} arquivo enviado",
+  "uploaded_other": "{{count}} arquivos enviados",
+  "create": {
+    "file": "Novo arquivo",
+    "folder": "Nova pasta"
+  },
+  "delete": {
+    "title": "Excluir {{path}}?",
+    "body": "Isso remove do disco. Não dá para desfazer por aqui."
+  },
+  "renameItem": "Renomear {{name}}",
+  "deleteItem": "Excluir {{name}}",
+  "filter": {
+    "label": "Filtrar arquivos",
+    "placeholder": "Filtrar…"
+  },
+  "uploadFiles": "Enviar arquivos",
+  "columns": {
+    "name": "Nome",
+    "size": "Tamanho",
+    "modified": "Modificado"
+  },
+  "emptyFolder": "Esta pasta está vazia.",
+  "dropToUpload": "Solte arquivos aqui para enviar",
+  "dropToUploadWide": "Solte arquivos aqui para enviar. Clique em um arquivo para abrir.",
+  "editor": {
+    "backToFiles": "Voltar aos arquivos",
+    "closeFile": "Fechar arquivo",
+    "unsaved": "Alterações não salvas",
+    "reload": "Recarregar",
+    "download": "Baixar",
+    "openInNewTab": "Abrir em nova aba",
+    "tooLarge": "Este arquivo é grande demais para editar aqui ({{size}}). Use Baixar ou Abrir em nova aba.",
+    "binary": "Arquivo binário ({{size}}). Use Baixar ou Abrir em nova aba."
+  },
+  "viewer": {
+    "position": "{{index}} de {{total}}",
+    "attached": "Anexado à mensagem",
+    "openFullSize": "Abrir em tamanho real",
+    "openFullSizeTitle": "Abrir em tamanho real em nova aba",
+    "closeEsc": "Fechar (Esc)",
+    "imageFailed": "Não foi possível carregar esta imagem. Ela pode não existir ou ser grande demais.",
+    "previousImage": "Imagem anterior",
+    "nextImage": "Próxima imagem",
+    "binary": "Este é um arquivo binário ({{size}}), então não há nada para mostrar aqui.",
+    "truncated": "Mostrando os primeiros {{shown}} de {{size}}."
+  }
+}

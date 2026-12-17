@@ -1,0 +1,54 @@
+{
+  "discard": {
+    "title": "Discard unsaved changes?",
+    "body": "Your changes to {{path}} will be lost."
+  },
+  "saved": "Saved",
+  "uploaded_one": "Uploaded {{count}} file",
+  "uploaded_other": "Uploaded {{count}} files",
+  "create": {
+    "file": "New file",
+    "folder": "New folder"
+  },
+  "delete": {
+    "title": "Delete {{path}}?",
+    "body": "This removes it from disk. It cannot be undone from here."
+  },
+  "renameItem": "Rename {{name}}",
+  "deleteItem": "Delete {{name}}",
+  "filter": {
+    "label": "Filter files",
+    "placeholder": "Filter…"
+  },
+  "uploadFiles": "Upload files",
+  "columns": {
+    "name": "Name",
+    "size": "Size",
+    "modified": "Modified"
+  },
+  "emptyFolder": "This folder is empty.",
+  "dropToUpload": "Drop files here to upload",
+  "dropToUploadWide": "Drop files here to upload. Click a file to open it.",
+  "editor": {
+    "backToFiles": "Back to files",
+    "closeFile": "Close file",
+    "unsaved": "Unsaved changes",
+    "reload": "Reload",
+    "download": "Download",
+    "openInNewTab": "Open in new tab",
+    "tooLarge": "This file is too large to edit here ({{size}}). Use Download or Open in new tab.",
+    "binary": "Binary file ({{size}}). Use Download or Open in new tab."
+  },
+  "viewer": {
+    "position": "{{index}} of {{total}}",
+    "attached": "Attached to the message",
+    "openFullSize": "Open full size",
+    "openFullSizeTitle": "Open full size in a new tab",
+    "closeEsc": "Close (Esc)",
+    "imageFailed": "This image could not be loaded. It may not exist, or it is too large.",
+    "previousImage": "Previous image",
+    "nextImage": "Next image",
+    "binary": "This is a binary file ({{size}}), so there is nothing to show here.",
+    "truncated": "Showing the first {{shown}} of {{size}}."
+  }
+}

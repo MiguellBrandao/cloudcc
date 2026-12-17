@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router';
 import type { MetaResponse, OverviewResponse, StatusResponse } from '@shared/api';
 import { api, setUnauthorizedHandler } from './lib/api';
@@ -23,6 +24,8 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
+  // Re-renders the whole app when the language changes, so helpers like timeAgo() update too.
+  const { t } = useTranslation();
 
   const loadStatus = useCallback(async () => {
     try { setStatus(await api.status()); setError(null); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
@@ -40,13 +43,13 @@ export function App() {
       <div className="min-h-full flex items-center justify-center p-6">
         <div className="max-w-md w-full flex flex-col gap-4">
           <LogoMark size={36} />
-          <ErrorNote>Can't reach the CloudCC server: {error}</ErrorNote>
-          <button className="text-accent text-sm self-start" onClick={() => void loadStatus()}>Try again</button>
+          <ErrorNote>{t('app.unreachable', { error })}</ErrorNote>
+          <button className="text-accent text-sm self-start" onClick={() => void loadStatus()}>{t('actions.tryAgain')}</button>
         </div>
       </div>
     );
   }
-  if (!status) return <Loading label="Connecting…" />;
+  if (!status) return <Loading label={t('status.connecting')} />;
 
   const path = location.pathname;
   if (!status.setupComplete && !path.startsWith('/setup')) return <Navigate to={'/setup' + location.search} replace />;

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
 import { LoaderCircle, Terminal, TriangleAlert, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 
 export function cx(...c: (string | false | null | undefined)[]) { return c.filter(Boolean).join(' '); }
 
@@ -56,8 +58,9 @@ export function Spinner({ size = 18, className }: { size?: number; className?: s
   return <LoaderCircle size={size} className={cx('animate-spin text-muted', className)} />;
 }
 
-export function Loading({ label = 'Loading…' }: { label?: string }) {
-  return <div className="flex items-center gap-3 text-muted text-sm p-8"><Spinner />{label}</div>;
+export function Loading({ label }: { label?: string }) {
+  const { t } = useTranslation();
+  return <div className="flex items-center gap-3 text-muted text-sm p-8"><Spinner />{label ?? t('status.loading')}</div>;
 }
 
 export function ErrorNote({ children, className }: { children: ReactNode; className?: string }) {
@@ -147,13 +150,14 @@ export function Modal({ open, onClose, title, children, footer, width = 440 }:
     setTimeout(() => ref.current?.querySelector<HTMLElement>('input,textarea,button')?.focus(), 0);
     return () => { document.removeEventListener('keydown', onKey); prev?.focus?.(); };
   }, [open, onClose]);
+  const { t } = useTranslation();
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className="w-full bg-panel border border-line rounded-t-2xl sm:rounded-2xl shadow-2xl" style={{ maxWidth: width }}>
         <div className="flex items-center justify-between px-5 pt-4 pb-2">
           <h2 className="m-0 text-[16px] font-semibold">{title}</h2>
-          <IconButton label="Close" onClick={onClose} className="border-0 w-9 h-9"><X size={18} /></IconButton>
+          <IconButton label={t('actions.close')} onClick={onClose} className="border-0 w-9 h-9"><X size={18} /></IconButton>
         </div>
         <div className="px-5 pb-4 text-[14px] text-soft leading-relaxed">{children}</div>
         {footer && <div className="flex flex-wrap justify-end gap-2 px-5 pb-5">{footer}</div>}
@@ -168,16 +172,16 @@ export function useDialog() {
   const [value, setValue] = useState('');
   const close = (v: string | boolean | null) => { state?.resolve(v); setState(null); };
   const confirm = (title: string, body?: ReactNode, opts: { confirmLabel?: string; danger?: boolean } = {}) =>
-    new Promise<boolean>((resolve) => setState({ title, body, confirmLabel: opts.confirmLabel ?? 'Confirm', danger: opts.danger, resolve: (v) => resolve(v === true) }));
+    new Promise<boolean>((resolve) => setState({ title, body, confirmLabel: opts.confirmLabel ?? i18n.t('common:actions.confirm'), danger: opts.danger, resolve: (v) => resolve(v === true) }));
   const prompt = (title: string, initial = '', opts: { confirmLabel?: string; placeholder?: string; body?: ReactNode } = {}) =>
     new Promise<string | null>((resolve) => {
       setValue(initial);
-      setState({ title, body: opts.body, confirmLabel: opts.confirmLabel ?? 'Save', input: { value: initial, placeholder: opts.placeholder }, resolve: (v) => resolve(typeof v === 'string' ? v : null) });
+      setState({ title, body: opts.body, confirmLabel: opts.confirmLabel ?? i18n.t('common:actions.save'), input: { value: initial, placeholder: opts.placeholder }, resolve: (v) => resolve(typeof v === 'string' ? v : null) });
     });
   const element = (
     <Modal open={!!state} onClose={() => close(state?.input ? null : false)} title={state?.title ?? ''}
       footer={<>
-        <Button variant="ghost" onClick={() => close(state?.input ? null : false)}>Cancel</Button>
+        <Button variant="ghost" onClick={() => close(state?.input ? null : false)}>{i18n.t('common:actions.cancel')}</Button>
         <Button variant={state?.danger ? 'danger' : 'primary'} onClick={() => close(state?.input ? value : true)}>{state?.confirmLabel}</Button>
       </>}>
       {state?.body}

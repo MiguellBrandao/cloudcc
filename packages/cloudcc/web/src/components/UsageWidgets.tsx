@@ -4,6 +4,7 @@ import type { ProfileUsage, UsageWindow } from '@shared/api';
 import { barColor, resetsAt, resetsIn, useUsage } from '../lib/usage';
 import { FloatBox } from './FloatBox';
 import { cx, Spinner } from './ui';
+import { useTranslation } from 'react-i18next';
 
 export function Bar({ w, className }: { w?: UsageWindow; className?: string }) {
   const p = Math.min(100, Math.max(0, w?.percent ?? 0));
@@ -23,6 +24,7 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 /** Sidebar: one compact bar per profile; opens the usage box. */
 export function SidebarUsage() {
+  const { t } = useTranslation('usage');
   const { usage } = useUsage();
   const [open, setOpen] = useState(false);
   const shown = usage?.filter((u) => u.available) ?? [];
@@ -30,7 +32,7 @@ export function SidebarUsage() {
   const multi = shown.length > 1;
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} title="Plan usage"
+      <button type="button" onClick={() => setOpen(true)} title={t('planUsage')}
         className="shrink-0 w-full text-left bg-transparent border-0 text-inherit flex flex-col gap-2 rounded-lg px-2.5 py-2 hover:bg-hover">
         {shown.slice(0, 3).map((u) => {
           const w = headline(u);
@@ -38,7 +40,7 @@ export function SidebarUsage() {
             <span key={u.profileId} className="flex flex-col gap-1">
               <span className="flex items-center gap-1.5 text-[12px] text-muted">
                 <Gauge size={13} className="shrink-0" />
-                <span className="flex-1 truncate">{multi ? u.label : 'Usage'}</span>
+                <span className="flex-1 truncate">{multi ? u.label : t('usage')}</span>
                 <span className="text-soft tabular-nums">{Math.round(w?.percent ?? 0)}%</span>
               </span>
               <Bar w={w} />
@@ -53,6 +55,7 @@ export function SidebarUsage() {
 
 /** Phone home: a small card with the same numbers; opens the usage sheet. */
 export function UsageStrip() {
+  const { t } = useTranslation('usage');
   const { usage } = useUsage();
   const [open, setOpen] = useState(false);
   const shown = usage?.filter((u) => u.available) ?? [];
@@ -66,7 +69,7 @@ export function UsageStrip() {
             <span key={u.profileId} className="flex flex-col gap-1.5">
               <span className="flex items-center gap-2 text-[13.5px]">
                 <Gauge size={15} className="text-muted shrink-0" />
-                <span className="flex-1 truncate text-soft">{shown.length > 1 ? u.label : 'Plan usage'}</span>
+                <span className="flex-1 truncate text-soft">{shown.length > 1 ? u.label : t('planUsage')}</span>
                 <span className="font-semibold tabular-nums">{Math.round(w?.percent ?? 0)}%</span>
                 <ChevronRight size={15} className="text-dim" />
               </span>
@@ -82,14 +85,15 @@ export function UsageStrip() {
 
 /** The "Account and usage" box, like /usage in Claude Code. */
 export function UsageBox({ onClose, place = 'composer', profileId }: { onClose: () => void; place?: 'composer' | 'sidebar' | 'center'; profileId?: string }) {
+  const { t } = useTranslation('usage');
   const { refresh, loading } = useUsage();
   return (
-    <FloatBox title="Account and usage" onClose={onClose} place={place} width={420}
+    <FloatBox title={t('title')} onClose={onClose} place={place} width={420}
       footer={(
         <div className="flex items-center gap-3 text-[13px]">
-          <a href="https://claude.ai/settings/usage" target="_blank" rel="noopener noreferrer" className="flex-1 text-info no-underline hover:underline">Manage usage on claude.ai</a>
+          <a href="https://claude.ai/settings/usage" target="_blank" rel="noopener noreferrer" className="flex-1 text-info no-underline hover:underline">{t('manage')}</a>
           <button type="button" onClick={() => void refresh()} className="inline-flex items-center gap-1.5 bg-transparent border-0 text-muted hover:text-fg text-[12.5px]">
-            {loading ? <Spinner size={12} /> : <RefreshCw size={12} />}Refresh
+            {loading ? <Spinner size={12} /> : <RefreshCw size={12} />}{t('refresh')}
           </button>
         </div>
       )}>
@@ -99,10 +103,11 @@ export function UsageBox({ onClose, place = 'composer', profileId }: { onClose: 
 }
 
 export function UsageContent({ profileId }: { profileId?: string }) {
+  const { t } = useTranslation('usage');
   const { usage, error } = useUsage();
   const [sel, setSel] = useState<string | undefined>(profileId);
-  if (!usage) return error ? <div className="px-4 pb-4 text-[13px] text-del">{error}</div> : <div className="flex items-center gap-2 px-4 pb-4 text-[13px] text-muted"><Spinner size={14} />Asking Claude Code…</div>;
-  if (!usage.length) return <div className="px-4 pb-4 text-[13px] text-muted">No Claude profile is turned on. Turn one on in Settings, Claude profiles.</div>;
+  if (!usage) return error ? <div className="px-4 pb-4 text-[13px] text-del">{error}</div> : <div className="flex items-center gap-2 px-4 pb-4 text-[13px] text-muted"><Spinner size={14} />{t('asking')}</div>;
+  if (!usage.length) return <div className="px-4 pb-4 text-[13px] text-muted">{t('noProfile')}</div>;
   const current = usage.find((u) => u.profileId === sel) ?? usage[0];
   return (
     <div className="flex flex-col min-h-0">
@@ -129,29 +134,31 @@ export function UsageContent({ profileId }: { profileId?: string }) {
 }
 
 function ProfileUsageView({ u }: { u: ProfileUsage }) {
-  const plan = u.plan ? `Claude ${cap(u.plan)}` : null;
+  const { t } = useTranslation('usage');
+  const plan = u.plan ? t('plan', { plan: cap(u.plan) }) : null;
   return (
     <div className="flex flex-col">
       <div className="pb-3 border-b border-line">
         <div className="font-semibold text-[14px] text-fg truncate">{u.email ?? u.label}</div>
-        <div className="text-[13px] text-muted truncate">{[plan, u.organization].filter(Boolean).join(' · ') || 'Claude account'}</div>
+        <div className="text-[13px] text-muted truncate">{[plan, u.organization].filter(Boolean).join(' · ') || t('account')}</div>
       </div>
       {u.available ? (
         <div className="flex flex-col gap-4 pt-3.5">
-          <LimitRow title="5-hour limit" w={u.fiveHour} />
-          <LimitRow title="Weekly limit" w={u.sevenDay} />
-          <LimitRow title="Opus limit" w={u.sevenDayOpus} />
-          <LimitRow title="Sonnet limit" w={u.sevenDaySonnet} />
-          {u.scoped?.map((s) => <LimitRow key={s.name} title={`${s.name} limit`} w={s.window} />)}
+          <LimitRow title={t('limits.fiveHour')} w={u.fiveHour} />
+          <LimitRow title={t('limits.weekly')} w={u.sevenDay} />
+          <LimitRow title={t('limits.opus')} w={u.sevenDayOpus} />
+          <LimitRow title={t('limits.sonnet')} w={u.sevenDaySonnet} />
+          {u.scoped?.map((s) => <LimitRow key={s.name} title={t('limits.scoped', { name: s.name })} w={s.window} />)}
         </div>
       ) : (
-        <div className="pt-3.5 text-[13px] text-muted">{u.error ? `Could not read usage: ${u.error}` : 'Plan limits do not apply to this account (API key or a cloud provider).'}</div>
+        <div className="pt-3.5 text-[13px] text-muted">{u.error ? t('readError', { error: u.error }) : t('notApplicable')}</div>
       )}
     </div>
   );
 }
 
 function LimitRow({ title, w }: { title: string; w?: UsageWindow }) {
+  const { t } = useTranslation('usage');
   if (!w) return null;
   const pct = Math.round(w.percent);
   return (
@@ -159,10 +166,10 @@ function LimitRow({ title, w }: { title: string; w?: UsageWindow }) {
       <div className="flex items-baseline gap-2 text-[13.5px]">
         <span className="flex-1 text-fg">{title}</span>
         <span className={cx('tabular-nums', pct > 0 ? 'font-semibold text-fg' : 'text-muted')} style={{ color: w.blocked ? 'var(--color-danger)' : undefined }}>
-          {w.blocked ? 'Limit reached' : `${pct}%`}
+          {w.blocked ? t('limitReached') : `${pct}%`}
         </span>
       </div>
-      {w.resetsAt && <div className="text-[12px] text-muted -mt-1">Resets {resetsAt(w.resetsAt)} · in {resetsIn(w.resetsAt)}</div>}
+      {w.resetsAt && <div className="text-[12px] text-muted -mt-1">{t('resets', { at: resetsAt(w.resetsAt), in: resetsIn(w.resetsAt) })}</div>}
       <Bar w={w} className="h-2" />
     </div>
   );

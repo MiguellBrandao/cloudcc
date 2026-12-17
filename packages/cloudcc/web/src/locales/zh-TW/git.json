@@ -1,0 +1,54 @@
+{
+  "diff": {
+    "empty": "沒有可顯示的變更。"
+  },
+  "notRepo": {
+    "title": "不是 Git 儲存庫",
+    "body": "在終端機中執行 <mono>git init</mono> 開始追蹤這個專案。"
+  },
+  "file": {
+    "unstage": "取消暫存",
+    "discard": "捨棄變更",
+    "stage": "暫存",
+    "discardTitle": "捨棄 {{path}} 的變更？",
+    "discardUntracked": "這會刪除新檔案。",
+    "discardTracked": "你對這個檔案的本機修改將會遺失。"
+  },
+  "branch": {
+    "detached": "分離",
+    "switched": "已切換到 {{branch}}",
+    "new": "新分支",
+    "newMenu": "新分支…",
+    "createAndSwitch": "建立並切換",
+    "created": "已建立 {{branch}}"
+  },
+  "sync": {
+    "pullAria": "拉取，{{count}} 個傳入",
+    "pushAria": "推送，{{count}} 個傳出",
+    "pulled": "已拉取",
+    "pushed": "已推送"
+  },
+  "commit": {
+    "messageLabel": "提交訊息",
+    "messagePlaceholder": "feat: 描述你的變更",
+    "commit": "提交",
+    "commitAll": "全部提交",
+    "committed": "已提交",
+    "writeIt": "撰寫訊息"
+  },
+  "lists": {
+    "staged": "已暫存 · {{count}}",
+    "unstageAll": "全部取消暫存",
+    "changes": "變更 · {{count}}",
+    "stageAll": "全部暫存",
+    "clean": "工作目錄沒有變更。",
+    "history": "歷史記錄"
+  },
+  "detail": {
+    "staged": "已暫存",
+    "workingTree": "工作目錄",
+    "selectFile": "選擇檔案以查看差異。",
+    "afterPushing": "推送後：",
+    "openPullRequest": "開啟 Pull Request"
+  }
+}

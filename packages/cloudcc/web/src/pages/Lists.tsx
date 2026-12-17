@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Activity, FolderKanban, MessagesSquare, Plus } from 'lucide-react';
 import { useApp } from '../lib/appContext';
@@ -31,6 +32,7 @@ function Segmented<T extends string>({ value, options, onChange }: { value: T; o
 
 export function ProjectsPage() {
   const { overview, multiProfile, profileLabel } = useApp();
+  const { t } = useTranslation('lists');
   const inFilter = useFilter();
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<'recent' | 'name'>('recent');
@@ -42,17 +44,17 @@ export function ProjectsPage() {
   if (!overview) return <Loading />;
   return (
     <Page>
-      <PageHeader icon={<FolderKanban size={26} className="text-muted" />} title="Projects" subtitle={`${list.length} project${list.length === 1 ? '' : 's'} · folders where you used Claude Code`}
+      <PageHeader icon={<FolderKanban size={26} className="text-muted" />} title={t('projects.title')} subtitle={t('projects.subtitle', { count: list.length })}
         right={<div className="flex flex-wrap gap-2.5 flex-[1_1_420px] justify-end max-[699px]:justify-stretch">
-          <SearchBox value={q} onChange={setQ} placeholder="Search projects…" />
-          <Segmented value={sort} onChange={setSort} options={[['recent', 'Recent'], ['name', 'Name']]} />
-          <CreateButton to="/new">New session</CreateButton>
+          <SearchBox value={q} onChange={setQ} placeholder={t('projects.search')} />
+          <Segmented value={sort} onChange={setSort} options={[['recent', t('projects.sortRecent')], ['name', t('projects.sortName')]]} />
+          <CreateButton to="/new">{t('newSession')}</CreateButton>
         </div>} />
       {list.length ? (
         <ProjectGrid>{list.map((p) => <ProjectCard key={p.id} p={p} badges={multiProfile ? p.profileIds.map(profileLabel) : undefined} />)}</ProjectGrid>
       ) : (
-        <EmptyState icon={<FolderKanban size={26} />} title={q ? 'No matching projects' : 'No projects yet'}>
-          {q ? 'Try another name or folder.' : 'Projects appear once you use Claude Code inside a code folder (one with git, package.json, CLAUDE.md…).'}
+        <EmptyState icon={<FolderKanban size={26} />} title={q ? t('projects.noMatching') : t('projects.none')}>
+          {q ? t('projects.tryAnother') : t('projects.explain')}
         </EmptyState>
       )}
     </Page>
@@ -61,6 +63,7 @@ export function ProjectsPage() {
 
 export function ChatsPage() {
   const { overview, multiProfile, profileLabel, status } = useApp();
+  const { t } = useTranslation('lists');
   const inFilter = useFilter();
   const [q, setQ] = useState('');
   const list = useMemo(() => {
@@ -71,16 +74,16 @@ export function ChatsPage() {
   if (!overview) return <Loading />;
   return (
     <Page>
-      <PageHeader icon={<MessagesSquare size={26} className="text-muted" />} title="Chats" subtitle={`${list.length} chat${list.length === 1 ? '' : 's'} · sessions started outside a project folder`}
+      <PageHeader icon={<MessagesSquare size={26} className="text-muted" />} title={t('chats.title')} subtitle={t('chats.subtitle', { count: list.length })}
         right={<div className="flex flex-wrap gap-2.5 flex-[1_1_420px] justify-end max-[699px]:justify-stretch">
-          <SearchBox value={q} onChange={setQ} placeholder="Search chats…" />
-          {status.homeDir && <CreateButton to={`/new?cwd=${encodeURIComponent(status.homeDir)}`}>New chat</CreateButton>}
+          <SearchBox value={q} onChange={setQ} placeholder={t('chats.search')} />
+          {status.homeDir && <CreateButton to={`/new?cwd=${encodeURIComponent(status.homeDir)}`}>{t('newChat')}</CreateButton>}
         </div>} />
       {list.length ? (
         <SessionRows list={list} badge={(s) => (multiProfile ? profileLabel(s.profileId) : undefined)} />
       ) : (
-        <EmptyState icon={<MessagesSquare size={26} />} title={q ? 'No matching chats' : 'No chats yet'}>
-          {q ? 'Try other words.' : 'Chats are Claude Code sessions started outside a project folder, for example in your home folder.'}
+        <EmptyState icon={<MessagesSquare size={26} />} title={q ? t('chats.noMatching') : t('chats.none')}>
+          {q ? t('chats.tryOther') : t('chats.explain')}
         </EmptyState>
       )}
     </Page>
@@ -89,6 +92,7 @@ export function ChatsPage() {
 
 export function RunningPage() {
   const { overview } = useApp();
+  const { t: tr } = useTranslation('lists');
   const inFilter = useFilter();
   if (!overview) return <Loading />;
   const list = overview.running.filter((s) => inFilter([s.profileId]))
@@ -99,35 +103,35 @@ export function RunningPage() {
   const terminals = (overview.terminals ?? []).filter((t) => !t.projectId || inFilter(overview.projects.find((p) => p.id === t.projectId)?.profileIds ?? []))
     .sort((a, b) => (a.runningSince ?? 0) - (b.runningSince ?? 0));
   const parts = [
-    list.length ? `${list.length} session${list.length === 1 ? '' : 's'} working${waiting.length ? ` · ${waiting.length} waiting for you` : ''}` : '',
-    terminals.length ? `${terminals.length} terminal${terminals.length === 1 ? '' : 's'} running a command` : '',
+    list.length ? `${tr('running.sessionsWorking', { count: list.length })}${waiting.length ? ` · ${tr('running.waitingForYou', { count: waiting.length })}` : ''}` : '',
+    terminals.length ? tr('running.terminals', { count: terminals.length }) : '',
   ].filter(Boolean);
   return (
     <Page>
-      <PageHeader icon={<Activity size={26} className={list.length || terminals.length ? 'text-ok' : 'text-muted'} />} title="Running"
-        subtitle={parts.length ? `${parts.join(' · ')} · updates on its own` : 'Sessions and terminals that are working right now, here or in another app'}
-        right={<CreateButton to="/new">New session</CreateButton>} />
+      <PageHeader icon={<Activity size={26} className={list.length || terminals.length ? 'text-ok' : 'text-muted'} />} title={tr('running.title')}
+        subtitle={parts.length ? tr('running.updates', { parts: parts.join(' · ') }) : tr('running.explainShort')}
+        right={<CreateButton to="/new">{tr('newSession')}</CreateButton>} />
       {waiting.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="m-0 text-[13px] font-medium text-accent uppercase tracking-[.08em]">Waiting for your approval</h2>
+          <h2 className="m-0 text-[13px] font-medium text-accent uppercase tracking-[.08em]">{tr('running.waitingApproval')}</h2>
           <RunningGrid>{waiting.map((s) => <RunningCard key={s.profileId + s.id} s={s} project={project(s.projectId)} />)}</RunningGrid>
         </section>
       )}
       {working.length > 0 && (
         <section className="flex flex-col gap-3">
-          {waiting.length > 0 && <h2 className="m-0 text-[13px] font-medium text-soft uppercase tracking-[.08em]">Working</h2>}
+          {waiting.length > 0 && <h2 className="m-0 text-[13px] font-medium text-soft uppercase tracking-[.08em]">{tr('running.working')}</h2>}
           <RunningGrid>{working.map((s) => <RunningCard key={s.profileId + s.id} s={s} project={project(s.projectId)} />)}</RunningGrid>
         </section>
       )}
       {terminals.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="m-0 text-[13px] font-medium text-soft uppercase tracking-[.08em]">Terminals</h2>
+          <h2 className="m-0 text-[13px] font-medium text-soft uppercase tracking-[.08em]">{tr('running.terminalsTitle')}</h2>
           <RunningGrid>{terminals.map((t) => <TerminalCard key={t.id} t={t} project={project(t.projectId)} />)}</RunningGrid>
         </section>
       )}
       {!list.length && !terminals.length && (
-        <EmptyState icon={<Activity size={26} />} title="Nothing is running">
-          When Claude is working in a session, started here or in a terminal or editor on this computer, it shows up here. So do commands running in CloudCC terminals.
+        <EmptyState icon={<Activity size={26} />} title={tr('running.nothing')}>
+          {tr('running.explain')}
         </EmptyState>
       )}
     </Page>

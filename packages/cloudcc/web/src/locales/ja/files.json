@@ -1,0 +1,54 @@
+{
+  "discard": {
+    "title": "保存していない変更を破棄しますか?",
+    "body": "{{path}} への変更は失われます。"
+  },
+  "saved": "保存しました",
+  "uploaded_one": "{{count}}個のファイルをアップロードしました",
+  "uploaded_other": "{{count}}個のファイルをアップロードしました",
+  "create": {
+    "file": "新しいファイル",
+    "folder": "新しいフォルダ"
+  },
+  "delete": {
+    "title": "{{path}} を削除しますか?",
+    "body": "ディスクから削除されます。ここからは元に戻せません。"
+  },
+  "renameItem": "{{name}} の名前を変更",
+  "deleteItem": "{{name}} を削除",
+  "filter": {
+    "label": "ファイルを絞り込む",
+    "placeholder": "絞り込み…"
+  },
+  "uploadFiles": "ファイルをアップロード",
+  "columns": {
+    "name": "名前",
+    "size": "サイズ",
+    "modified": "更新日時"
+  },
+  "emptyFolder": "このフォルダは空です。",
+  "dropToUpload": "ここにファイルをドロップしてアップロード",
+  "dropToUploadWide": "ここにファイルをドロップしてアップロード。ファイルをクリックすると開きます。",
+  "editor": {
+    "backToFiles": "ファイルに戻る",
+    "closeFile": "ファイルを閉じる",
+    "unsaved": "未保存の変更",
+    "reload": "再読み込み",
+    "download": "ダウンロード",
+    "openInNewTab": "新しいタブで開く",
+    "tooLarge": "このファイルは大きすぎてここでは編集できません ({{size}})。ダウンロードするか、新しいタブで開いてください。",
+    "binary": "バイナリファイル ({{size}})。ダウンロードするか、新しいタブで開いてください。"
+  },
+  "viewer": {
+    "position": "{{index}} / {{total}}",
+    "attached": "メッセージに添付済み",
+    "openFullSize": "原寸で開く",
+    "openFullSizeTitle": "新しいタブで原寸で開く",
+    "closeEsc": "閉じる (Esc)",
+    "imageFailed": "この画像を読み込めませんでした。存在しないか、大きすぎる可能性があります。",
+    "previousImage": "前の画像",
+    "nextImage": "次の画像",
+    "binary": "バイナリファイル ({{size}}) のため、表示できる内容はありません。",
+    "truncated": "{{size}} のうち最初の {{shown}} を表示しています。"
+  }
+}

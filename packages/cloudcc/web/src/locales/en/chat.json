@@ -1,0 +1,404 @@
+{
+  "notice": {
+    "interrupted": "Interrupted. Tell Claude what to do instead.",
+    "deniedCommand": "Blocked: you denied the command.",
+    "deniedTool": "Blocked: you denied {{tool}}.",
+    "yourNote": "Your note: {{note}}",
+    "ultracodeFailed": "Ultracode could not be turned on: {{detail}}",
+    "settingFailed": "The setting could not be changed: {{detail}}",
+    "authFailed": "Claude Code is not signed in for this profile. Run claude in a terminal and sign in.",
+    "rateLimit": "You reached a usage limit. Wait for it to reset or switch profile.",
+    "billing": "There is a billing problem with this account.",
+    "overloaded": "Claude is overloaded right now. Try again in a moment.",
+    "maxOutput": "The reply hit the maximum length and was cut off.",
+    "apiError": "Claude returned an error ({{code}}).",
+    "maxTurns": "Stopped: the maximum number of turns was reached.",
+    "limitReached": "You reached your {{limit}} limit.",
+    "limitWarning": "You have used {{percent}}% of your {{limit}} limit.",
+    "resets": "It resets {{when}}.",
+    "limit": {
+      "fiveHour": "5-hour",
+      "weekly": "weekly",
+      "usage": "usage"
+    }
+  },
+  "task": {
+    "agent": {
+      "completed": "Agent “{{label}}” finished",
+      "failed": "Agent “{{label}}” failed",
+      "killed": "Agent “{{label}}” killed",
+      "stopped": "Agent “{{label}}” stopped"
+    },
+    "command": {
+      "completed": "Background command “{{label}}” finished",
+      "failed": "Background command “{{label}}” failed",
+      "killed": "Background command “{{label}}” killed",
+      "stopped": "Background command “{{label}}” stopped"
+    },
+    "background": {
+      "completed": "Background task finished",
+      "failed": "Background task failed",
+      "killed": "Background task killed",
+      "stopped": "Background task stopped"
+    },
+    "duration": {
+      "seconds": "{{s}}s",
+      "minutes": "{{m}}m {{s}}s",
+      "hours": "{{h}}h {{m}}m"
+    }
+  },
+  "effort": {
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "xhigh": "X-High",
+    "max": "Max"
+  },
+  "modelMenu": {
+    "title": "Model",
+    "default": "Default",
+    "usedBySession": "Used by this session",
+    "defaultRecommended": "Default (recommended)",
+    "claudePicks": "Claude Code picks the model",
+    "moreModels": "More models",
+    "effort": "Effort",
+    "ultracodeHint": "Standing dynamic-workflow orchestration: Claude plans and runs sub-agents for the work. Needs a model that supports it."
+  },
+  "question": {
+    "unreadable": "Claude asked a question this app could not read.",
+    "title_one": "Claude has a question",
+    "title_other": "Claude has {{count}} questions",
+    "numbered": "Question {{n}}",
+    "pickMany": "Pick one or more.",
+    "other": "Other: type your own answer",
+    "note": "Add a note for Claude (optional)",
+    "answerAll_one": "Answer all {{count}}",
+    "answerAll_other": "Answer all {{count}}",
+    "send": "Send answer",
+    "skip": "Skip"
+  },
+  "tool": {
+    "patternIn": "{{pattern}} in {{path}}",
+    "items_one": "{{count}} items",
+    "items_other": "{{count}} items",
+    "failed": "Failed",
+    "blocked": "Blocked",
+    "question": "Question",
+    "truncated": "… (truncated)",
+    "moreLines_one": "{{count}} more line",
+    "moreLines_other": "{{count}} more lines"
+  },
+  "agent": {
+    "subAgent": "Sub-agent",
+    "background": "Working in the background",
+    "starting": "Starting…",
+    "label": "Agent",
+    "stopped": "Stopped",
+    "stoppedAfter": "Stopped · {{time}}",
+    "prompt": "Prompt",
+    "report": "Report",
+    "result": "Result",
+    "stillWorking": "The agent is still working. Its report shows here when it finishes.",
+    "noReport": "No report.",
+    "toolUses_one": "{{count}} tool uses",
+    "toolUses_other": "{{count}} tool uses",
+    "tokens": "{{value}}k tokens"
+  },
+  "attachment": {
+    "image": "Image {{n}}",
+    "tooLarge": "This image is too large to show here"
+  },
+  "transcript": {
+    "thinking": "Thinking…",
+    "thoughtProcess": "Thought process"
+  },
+  "permission": {
+    "alwaysCommands": "Always allow <code>{{cmd}}</code> commands",
+    "alwaysCommand": "Always allow <code>{{cmd}}</code>",
+    "alwaysToolPath": "Always allow {{tool}} <code>{{path}}</code>",
+    "alwaysRule": "Always allow {{rule}}",
+    "always": "Always allow",
+    "runCommand": "Allow Claude to run this command?",
+    "editFile": "Allow Claude to edit <path>{{path}}</path>?",
+    "writeFile": "Allow Claude to write <path>{{path}}</path>?",
+    "useTool": "Allow Claude to use {{tool}}?",
+    "label": "Permission request",
+    "showAllLines_one": "Show all {{count}} lines",
+    "showAllLines_other": "Show all {{count}} lines",
+    "allow": "Allow",
+    "deny": "Deny",
+    "denyPlaceholder": "Tell Claude what to do instead (optional)"
+  },
+  "agentMap": {
+    "tokens_one": "{{value}} tokens",
+    "tokens_other": "{{value}} tokens",
+    "state": {
+      "running": "running",
+      "finished": "finished",
+      "failed": "failed",
+      "stopped": "stopped"
+    },
+    "finished": "Finished",
+    "agents_one": "{{count}} agent",
+    "agents_other": "{{count}} agents",
+    "running_one": "{{count}} running",
+    "running_other": "{{count}} running",
+    "main": "Main",
+    "mainAgent": "Main agent",
+    "inContext": "{{value}}k tokens in context",
+    "subAgents": "Sub-agents",
+    "noSubAgents": "No sub-agents since the conversation was last compacted.",
+    "tasks": "Tasks",
+    "done": "{{done}}/{{total}} done",
+    "noTasks": "Claude has not made a task list in this session.",
+    "background": "background",
+    "toolUses_one": "{{count}} tool use",
+    "toolUses_other": "{{count}} tool uses"
+  },
+  "session": {
+    "openElsewhere": "This session is open in another app (PID {{pid}}). You can follow it here. Sending a message continues it from CloudCC, so stop it in the other app first to avoid two writers.",
+    "newTitle": "New session",
+    "newHint": "Ask Claude anything about this folder. Use <k>/</k> for commands and <k>@</k> to mention files.",
+    "whichAccount": "Run it with which Claude account?",
+    "profile": "Claude profile",
+    "startingClaude": "Starting Claude…",
+    "working": "Working…",
+    "cutByRestart": "<b>Claude was stopped mid-task</b> because CloudCC restarted at {{time}}. It can pick up from where it stopped.",
+    "openInTerminal": "<b>This chat is open in the Terminal.</b> Messages from it show here as they come. Leave Claude there (/exit) to write here again.",
+    "goToTerminal": "Go to Terminal",
+    "readOnly": "Open in the Terminal. Read only here.",
+    "noFolder": "This session has no folder to run in.",
+    "status": {
+      "needsApproval": "needs approval",
+      "running": "running",
+      "runningElsewhere": "running elsewhere",
+      "new": "new",
+      "idle": "idle",
+      "stopped": "stopped"
+    },
+    "loading": "Loading session…",
+    "openingProject": "Opening project…",
+    "untitled": "Session",
+    "rename": "Rename session"
+  },
+  "export": {
+    "you": "**You:** {{text}}",
+    "tool": "> Tool: {{name}} {{input}}"
+  },
+  "mode": {
+    "auto": {
+      "label": "Auto",
+      "hint": "Claude decides; risky actions are checked"
+    },
+    "plan": {
+      "label": "Plan",
+      "hint": "Plans first, changes nothing"
+    },
+    "acceptEdits": {
+      "label": "Accept edits",
+      "hint": "File edits run without asking"
+    },
+    "default": {
+      "label": "Manual",
+      "hint": "Asks before every action"
+    },
+    "bypassPermissions": {
+      "label": "Bypass",
+      "hint": "Never asks"
+    }
+  },
+  "composer": {
+    "source": {
+      "project": "This project",
+      "user": "Your skills and commands",
+      "plugin": "Plugins",
+      "builtin": "Claude Code"
+    },
+    "group": {
+      "context": "Context",
+      "session": "Session",
+      "model": "Model",
+      "customize": "Customize",
+      "account": "Account",
+      "support": "Support"
+    },
+    "menu": {
+      "attach": "Attach file",
+      "mention": "Mention a file from this project",
+      "new": "New session",
+      "newHint": "Start fresh in this folder",
+      "compact": "Compact conversation",
+      "compactHint": "Summarize to free context",
+      "export": "Export session",
+      "exportHint": "Download as Markdown",
+      "agents": "Agents and tasks",
+      "agentsCount_one": "{{count}} agents · {{done}}/{{total}} tasks",
+      "agentsCount_other": "{{count}} agents · {{done}}/{{total}} tasks",
+      "agentsHint": "Sub-agents and the task list",
+      "model": "Switch model",
+      "effort": "Effort ({{effort}})",
+      "mode": "Mode ({{mode}})",
+      "mcp": "MCP servers",
+      "mcpHint": "Connected tools",
+      "slash": "Slash commands",
+      "slashHint": "Skills and custom commands",
+      "instructions": "Instructions",
+      "usage": "Usage",
+      "usageHint": "Plan limits",
+      "status": "Status",
+      "statusHint": "Version, account, MCP",
+      "help": "View help docs"
+    },
+    "stopping": "Stopping",
+    "stopClaude": "Stop Claude",
+    "stoppingEllipsis": "Stopping…",
+    "stopEsc": "Stop (Esc)",
+    "send": "Send",
+    "commands": "Commands",
+    "commandsSlash": "Commands (/)",
+    "agents": "Agents",
+    "modeTitle": "{{hint}}. Click or Shift+Tab to change.",
+    "removeAttachment": "Remove {{name}}",
+    "message": "Message",
+    "placeholderRunning": "Claude is working. Type to queue a message…",
+    "placeholderMobile": "Message or / command…",
+    "placeholder": "Ask Claude… / for commands, @ for files",
+    "filterPlaceholder": "Filter commands…",
+    "filterLabel": "Filter commands",
+    "filter": "Filter: <q>{{query}}</q>",
+    "typeToFilter": "Commands · type to filter",
+    "noMatch": "No command matches.",
+    "noMatchSend": "No command matches. Press Enter to send it to Claude as written.",
+    "agentMap": "Agent map",
+    "attach": "Attach file or image",
+    "status": {
+      "contextValue": "{{used}}k of {{total}}k tokens ({{percent}}%)",
+      "contextPending": "Measured after the next reply",
+      "sessionName": "Session name",
+      "sessionId": "Session ID",
+      "workingFolder": "Working folder",
+      "profile": "Claude profile",
+      "model": "Model",
+      "effort": "{{effort}} effort",
+      "mode": "Mode",
+      "context": "Context",
+      "cost": "Session cost"
+    }
+  },
+  "panels": {
+    "status": {
+      "title": "Status",
+      "session": "Session",
+      "environment": "Environment",
+      "version": "Version",
+      "loginMethod": "Login method",
+      "organization": "Organization",
+      "email": "Email",
+      "mcpConnected_one": "{{count}} connected",
+      "mcpConnected_other": "{{count}} connected",
+      "mcpNeedAuth_one": "{{count}} need auth",
+      "mcpNeedAuth_other": "{{count}} need auth",
+      "mcpFailed_one": "{{count}} failed",
+      "mcpFailed_other": "{{count}} failed"
+    },
+    "instructions": {
+      "title": "Instructions",
+      "user": {
+        "title": "User instructions",
+        "hint": "Used in every folder with this Claude profile."
+      },
+      "project": {
+        "title": "Project instructions",
+        "hint": "Shared with everyone who works in this folder. Usually checked in to git."
+      },
+      "local": {
+        "title": "Local instructions",
+        "hint": "Only for you, in this folder. Keep it out of git."
+      },
+      "checkedInAt": "Checked in at {{path}}",
+      "edit": "Edit {{path}}",
+      "create": "Create {{path}}",
+      "placeholder": "# Instructions for Claude\n\n- How to build and test this project\n- Code style and conventions"
+    },
+    "mcp": {
+      "title": "MCP servers",
+      "scope": {
+        "user": "User",
+        "project": "Project",
+        "local": "Local",
+        "claudeai": "claude.ai",
+        "plugin": "Plugins",
+        "dynamic": "Session",
+        "managed": "Managed",
+        "enterprise": "Enterprise",
+        "agent": "Agents"
+      },
+      "status": {
+        "connected": "Connected",
+        "needs-auth": "Needs sign-in",
+        "failed": "Failed",
+        "pending": "Connecting…",
+        "disabled": "Disabled"
+      },
+      "addHint": "Add servers with <k>claude mcp add</k> in a terminal.",
+      "filter": "Filter servers…",
+      "asking": "Asking Claude Code…",
+      "none": "No MCP servers are configured for this folder.",
+      "version": "Version {{version}}",
+      "tools_one": "{{count}} tool",
+      "tools_other": "{{count}} tools",
+      "signIn": "Sign in from a terminal: run <k>claude</k>, then <k>/mcp</k>.",
+      "ready": "Ready to use in this session.",
+      "stillConnecting": "Still connecting. Refresh in a moment.",
+      "builtin": "Started by Claude Code for this profile. Turn it on or off for new chats in Settings, Claude profiles."
+    },
+    "slash": {
+      "title": "Slash commands",
+      "none": "No commands found.",
+      "custom": "Custom command",
+      "group": {
+        "project": "This project (.claude in this folder)",
+        "user": "Yours (~/.claude, every project)",
+        "plugin": "From plugins",
+        "builtin": "Claude Code"
+      }
+    }
+  },
+  "builtinCommand": {
+    "agents": "Show the agent map: sub-agents and the task list",
+    "clear": "Start a new session with empty context",
+    "compact": "Summarize the conversation to free context",
+    "context": "Show the context and session status",
+    "export": "Download this session as Markdown",
+    "help": "Open the Claude Code docs",
+    "memory": "Edit the CLAUDE.md instructions",
+    "mcp": "Show MCP servers and their status",
+    "model": "Switch the model and effort",
+    "status": "Version, account, model and MCP servers",
+    "usage": "Plan limits for each Claude account"
+  },
+  "picker": {
+    "where": "Where should Claude work?",
+    "findPlaceholder": "Find a project…",
+    "find": "Find a project",
+    "home": "Chat in your home folder",
+    "homeHint": "A loose chat, not tied to a project · {{path}}",
+    "projects": "Projects",
+    "none": "No matching projects."
+  },
+  "sessionBar": {
+    "chat": "Chat",
+    "terminal": "Terminal",
+    "files": "Files",
+    "views": "Session views",
+    "projectOnly": "Files and Git are available for sessions inside a project",
+    "contextUsed": "Context used",
+    "more": "More: rename, pin, continue in the CLI",
+    "unpin": "Unpin",
+    "pin": "Pin",
+    "continueInCli": "Continue this chat in the CLI"
+  },
+  "socket": {
+    "somethingWrong": "Something went wrong"
+  }
+}

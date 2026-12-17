@@ -11,9 +11,11 @@ import type {
   ChatServerMessage,
   EffortLevel,
   PermissionMode,
+  MessageParams,
+  NoticeCode,
 } from '../shared/api.js';
 import { appLive, invalidateOverview, profileById, profileIdFor } from './indexer.js';
-import { blocksFrom, notificationId, notificationLine } from './transcript.js';
+import { blocksFrom, notificationId, notificationLine, notificationTask } from './transcript.js';
 import { awakeHold, awakeRelease } from './system.js';
 import { chromeArgs, entrypointFor } from './insight.js';
 import fs from 'node:fs';
@@ -194,8 +196,8 @@ export class LiveSession {
   get query(): Query { return this.q; }
 
   /** A status line in the conversation, like Claude Code shows. */
-  notice(tone: 'info' | 'warn' | 'error', text: string) {
-    this.emit({ kind: 'message', message: { id: `notice-${crypto.randomBytes(6).toString('hex')}`, role: 'system', blocks: [{ type: 'notice', tone, text }], ts: Date.now() } });
+  notice(tone: 'info' | 'warn' | 'error', text: string, code?: NoticeCode, params?: MessageParams) {
+    this.emit({ kind: 'message', message: { id: `notice-${crypto.randomBytes(6).toString('hex')}`, role: 'system', blocks: [{ type: 'notice', tone, text, ...(code ? { code } : {}), ...(params ? { params } : {}) }], ts: Date.now() } });
   }
 
   /** when the last interrupt landed, to quiet the error result it produces */
@@ -229,7 +231,7 @@ export class LiveSession {
     await this.q.interrupt().catch(() => {});
     if (wasWorking && !this.interruptNoticed) {
       this.interruptNoticed = true;
-      this.notice('info', 'Interrupted. Tell Claude what to do instead.');
+      this.notice('info', 'Interrupted. Tell Claude what to do instead.', 'interrupted');
     }
   }
 
@@ -252,7 +254,8 @@ export class LiveSession {
       this.effort = effort;
       this.ultracode = ultracode;
     } catch (e) {
-      this.notice('warn', turnedOn ? `Ultracode could not be turned on: ${(e as Error).message}` : `The setting could not be changed: ${(e as Error).message}`);
+      this.notice('warn', turnedOn ? `Ultracode could not be turned on: ${(e as Error).message}` : `The setting could not be changed: ${(e as Error).message}`,
+        turnedOn ? 'ultracodeFailed' : 'settingFailed', { detail: (e as Error).message });
     }
   }
 
@@ -262,7 +265,8 @@ export class LiveSession {
     this.pending.delete(requestId);
     if (decision === 'deny') {
       p.resolve({ behavior: 'deny', message: message || 'The user denied this action.' });
-      this.notice('warn', `Blocked: you denied ${p.event.toolName === 'Bash' ? 'the command' : p.event.toolName}.${message ? ` Your note: ${message}` : ''}`);
+      this.notice('warn', `Blocked: you denied ${p.event.toolName === 'Bash' ? 'the command' : p.event.toolName}.${message ? ` Your note: ${message}` : ''}`,
+        p.event.toolName === 'Bash' ? 'deniedCommand' : 'deniedTool', { tool: p.event.toolName, ...(message ? { note: message } : {}) });
     }
     else p.resolve({ behavior: 'allow', updatedInput: p.input, updatedPermissions: decision === 'allow_always' ? p.suggestions : undefined });
     this.emit({ kind: 'permission_resolved', requestId, decision });
@@ -340,7 +344,7 @@ export class LiveSession {
               const verb = m.status === 'completed' ? 'finished' : m.status;
               const summary = launch ? `${launch.kind} "${launch.label}" ${verb}` : `Background task ${verb}`;
               const n = { taskId: m.task_id, status: m.status, summary, durationMs: m.usage?.duration_ms ?? m.duration_ms };
-              this.emit({ kind: 'message', message: { id: notificationId(n), role: 'system', blocks: [{ type: 'text', text: notificationLine(n) }], ts: Date.now() } });
+              this.emit({ kind: 'message', message: { id: notificationId(n), role: 'system', blocks: [{ type: 'text', text: notificationLine(n), task: notificationTask(n) }], ts: Date.now() } });
             }
             break;
           case 'stream_event': {
@@ -363,7 +367,8 @@ export class LiveSession {
                 overloaded: 'Claude is overloaded right now. Try again in a moment.',
                 max_output_tokens: 'The reply hit the maximum length and was cut off.',
               };
-              this.notice(code === 'max_output_tokens' ? 'warn' : 'error', text[code] ?? `Claude returned an error (${code}).`);
+              const codes: Record<string, NoticeCode> = { authentication_failed: 'authFailed', rate_limit: 'rateLimit', billing_error: 'billing', overloaded: 'overloaded', max_output_tokens: 'maxOutput' };
+              this.notice(code === 'max_output_tokens' ? 'warn' : 'error', text[code] ?? `Claude returned an error (${code}).`, codes[code] ?? 'apiError', { code });
             }
             const apiId = (m.message as any).id ?? m.uuid;
             let msg = assistantBlocks.get(apiId);
@@ -395,7 +400,7 @@ export class LiveSession {
             // Internal diagnostics and the error result an interrupt produces are not news to the user.
             const errs: string[] = ((m as any).errors ?? []).filter((x: string) => !/^\[\w+_diagnostic\]/.test(String(x)));
             const justInterrupted = Date.now() - this.interruptedAt < 15_000;
-            if (m.subtype === 'error_max_turns') this.notice('warn', 'Stopped: the maximum number of turns was reached.');
+            if (m.subtype === 'error_max_turns') this.notice('warn', 'Stopped: the maximum number of turns was reached.', 'maxTurns');
             else if (!justInterrupted && m.subtype !== 'success' && (m as any).is_error && errs.length && !/interrupt|abort/i.test(errs.join(' '))) this.notice('error', errs.join('\n'));
             this.setState('idle');
             break;
@@ -403,11 +408,15 @@ export class LiveSession {
           case 'rate_limit_event': {
             const info = (m as any).rate_limit_info ?? {};
             if (info.status === 'rejected' || info.status === 'allowed_warning') {
-              const when = info.resetsAt ? new Date(info.resetsAt * (info.resetsAt < 1e12 ? 1000 : 1)).toLocaleString() : '';
+              const resetsAt = info.resetsAt ? info.resetsAt * (info.resetsAt < 1e12 ? 1000 : 1) : 0;
+              const when = resetsAt ? new Date(resetsAt).toLocaleString() : '';
               const which = info.rateLimitType === 'five_hour' ? '5-hour' : info.rateLimitType ? 'weekly' : 'usage';
+              const limit = info.rateLimitType === 'five_hour' ? 'fiveHour' : info.rateLimitType ? 'weekly' : 'usage';
+              const percent = Math.round(info.utilization ?? 0);
               this.notice(info.status === 'rejected' ? 'error' : 'warn', info.status === 'rejected'
                 ? `You reached your ${which} limit.${when ? ` It resets ${when}.` : ''}`
-                : `You have used ${Math.round(info.utilization ?? 0)}% of your ${which} limit.${when ? ` It resets ${when}.` : ''}`);
+                : `You have used ${percent}% of your ${which} limit.${when ? ` It resets ${when}.` : ''}`,
+                info.status === 'rejected' ? 'limitReached' : 'limitWarning', { limit, percent, ...(resetsAt ? { resetsAt } : {}) });
             }
             break;
           }

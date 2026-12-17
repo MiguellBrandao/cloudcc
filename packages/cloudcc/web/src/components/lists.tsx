@@ -1,4 +1,5 @@
 import { forwardRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Activity, Bell, Folder, GitBranch, MessageSquare, Monitor, Pin, Search, Sparkles, Terminal } from 'lucide-react';
 import type { Project, SessionSummary, TerminalInfo } from '@shared/api';
@@ -24,9 +25,10 @@ export function PageHeader({ title, subtitle, icon, right }: { title: React.Reac
 
 export const SearchBox = forwardRef<HTMLInputElement, { value: string; onChange: (v: string) => void; placeholder: string; className?: string }>(
   function SearchBox({ value, onChange, placeholder, className }, ref) {
+    const { t } = useTranslation('lists');
     return (
       <label className={cx('flex-[1_1_320px] max-w-[520px] max-[699px]:max-w-none flex items-center gap-2.5 bg-surface border border-line rounded-[10px] px-3.5 min-h-11 text-muted focus-within:border-accent', className)}>
-        <Search size={16} className="shrink-0" /><span className="sr-only">Search</span>
+        <Search size={16} className="shrink-0" /><span className="sr-only">{t('search')}</span>
         <input ref={ref} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="flex-1 min-w-0 bg-transparent border-0 outline-none text-fg text-[14px]" />
       </label>
     );
@@ -42,8 +44,9 @@ export function SectionTitle({ children, right }: { children: React.ReactNode; r
   );
 }
 
-export function SeeAll({ to, children = 'See all' }: { to: string; children?: React.ReactNode }) {
-  return <Link to={to} className="text-[13px] text-muted hover:text-fg no-underline">{children}</Link>;
+export function SeeAll({ to, children }: { to: string; children?: React.ReactNode }) {
+  const { t } = useTranslation('lists');
+  return <Link to={to} className="text-[13px] text-muted hover:text-fg no-underline">{children ?? t('seeAll')}</Link>;
 }
 
 export function ProjectGrid({ children }: { children: React.ReactNode }) {
@@ -71,8 +74,9 @@ export function ProjectCard({ p, badges }: { p: Project; badges?: string[] }) {
 }
 
 export function StatusDot({ s }: { s: Pick<SessionSummary, 'status'> }) {
+  const { t } = useTranslation('lists');
   const color = s.status === 'running' ? '#3FB97A' : s.status === 'waiting' ? 'var(--color-accent)' : '#6E7177';
-  return <span className={cx('w-[9px] h-[9px] rounded-full shrink-0', s.status !== 'idle' && 'animate-pulse')} style={{ background: color }} title={s.status} />;
+  return <span className={cx('w-[9px] h-[9px] rounded-full shrink-0', s.status !== 'idle' && 'animate-pulse')} style={{ background: color }} title={t(`status.${s.status}`)} />;
 }
 
 /** One session per row. On a phone the folder and time move under the title. */
@@ -101,6 +105,7 @@ export function SessionRows({ list, badge, showFolder = true }: { list: SessionS
 }
 
 export function RunningCard({ s, project }: { s: SessionSummary; project?: string }) {
+  const { t } = useTranslation('lists');
   const waiting = s.status === 'waiting';
   const external = s.liveSource === 'external';
   return (
@@ -108,9 +113,9 @@ export function RunningCard({ s, project }: { s: SessionSummary; project?: strin
       className={cx('no-underline text-fg rounded-[14px] p-4 flex flex-col gap-2 border min-w-0', waiting ? 'bg-accent-bg border-accent' : 'bg-surface border-line hover:border-line3')}>
       <div className="flex justify-between gap-2 text-[12px] text-muted min-w-0">
         <span className="truncate">{project ?? shortPath(s.cwd)}</span>
-        {waiting ? <span className="inline-flex items-center gap-1 text-accent whitespace-nowrap"><Bell size={12} /> needs approval</span>
-          : external ? <span className="whitespace-nowrap">in another app{s.pid ? ` · PID ${s.pid}` : ''}</span>
-            : <span className="text-ok whitespace-nowrap inline-flex items-center gap-1.5"><span className="w-[7px] h-[7px] rounded-full bg-ok animate-pulse" />working</span>}
+        {waiting ? <span className="inline-flex items-center gap-1 text-accent whitespace-nowrap"><Bell size={12} /> {t('card.needsApproval')}</span>
+          : external ? <span className="whitespace-nowrap">{t('card.inAnotherApp')}{s.pid ? ` · ${t('card.pid', { pid: s.pid })}` : ''}</span>
+            : <span className="text-ok whitespace-nowrap inline-flex items-center gap-1.5"><span className="w-[7px] h-[7px] rounded-full bg-ok animate-pulse" />{t('card.working')}</span>}
       </div>
       <div className="font-semibold text-[15px] truncate">{s.title}</div>
       <div className="flex items-center gap-1.5 font-mono text-[12px] text-muted min-w-0">{external ? <Monitor size={12} className="shrink-0" /> : <Terminal size={12} className="shrink-0" />}<span className="truncate">{s.lastPreview || s.model || '…'}</span></div>
@@ -120,12 +125,13 @@ export function RunningCard({ s, project }: { s: SessionSummary; project?: strin
 
 /** A CloudCC terminal with a command running. Opens that project's Terminal view on this tab. */
 export function TerminalCard({ t, project }: { t: TerminalInfo; project?: string }) {
+  const { t: tr } = useTranslation('lists');
   const to = t.projectId ? `/p/${t.projectId}/terminal?term=${t.id}` : `/new?cwd=${encodeURIComponent(t.root)}&view=terminal&term=${t.id}`;
   return (
     <Link to={to} className="no-underline text-fg rounded-[14px] p-4 flex flex-col gap-2 border min-w-0 bg-surface border-line hover:border-line3">
       <div className="flex justify-between gap-2 text-[12px] text-muted min-w-0">
         <span className="truncate">{project ?? shortPath(t.root)}</span>
-        <span className="text-ok whitespace-nowrap inline-flex items-center gap-1.5"><span className="w-[7px] h-[7px] rounded-full bg-ok animate-pulse" />{t.runningSince ? runningFor(t.runningSince) : 'running'}</span>
+        <span className="text-ok whitespace-nowrap inline-flex items-center gap-1.5"><span className="w-[7px] h-[7px] rounded-full bg-ok animate-pulse" />{t.runningSince ? runningFor(t.runningSince) : tr('card.running')}</span>
       </div>
       <div className="font-semibold text-[15px] truncate font-mono inline-flex items-center gap-2 min-w-0">
         {t.kind === 'claude' ? <Sparkles size={14} className="text-accent shrink-0" /> : <Terminal size={14} className="text-muted shrink-0" />}

@@ -11,6 +11,15 @@ export function setLastView(v: string) {
   if (v === 'chat' || v === 'terminal') localStorage.setItem('cloudcc.lastView', v);
 }
 
+// ---- language: 'auto' follows the browser (navigator.languages), else a code from i18n/languages.ts ----
+export function getLanguagePref(): string {
+  return localStorage.getItem('cloudcc.language') || 'auto';
+}
+export function setLanguagePref(code: string) {
+  if (code === 'auto') localStorage.removeItem('cloudcc.language');
+  else localStorage.setItem('cloudcc.language', code);
+}
+
 interface ChatPrefs { model?: string; effort?: string; effortChosen?: boolean; mode?: string; ultracode?: boolean }
 export const DEFAULT_EFFORT = 'medium';
 
@@ -43,34 +52,37 @@ type Palette = Record<Tokens, string>;
 
 const DARK_TEXT = { fg: '#ECEAE4', soft: '#B9BBC0', muted: '#9A9DA3', dim: '#8A8D93', 'ok-bg': '#12261B', 'danger-bg': '#2A1517', 'info-bg': '#0F1620', 'ok-line': '#1F4D33', 'danger-line': '#5A2A2A', 'info-line': '#1F3A55', add: '#8FD9AE', del: '#F0A3A0' };
 
-export const BASES: Record<BaseTheme, { label: string; dark: boolean; palette: Palette }> = {
-  graphite: { label: 'Graphite', dark: true, palette: { ...DARK_TEXT, bg: '#0C0D0F', panel: '#111316', surface: '#15171A', raised: '#1D2024', hover: '#1A1D21', line: '#26292E', line2: '#2A2E33', line3: '#33373D', sunken: '#121417', deep: '#0A0B0D', chip: '#1F2226', field: '#181A1E' } },
-  slate: { label: 'Slate', dark: true, palette: { ...DARK_TEXT, bg: '#0B1017', panel: '#0F1620', surface: '#131B26', raised: '#1B2533', hover: '#18212D', line: '#223043', line2: '#283548', line3: '#324157', sunken: '#101823', deep: '#080D13', chip: '#1A2431', field: '#141D29', soft: '#B8C2CF', muted: '#94A0AE', dim: '#8693A2' } },
-  zinc: { label: 'Zinc', dark: true, palette: { ...DARK_TEXT, bg: '#18181B', panel: '#1C1C20', surface: '#222226', raised: '#2C2C31', hover: '#27272B', line: '#34343A', line2: '#3A3A41', line3: '#46464E', sunken: '#1E1E22', deep: '#141417', chip: '#2A2A2F', field: '#232327', soft: '#C4C4C9', muted: '#A1A1A8', dim: '#93939A' } },
+// Names are translated in Settings (settings:appearance.themes.<key>).
+export const BASES: Record<BaseTheme, { dark: boolean; palette: Palette }> = {
+  graphite: { dark: true, palette: { ...DARK_TEXT, bg: '#0C0D0F', panel: '#111316', surface: '#15171A', raised: '#1D2024', hover: '#1A1D21', line: '#26292E', line2: '#2A2E33', line3: '#33373D', sunken: '#121417', deep: '#0A0B0D', chip: '#1F2226', field: '#181A1E' } },
+  slate: { dark: true, palette: { ...DARK_TEXT, bg: '#0B1017', panel: '#0F1620', surface: '#131B26', raised: '#1B2533', hover: '#18212D', line: '#223043', line2: '#283548', line3: '#324157', sunken: '#101823', deep: '#080D13', chip: '#1A2431', field: '#141D29', soft: '#B8C2CF', muted: '#94A0AE', dim: '#8693A2' } },
+  zinc: { dark: true, palette: { ...DARK_TEXT, bg: '#18181B', panel: '#1C1C20', surface: '#222226', raised: '#2C2C31', hover: '#27272B', line: '#34343A', line2: '#3A3A41', line3: '#46464E', sunken: '#1E1E22', deep: '#141417', chip: '#2A2A2F', field: '#232327', soft: '#C4C4C9', muted: '#A1A1A8', dim: '#93939A' } },
   light: {
-    label: 'Light', dark: false, palette: {
+    dark: false, palette: {
       bg: '#F7F7F5', panel: '#EFEFEC', surface: '#FFFFFF', raised: '#E9E9E5', hover: '#EDEDEA', line: '#E2E2DD', line2: '#D7D7D1', line3: '#C5C5BE', sunken: '#FBFBFA', deep: '#F2F2EF', chip: '#ECECE7', field: '#FFFFFF',
       fg: '#1A1B1E', soft: '#3C3F45', muted: '#5F636A', dim: '#767A81', 'ok-bg': '#E5F5EC', 'danger-bg': '#FCEBEA', 'info-bg': '#E8F1FC', 'ok-line': '#A9DDC0', 'danger-line': '#F1B8B3', 'info-line': '#B3D0F2', add: '#1B7A44', del: '#B42318',
     },
   },
 };
 
-export const ACCENTS: Record<AccentName, { label: string; color: string }> = {
-  orange: { label: 'Orange', color: '#F0883E' },
-  blue: { label: 'Blue', color: '#4C9AFF' },
-  green: { label: 'Green', color: '#3FB97A' },
-  violet: { label: 'Violet', color: '#A371F7' },
-  rose: { label: 'Rose', color: '#F2557A' },
-  amber: { label: 'Amber', color: '#E3B341' },
-  teal: { label: 'Teal', color: '#2DC5B6' },
+// Names are translated in Settings (settings:appearance.accents.<key>).
+export const ACCENTS: Record<AccentName, { color: string }> = {
+  orange: { color: '#F0883E' },
+  blue: { color: '#4C9AFF' },
+  green: { color: '#3FB97A' },
+  violet: { color: '#A371F7' },
+  rose: { color: '#F2557A' },
+  amber: { color: '#E3B341' },
+  teal: { color: '#2DC5B6' },
 };
 
-export const SCALES: { value: UiScale; label: string }[] = [
-  { value: '0.9', label: 'Small' },
-  { value: '1', label: 'Medium' },
-  { value: '1.1', label: 'Large' },
-  { value: '1.25', label: 'Larger' },
-  { value: '1.4', label: 'Largest' },
+// `name` is the key of its label in settings:appearance.scales.
+export const SCALES: { value: UiScale; name: 'small' | 'medium' | 'large' | 'larger' | 'largest' }[] = [
+  { value: '0.9', name: 'small' },
+  { value: '1', name: 'medium' },
+  { value: '1.1', name: 'large' },
+  { value: '1.25', name: 'larger' },
+  { value: '1.4', name: 'largest' },
 ];
 
 export function getAppearance(): Appearance {

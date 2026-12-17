@@ -1,4 +1,4 @@
-import { shortPath } from '../../lib/format';
+import { formatNumber, shortPath } from '../../lib/format';
 import { useLayoutEffect, useRef, useState } from 'react';
 import {
   Brain, Check, ChevronDown, ChevronRight, CircleStop, File as FileIcon, Image as ImageIcon, Pencil, ShieldAlert, ShieldCheck, Terminal, TriangleAlert,
@@ -9,6 +9,9 @@ import { openImages, type LightboxImage } from '../LocalFile';
 import { AgentDot, agentElapsed, fmtDuration, useAgents, useNow } from './AgentMap';
 import type { PendingPermission } from '../../lib/useChatSocket';
 import { cx } from '../ui';
+import { Trans, useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
+import { noticeText, taskLineText } from '../../i18n/server';
 
 type ToolResult = Extract<Block, { type: 'tool_result' }>;
 
@@ -30,12 +33,12 @@ export function toolSummary(name: string, input: Record<string, unknown>): strin
   const n = name.toLowerCase();
   const p = rel(str(input.file_path || input.notebook_path || input.path));
   if (n === 'bash') return str(input.command);
-  if (n === 'grep') return `${str(input.pattern)}${input.path ? ` in ${rel(str(input.path))}` : ''}`;
+  if (n === 'grep') return input.path ? i18n.t('chat:tool.patternIn', { pattern: str(input.pattern), path: rel(str(input.path)) }) : str(input.pattern);
   if (n === 'glob') return str(input.pattern);
   if (n === 'webfetch') return str(input.url);
   if (n === 'websearch') return str(input.query);
   if (n === 'task' || n === 'agent') return str(input.description || input.prompt).slice(0, 120);
-  if (n === 'todowrite') return `${Array.isArray(input.todos) ? input.todos.length : 0} items`;
+  if (n === 'todowrite') return i18n.t('chat:tool.items', { count: Array.isArray(input.todos) ? input.todos.length : 0 });
   if (p) return p;
   const first = Object.values(input).find((v) => typeof v === 'string');
   return first ? String(first).slice(0, 120) : '';
@@ -66,6 +69,7 @@ const PROMPT_LINES = 6;
 
 /** An Agent / Task call, like the VS Code extension: state dot, "Agent" and the description, live activity or duration. */
 function AgentCard({ block, result }: { block: Extract<Block, { type: 'tool_use' }>; result?: ToolResult }) {
+  const { t } = useTranslation(['chat', 'common']);
   const [open, setOpen] = useState(false);
   const [fullPrompt, setFullPrompt] = useState(false);
   const info = useAgents().byId.get(block.id);
@@ -73,20 +77,20 @@ function AgentCard({ block, result }: { block: Extract<Block, { type: 'tool_use'
   // before the server answers: a result that is not a background launch means it is done
   const state = info?.state ?? (result && !async ? (result.isError ? 'failed' : 'finished') : 'running');
   const now = useNow(state === 'running' && !!info);
-  const description = str(block.input.description) || str(block.input.prompt).split('\n')[0].slice(0, 80) || 'Sub-agent';
+  const description = str(block.input.description) || str(block.input.prompt).split('\n')[0].slice(0, 80) || t('agent.subAgent');
   const prompt = str(block.input.prompt);
   const lines = prompt ? prompt.split('\n') : [];
   const shownPrompt = fullPrompt || lines.length <= PROMPT_LINES ? prompt : lines.slice(0, PROMPT_LINES).join('\n');
   const report = info?.report ?? (result && !async ? result.content : '');
-  const right = state === 'running' ? (info?.activity ?? (async ? 'Working in the background' : 'Starting…')) : info ? fmtDuration(agentElapsed(info, now)) : '';
+  const right = state === 'running' ? (info?.activity ?? (async ? t('agent.background') : t('agent.starting'))) : info ? fmtDuration(agentElapsed(info, now)) : '';
   return (
     <div className="text-[13.5px] min-w-0">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={ROW}>
         <span className="w-[15px] inline-flex justify-center shrink-0"><AgentDot state={state} className="!w-2 !h-2 ring-[3px] ring-bg bg-clip-padding" /></span>
-        <span className="shrink-0 text-muted">Agent</span>
+        <span className="shrink-0 text-muted">{t('agent.label')}</span>
         <span className="font-semibold text-fg truncate min-w-0">{description}</span>
         <span className={cx('flex-1 min-w-0 truncate text-right text-[12px]', state === 'running' ? 'text-muted font-mono' : state === 'finished' ? 'text-dim tabular-nums' : 'text-del')} title={right}>
-          {state === 'failed' ? 'Failed' : state === 'stopped' ? `Stopped${right ? ` · ${right}` : ''}` : right}
+          {state === 'failed' ? t('tool.failed') : state === 'stopped' ? (right ? t('agent.stoppedAfter', { time: right }) : t('agent.stopped')) : right}
         </span>
         <ChevronRight size={14} className={cx('shrink-0 text-dim transition-transform', open ? 'rotate-90' : 'opacity-0 group-hover:opacity-100')} />
       </button>
@@ -94,18 +98,18 @@ function AgentCard({ block, result }: { block: Extract<Block, { type: 'tool_use'
         <div className={BODY}>
           {prompt && (
             <div className="px-3 py-2.5">
-              <div className={LABEL}>Prompt</div>
+              <div className={LABEL}>{t('agent.prompt')}</div>
               <div className="whitespace-pre-wrap break-words text-soft text-[13px] leading-relaxed max-h-[360px] overflow-y-auto">{shownPrompt}</div>
               {lines.length > PROMPT_LINES && <MoreBtn open={fullPrompt} more={lines.length - PROMPT_LINES} onClick={() => setFullPrompt((v) => !v)} />}
             </div>
           )}
           <div className="px-3 py-2.5 border-t border-line">
-            <div className={LABEL}>{info?.report ? 'Report' : 'Result'}</div>
+            <div className={LABEL}>{info?.report ? t('agent.report') : t('agent.result')}</div>
             {report
-              ? <div className="max-h-[420px] overflow-y-auto text-[13.5px]"><Markdown text={report.length > 20000 ? report.slice(0, 20000) + '\n\n… (truncated)' : report} /></div>
-              : <div className="text-[13px] text-dim">{state === 'running' ? 'The agent is still working. Its report shows here when it finishes.' : 'No report.'}</div>}
+              ? <div className="max-h-[420px] overflow-y-auto text-[13.5px]"><Markdown text={report.length > 20000 ? report.slice(0, 20000) + '\n\n' + t('tool.truncated') : report} /></div>
+              : <div className="text-[13px] text-dim">{state === 'running' ? t('agent.stillWorking') : t('agent.noReport')}</div>}
             {info && (info.tokens || info.toolUses !== undefined) && (
-              <div className="mt-2 text-[12px] text-dim">{[info.subagentType, info.toolUses !== undefined ? `${info.toolUses} tool uses` : '', info.tokens ? `${(info.tokens / 1000).toFixed(1)}k tokens` : ''].filter(Boolean).join(' · ')}</div>
+              <div className="mt-2 text-[12px] text-dim">{[info.subagentType, info.toolUses !== undefined ? t('agent.toolUses', { count: info.toolUses }) : '', info.tokens ? t('agent.tokens', { value: formatNumber(info.tokens / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }) : ''].filter(Boolean).join(' · ')}</div>
             )}
           </div>
         </div>
@@ -121,15 +125,17 @@ const BODY = 'ml-[23px] mt-2 rounded-lg border border-line bg-sunken overflow-hi
 const LABEL = 'text-[10.5px] uppercase tracking-[.08em] text-dim mb-1 font-sans';
 
 function MoreBtn({ open, more, onClick }: { open: boolean; more: number; onClick: () => void }) {
+  const { t } = useTranslation(['chat', 'common']);
   return (
     <button type="button" onClick={onClick} className="mt-1 p-0 border-0 bg-transparent text-[12px] font-sans text-muted hover:text-fg">
-      {open ? 'Show less' : `${more} more line${more === 1 ? '' : 's'}`}
+      {open ? t('common:actions.showLess') : t('tool.moreLines', { count: more })}
     </button>
   );
 }
 
 /** Text clamped to a few visual lines (wrapped lines count too) with a "more" toggle. */
 function Clamp({ text, lines, className }: { text: string; lines: number; className?: string }) {
+  const { t } = useTranslation(['chat', 'common']);
   const [full, setFull] = useState(false);
   const [over, setOver] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -145,7 +151,7 @@ function Clamp({ text, lines, className }: { text: string; lines: number; classN
         style={full ? undefined : { maxHeight: `${lines * 1.625}em` }}>{text}</div>
       {(over || full) && (
         <button type="button" onClick={() => setFull((v) => !v)} className="mt-1 p-0 border-0 bg-transparent text-[12px] font-sans text-muted hover:text-fg">
-          {full ? 'Show less' : hidden > 0 ? `${hidden} more line${hidden === 1 ? '' : 's'}` : 'Show more'}
+          {full ? t('common:actions.showLess') : hidden > 0 ? t('tool.moreLines', { count: hidden }) : t('common:actions.showMore')}
         </button>
       )}
     </>
@@ -155,6 +161,7 @@ function Clamp({ text, lines, className }: { text: string; lines: number; classN
 function PlainToolCard({ block, result }: { block: Extract<Block, { type: 'tool_use' }>; result?: ToolResult }) {
   const isEdit = /edit/i.test(block.name) && (block.input.old_string !== undefined || Array.isArray(block.input.edits));
   const isTodo = block.name === 'TodoWrite' && Array.isArray(block.input.todos);
+  const { t } = useTranslation(['chat', 'common']);
   const isBash = block.name === 'Bash';
   const filePath = str(block.input.file_path || block.input.notebook_path);
   const isFile = !!filePath && !isEdit;
@@ -167,8 +174,8 @@ function PlainToolCard({ block, result }: { block: Extract<Block, { type: 'tool_
   const pending = !result;
   const blocked = !!result?.isError && DENIED.test(result.content);
   const failed = !!result?.isError && !blocked;
-  const name = block.name === 'AskUserQuestion' ? 'Question' : block.name.startsWith('mcp__') ? block.name.split('__').slice(-1)[0] : block.name;
-  const output = result?.content ? (result.content.length > 8000 ? result.content.slice(0, 8000) + '\n… (truncated)' : result.content) : '';
+  const name = block.name === 'AskUserQuestion' ? t('tool.question') : block.name.startsWith('mcp__') ? block.name.split('__').slice(-1)[0] : block.name;
+  const output = result?.content ? (result.content.length > 8000 ? result.content.slice(0, 8000) + '\n' + t('tool.truncated') : result.content) : '';
   // Bash shows its command and output straight away, like the VS Code extension; other tools open on click
   const showBody = isBash || open;
   const file = isFile ? splitPath(rel(filePath)) : null;
@@ -183,8 +190,8 @@ function PlainToolCard({ block, result }: { block: Extract<Block, { type: 'tool_
           : file ? <span className="truncate min-w-0"><span className="text-info">{file.name}</span>{file.dir && <span className="text-dim text-[12.5px] ml-2">{file.dir}</span>}</span>
             : <span className="font-mono text-[12.5px] text-soft truncate min-w-0">{summary}</span>}
         <span className="flex-1" />
-        {blocked && <span className="shrink-0 text-[11.5px] text-accent bg-accent-bg rounded-md px-2 py-0.5">Blocked</span>}
-        {failed && <span className="shrink-0 text-[11.5px] text-del bg-danger-bg rounded-md px-2 py-0.5">Failed</span>}
+        {blocked && <span className="shrink-0 text-[11.5px] text-accent bg-accent-bg rounded-md px-2 py-0.5">{t('tool.blocked')}</span>}
+        {failed && <span className="shrink-0 text-[11.5px] text-del bg-danger-bg rounded-md px-2 py-0.5">{t('tool.failed')}</span>}
         {isEdit && <span className="shrink-0 whitespace-nowrap font-mono text-[12px]"><span className="text-ok">+{added}</span> <span className="text-danger">−{removed}</span></span>}
         {!isBash && <ChevronRight size={14} className={cx('shrink-0 text-dim transition-transform', open ? 'rotate-90' : 'opacity-0 group-hover:opacity-100')} />}
       </button>
@@ -264,8 +271,8 @@ export function MessageList({ messages, streamingId }: { messages: ChatMessage[]
   for (const m of messages) {
     if (m.role === 'system') {
       const notices = m.blocks.filter((b): b is Extract<Block, { type: 'notice' }> => b.type === 'notice');
-      if (notices.length) { notices.forEach((n, i) => turn.push({ key: m.id + i, kind: 'notice', node: <NoticeLine tone={n.tone} text={n.text} /> })); continue; }
-      const lines = m.blocks.map((b) => (b.type === 'text' ? b.text.trim() : '')).filter(Boolean);
+      if (notices.length) { notices.forEach((n, i) => turn.push({ key: m.id + i, kind: 'notice', node: <NoticeLine tone={n.tone} text={noticeText(n)} /> })); continue; }
+      const lines = m.blocks.map((b) => (b.type !== 'text' ? '' : b.task ? taskLineText(b.task, b.text.trim()) : b.text.trim())).filter(Boolean);
       if (lines.length) turn.push({ key: m.id, kind: 'notice', node: (
         <div className="flex flex-col gap-0.5">
           {lines.map((t, i) => <div key={i} className="flex items-center gap-2 text-[12.5px] text-dim pl-1"><span className="font-mono select-none">⎿</span><span className="truncate min-w-0">{t}</span></div>)}
@@ -275,7 +282,7 @@ export function MessageList({ messages, streamingId }: { messages: ChatMessage[]
     }
     if (m.role === 'user') {
       const raw = m.blocks.filter((b): b is Extract<Block, { type: 'text' }> => b.type === 'text').map((b) => b.text.trim()).join(' ');
-      if (/^\[Request interrupted by user/.test(raw)) { turn.push({ key: m.id, kind: 'notice', node: <NoticeLine tone="info" text="Interrupted. Tell Claude what to do instead." /> }); continue; }
+      if (/^\[Request interrupted by user/.test(raw)) { turn.push({ key: m.id, kind: 'notice', node: <NoticeLine tone="info" text={i18n.t('chat:notice.interrupted')} /> }); continue; }
       const texts = m.blocks.filter((b): b is Extract<Block, { type: 'text' }> => b.type === 'text').map((b) => cleanUserText(b.text)).filter(Boolean) as string[];
       const imgs = m.blocks.filter((b): b is Extract<Block, { type: 'image' }> => b.type === 'image');
       const files = m.blocks.filter((b): b is Extract<Block, { type: 'file' }> => b.type === 'file');
@@ -329,18 +336,19 @@ function Timeline({ items }: { items: TurnItem[] }) {
 
 /** Attachments of a user message as small chips, like VS Code: "Image 1", "Image 2", then the files. */
 function AttachmentChips({ imgs, files, spaced }: { imgs: Extract<Block, { type: 'image' }>[]; files: Extract<Block, { type: 'file' }>[]; spaced: boolean }) {
+  const { t } = useTranslation(['chat', 'common']);
   const viewable: LightboxImage[] = [];
-  const idx = imgs.map((im, i) => (im.data ? viewable.push({ src: `data:${im.mediaType};base64,${im.data}`, name: `Image ${i + 1}` }) - 1 : -1));
+  const idx = imgs.map((im, i) => (im.data ? viewable.push({ src: `data:${im.mediaType};base64,${im.data}`, name: t('attachment.image', { n: i + 1 }) }) - 1 : -1));
   const chip = 'inline-flex items-center gap-1.5 h-7 max-w-[240px] rounded-lg border border-line2 bg-surface text-soft text-[12.5px] whitespace-nowrap';
   return (
     <div className={cx('flex flex-wrap gap-1.5', spaced && 'mt-2.5')}>
       {imgs.map((im, i) => (idx[i] >= 0 ? (
-        <button key={'i' + i} type="button" onClick={() => openImages(viewable, idx[i])} title={`Image ${i + 1}`}
+        <button key={'i' + i} type="button" onClick={() => openImages(viewable, idx[i])} title={t('attachment.image', { n: i + 1 })}
           className={cx(chip, 'pl-[3px] pr-2.5 hover:border-line3 hover:bg-hover cursor-zoom-in')}>
-          <img src={viewable[idx[i]].src} alt="" className="w-5 h-5 rounded-[5px] object-cover bg-deep" />Image {i + 1}
+          <img src={viewable[idx[i]].src} alt="" className="w-5 h-5 rounded-[5px] object-cover bg-deep" />{t('attachment.image', { n: i + 1 })}
         </button>
       ) : (
-        <span key={'i' + i} className={cx(chip, 'px-2.5 text-muted')} title="This image is too large to show here"><ImageIcon size={14} />Image {i + 1}</span>
+        <span key={'i' + i} className={cx(chip, 'px-2.5 text-muted')} title={t('attachment.tooLarge')}><ImageIcon size={14} />{t('attachment.image', { n: i + 1 })}</span>
       )))}
       {files.map((f, i) => (
         <span key={'f' + i} className={cx(chip, 'px-2.5')} title={f.name}><FileIcon size={14} className="shrink-0 text-muted" /><span className="truncate">{f.name}</span></span>
@@ -350,11 +358,12 @@ function AttachmentChips({ imgs, files, spaced }: { imgs: Extract<Block, { type:
 }
 
 function Thinking({ text, live }: { text: string; live?: boolean }) {
+  const { t } = useTranslation(['chat', 'common']);
   const [open, setOpen] = useState(false);
   return (
     <div className="text-[13px] text-muted">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="bg-transparent border-0 p-0 text-muted inline-flex items-center gap-1.5 hover:text-soft">
-        <Brain size={14} className={live ? 'animate-pulse text-accent' : ''} />{live ? 'Thinking…' : 'Thought process'}{open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+        <Brain size={14} className={live ? 'animate-pulse text-accent' : ''} />{live ? t('transcript.thinking') : t('transcript.thoughtProcess')}{open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
       </button>
       {open && <div className="pl-5 pt-2 whitespace-pre-wrap leading-relaxed">{text}</div>}
     </div>
@@ -365,19 +374,20 @@ function Thinking({ text, live }: { text: string; live?: boolean }) {
 function alwaysText(req: PendingPermission): React.ReactNode {
   const rule = req.always?.split(', ')[0];
   const m = rule && /^(\w+)\((.+)\)$/.exec(rule);
-  if (m && m[1] === 'Bash') return <>Always allow <code className="font-mono text-[12.5px]">{m[2].replace(/:\*$/, '')}</code>{m[2].endsWith(':*') ? ' commands' : ''}</>;
-  if (m) return <>Always allow {m[1]} <code className="font-mono text-[12.5px]">{shortPath(m[2])}</code></>;
-  if (rule) return <>Always allow {rule}</>;
+  if (m && m[1] === 'Bash') return <Trans ns="chat" i18nKey={m[2].endsWith(':*') ? 'permission.alwaysCommands' : 'permission.alwaysCommand'} values={{ cmd: m[2].replace(/:\*$/, '') }} components={{ code: <code className="font-mono text-[12.5px]" /> }} />;
+  if (m) return <Trans ns="chat" i18nKey="permission.alwaysToolPath" values={{ tool: m[1], path: shortPath(m[2]) }} components={{ code: <code className="font-mono text-[12.5px]" /> }} />;
+  if (rule) return i18n.t('chat:permission.alwaysRule', { rule });
   if (req.toolName === 'Bash') {
     const first = str(req.input.command).replace(/^(\s*\w+=('[^']*'|"[^"]*"|\S*)\s+)+/, '').trim().split(/\s+/)[0];
-    return first ? <>Always allow <code className="font-mono text-[12.5px]">{first.slice(0, 24)}</code> commands</> : 'Always allow';
+    return first ? <Trans ns="chat" i18nKey="permission.alwaysCommands" values={{ cmd: first.slice(0, 24) }} components={{ code: <code className="font-mono text-[12.5px]" /> }} /> : i18n.t('chat:permission.always');
   }
-  return <>Always allow {req.toolName}</>;
+  return i18n.t('chat:permission.alwaysRule', { rule: req.toolName });
 }
 
 const PREVIEW_LINES = 12;
 
 export function PermissionCard({ req, onRespond }: { req: PendingPermission; onRespond: (decision: 'allow' | 'allow_always' | 'deny', message?: string) => void }) {
+  const { t } = useTranslation(['chat', 'common']);
   const [denying, setDenying] = useState(false);
   const [msg, setMsg] = useState('');
   const [full, setFull] = useState(false);
@@ -388,12 +398,12 @@ export function PermissionCard({ req, onRespond }: { req: PendingPermission; onR
   const long = lines.length > PREVIEW_LINES;
   const shown = long && !full ? lines.slice(0, PREVIEW_LINES).join('\n') : detail;
   const file = str(req.input.file_path);
-  const title = isBash ? 'Allow Claude to run this command?'
-    : isEdit ? <>Allow Claude to {req.input.old_string !== undefined ? 'edit' : 'write'} <span className="font-mono text-[13.5px]">{shortPath(file)}</span>?</>
-      : <>Allow Claude to use {req.toolName}?</>;
+  const title = isBash ? t('permission.runCommand')
+    : isEdit ? <Trans ns="chat" i18nKey={req.input.old_string !== undefined ? 'permission.editFile' : 'permission.writeFile'} values={{ path: shortPath(file) }} components={{ path: <span className="font-mono text-[13.5px]" /> }} />
+      : t('permission.useTool', { tool: req.toolName });
   const what = isBash ? str(req.input.description) : '';
   return (
-    <div className="rounded-xl border border-line2 bg-surface overflow-hidden shadow-[0_8px_28px_rgba(0,0,0,.25)]" role="group" aria-label="Permission request">
+    <div className="rounded-xl border border-line2 bg-surface overflow-hidden shadow-[0_8px_28px_rgba(0,0,0,.25)]" role="group" aria-label={t('permission.label')}>
       <div className="h-[3px] bg-accent" />
       <div className="px-4 pt-3.5 pb-3 flex flex-col gap-3">
         <div className="flex items-start gap-3">
@@ -412,7 +422,7 @@ export function PermissionCard({ req, onRespond }: { req: PendingPermission; onR
             </pre>
             {long && (
               <button type="button" onClick={() => setFull((v) => !v)} className="w-full border-0 border-t border-line bg-transparent text-[12px] text-muted hover:text-fg py-1.5">
-                {full ? 'Show less' : `Show all ${lines.length} lines`}
+                {full ? t('common:actions.showLess') : t('permission.showAllLines', { count: lines.length })}
               </button>
             )}
           </div>
@@ -421,18 +431,18 @@ export function PermissionCard({ req, onRespond }: { req: PendingPermission; onR
         {!denying ? (
           <div className="flex flex-wrap gap-2 max-[899px]:grid max-[899px]:grid-cols-2">
             <button type="button" onClick={() => onRespond('allow')}
-              className="bg-accent text-white border-0 rounded-[10px] px-5 min-h-10 max-[899px]:min-h-12 text-[14px] font-semibold hover:brightness-110">Allow</button>
+              className="bg-accent text-white border-0 rounded-[10px] px-5 min-h-10 max-[899px]:min-h-12 text-[14px] font-semibold hover:brightness-110">{t('permission.allow')}</button>
             <button type="button" onClick={() => setDenying(true)}
-              className="min-[900px]:order-last min-[900px]:ml-auto bg-transparent text-soft hover:text-fg border border-line2 rounded-[10px] px-4 min-h-10 max-[899px]:min-h-12 text-[14px]">Deny</button>
+              className="min-[900px]:order-last min-[900px]:ml-auto bg-transparent text-soft hover:text-fg border border-line2 rounded-[10px] px-4 min-h-10 max-[899px]:min-h-12 text-[14px]">{t('permission.deny')}</button>
             <button type="button" onClick={() => onRespond('allow_always')}
               className="max-[899px]:col-span-2 bg-raised text-fg border-0 rounded-[10px] px-4 min-h-10 text-[13.5px] max-w-full truncate hover:bg-hover">{alwaysText(req)}</button>
           </div>
         ) : (
           <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); onRespond('deny', msg.trim() || undefined); }}>
-            <input value={msg} onChange={(e) => setMsg(e.target.value)} autoFocus placeholder="Tell Claude what to do instead (optional)"
+            <input value={msg} onChange={(e) => setMsg(e.target.value)} autoFocus placeholder={t('permission.denyPlaceholder')}
               className="flex-1 min-w-[200px] bg-bg border border-line2 rounded-lg px-3 min-h-10 text-fg text-[14px] outline-none focus:border-accent" />
-            <button type="submit" className="bg-transparent text-fg border border-line2 rounded-lg px-4 min-h-10 text-[14px]">Deny</button>
-            <button type="button" onClick={() => setDenying(false)} className="bg-transparent text-muted border-0 px-2 min-h-10 text-[14px]">Cancel</button>
+            <button type="submit" className="bg-transparent text-fg border border-line2 rounded-lg px-4 min-h-10 text-[14px]">{t('permission.deny')}</button>
+            <button type="button" onClick={() => setDenying(false)} className="bg-transparent text-muted border-0 px-2 min-h-10 text-[14px]">{t('common:actions.cancel')}</button>
           </form>
         )}
       </div>

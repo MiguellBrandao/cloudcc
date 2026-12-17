@@ -19,6 +19,7 @@ import type {
   StatusResponse,
   TerminalCreateRequest,
   TranscriptResponse,
+  ApiErrorBody,
 } from '../shared/api.js';
 import * as passkeys from './passkeys.js';
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from '@simplewebauthn/server';
@@ -114,13 +115,15 @@ export function createApp() {
     const status = err instanceof HttpError ? err.status : 500;
     const message = err instanceof HttpError ? err.message : (err as Error).message || 'Something went wrong';
     if (status === 500 && process.env.CLOUDCC_DEBUG) console.error(err);
-    return c.json({ error: message }, status as 400);
+    const body: ApiErrorBody = { error: message };
+    if (err instanceof HttpError && err.code) { body.code = err.code; if (err.params) body.params = err.params; }
+    return c.json(body, status as 400);
   });
 
   // ---- security headers + CSRF ----
   app.use('*', async (c, next) => {
     if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
-      if (!originOk(c.req.header('origin'), c.req.header('host'), c.req.header('x-forwarded-host'))) return c.json({ error: 'Cross-site request blocked' }, 403);
+      if (!originOk(c.req.header('origin'), c.req.header('host'), c.req.header('x-forwarded-host'))) return c.json({ error: 'Cross-site request blocked', code: 'crossSite' } satisfies ApiErrorBody, 403);
     }
     await next();
     c.header('X-Content-Type-Options', 'nosniff');
@@ -158,11 +161,11 @@ export function createApp() {
   app.post('/api/setup/account', async (c) => {
     const body = await c.req.json<SetupAccountRequest>();
     const cfg = getConfig();
-    if (cfg.setupComplete) throw new HttpError(409, 'Setup is already complete');
-    if (!auth.setupTokenMatches(body.token || setupToken(c))) throw new HttpError(403, 'Open the setup link printed in your terminal.');
+    if (cfg.setupComplete) throw new HttpError(409, 'Setup is already complete', 'setupComplete');
+    if (!auth.setupTokenMatches(body.token || setupToken(c))) throw new HttpError(403, 'Open the setup link printed in your terminal.', 'setupLink');
     const username = (body.username ?? '').trim();
-    if (!/^[a-zA-Z0-9._-]{2,32}$/.test(username)) throw new HttpError(400, 'Use 2-32 letters, numbers, dots, dashes or underscores for the username');
-    if (!auth.passwordAcceptable(username, body.password ?? '')) throw new HttpError(400, 'The password does not meet the requirements');
+    if (!/^[a-zA-Z0-9._-]{2,32}$/.test(username)) throw new HttpError(400, 'Use 2-32 letters, numbers, dots, dashes or underscores for the username', 'usernameFormat');
+    if (!auth.passwordAcceptable(username, body.password ?? '')) throw new HttpError(400, 'The password does not meet the requirements', 'passwordWeak');
     const passwordHash = await auth.hashPassword(body.password);
     updateConfig((cf) => {
       cf.user = { username, passwordHash, passwordChangedAt: Date.now() };
@@ -176,8 +179,8 @@ export function createApp() {
   app.post('/api/auth/login', async (c) => {
     const body = await c.req.json<LoginRequest>();
     const r = await auth.attemptLogin(body.username ?? '', body.password ?? '', body.code);
-    if (r === 'locked') throw new HttpError(429, 'Too many failed attempts. Try again in 15 minutes.');
-    if (r === 'invalid') throw new HttpError(401, 'Wrong username, password or code');
+    if (r === 'locked') throw new HttpError(429, 'Too many failed attempts. Try again in 15 minutes.', 'loginLocked');
+    if (r === 'invalid') throw new HttpError(401, 'Wrong username, password or code', 'loginInvalid');
     if (r === 'need_totp') return c.json({ ok: false, needTotp: true });
     const { cookie } = auth.createSession(auth.deviceLabel(c.req.header('user-agent')));
     c.header('Set-Cookie', auth.cookieHeader(auth.COOKIE, cookie, 60 * 60 * 24 * 30, isSecure(c)));
@@ -185,14 +188,14 @@ export function createApp() {
   });
 
   app.post('/api/auth/passkey/login/options', async (c) => {
-    if (auth.loginLocked()) throw new HttpError(429, 'Too many failed attempts. Try again in 15 minutes.');
+    if (auth.loginLocked()) throw new HttpError(429, 'Too many failed attempts. Try again in 15 minutes.', 'loginLocked');
     return c.json(await passkeys.loginOptions(c.req.header('origin')));
   });
   app.post('/api/auth/passkey/login/verify', async (c) => {
-    if (auth.loginLocked()) throw new HttpError(429, 'Too many failed attempts. Try again in 15 minutes.');
+    if (auth.loginLocked()) throw new HttpError(429, 'Too many failed attempts. Try again in 15 minutes.', 'loginLocked');
     const body = await c.req.json<{ challengeId: string; response: AuthenticationResponseJSON }>();
     const ok = await passkeys.verifyLogin(c.req.header('origin'), body.challengeId ?? '', body.response);
-    if (!ok) { auth.recordFailedLogin(); throw new HttpError(401, 'That passkey is not registered for this account and address'); }
+    if (!ok) { auth.recordFailedLogin(); throw new HttpError(401, 'That passkey is not registered for this account and address', 'passkeyUnknown'); }
     auth.clearFailedLogins();
     const { cookie } = auth.createSession(auth.deviceLabel(c.req.header('user-agent')));
     c.header('Set-Cookie', auth.cookieHeader(auth.COOKIE, cookie, 60 * 60 * 24 * 30, isSecure(c)));
@@ -202,7 +205,7 @@ export function createApp() {
   // ---- everything below needs a session ----
   app.use('/api/*', async (c, next) => {
     const s = session(c);
-    if (!s) return c.json({ error: 'Not signed in' }, 401);
+    if (!s) return c.json({ error: 'Not signed in', code: 'notSignedIn' } satisfies ApiErrorBody, 401);
     c.set('sessionId' as never, s.id as never);
     await next();
   });
@@ -218,8 +221,8 @@ export function createApp() {
     const { current, next } = await c.req.json<{ current: string; next: string }>();
     const cfg = getConfig();
     const r = await auth.attemptLogin(cfg.user!.username, current, undefined);
-    if (r === 'invalid' || r === 'locked') throw new HttpError(401, 'The current password is wrong');
-    if (!auth.passwordAcceptable(cfg.user!.username, next)) throw new HttpError(400, 'The new password does not meet the requirements');
+    if (r === 'invalid' || r === 'locked') throw new HttpError(401, 'The current password is wrong', 'currentPasswordWrong');
+    if (!auth.passwordAcceptable(cfg.user!.username, next)) throw new HttpError(400, 'The new password does not meet the requirements', 'newPasswordWeak');
     const passwordHash = await auth.hashPassword(next);
     const me = session(c)!;
     updateConfig((cf) => {
@@ -234,14 +237,14 @@ export function createApp() {
   app.post('/api/auth/totp/verify', async (c) => {
     const { code } = await c.req.json<{ code: string }>();
     const codes = auth.verifyTotp(code ?? '');
-    if (!codes) throw new HttpError(400, 'That code is not right. Check the time on your phone and try again.');
+    if (!codes) throw new HttpError(400, 'That code is not right. Check the time on your phone and try again.', 'totpWrong');
     return c.json({ ok: true, recoveryCodes: codes });
   });
   app.post('/api/auth/totp/disable', async (c) => {
     const { password } = await c.req.json<{ password: string }>();
     const cfg = getConfig();
     const { verify } = await import('@node-rs/argon2');
-    if (!(await verify(cfg.user!.passwordHash, password ?? '').catch(() => false))) throw new HttpError(401, 'Wrong password');
+    if (!(await verify(cfg.user!.passwordHash, password ?? '').catch(() => false))) throw new HttpError(401, 'Wrong password', 'wrongPassword');
     updateConfig((cf) => {
       cf.user!.totpSecret = undefined;
       cf.user!.recoveryCodes = undefined;
@@ -336,12 +339,12 @@ export function createApp() {
     const id = c.req.param('id');
     updateConfig((cf) => {
       const p = cf.profiles.find((x) => profileIdFor(x.dir) === id);
-      if (!p) throw new HttpError(404, 'Unknown profile');
+      if (!p) throw new HttpError(404, 'Unknown profile', 'unknownProfile');
       if (patch.label !== undefined) p.label = patch.label.trim() || p.label;
       if (patch.enabled === false && p.enabled) {
         // at least one Claude profile stays on; the default moves to another one that is on
         const others = cf.profiles.filter((x) => x !== p && x.enabled);
-        if (!others.length) throw new HttpError(400, 'Keep at least one Claude profile turned on.');
+        if (!others.length) throw new HttpError(400, 'Keep at least one Claude profile turned on.', 'keepOneProfile');
         p.enabled = false;
         if (p.isDefault) { p.isDefault = false; others[0].isDefault = true; }
       } else if (patch.enabled !== undefined) p.enabled = patch.enabled;
@@ -363,14 +366,14 @@ export function createApp() {
 
   app.get('/api/projects/:id', (c) => {
     const project = findProject(c.req.param('id'));
-    if (!project) throw new HttpError(404, 'Unknown project');
+    if (!project) throw new HttpError(404, 'Unknown project', 'unknownProject');
     const res: ProjectDetailResponse = { project, sessions: projectSessions(project.id), claudeMd: files.claudeMdPreview(project.path) };
     return c.json(res);
   });
 
   app.put('/api/projects/:id', async (c) => {
     const project = findProject(c.req.param('id'));
-    if (!project) throw new HttpError(404, 'Unknown project');
+    if (!project) throw new HttpError(404, 'Unknown project', 'unknownProject');
     const patch = await c.req.json<{ name?: string; pinned?: boolean; kind?: 'project' | 'chat' }>();
     updateMeta((m) => {
       const cur = (m.projects[project.path] ??= {});
@@ -385,10 +388,10 @@ export function createApp() {
   app.get('/api/sessions/:profileId/:sessionId/messages', (c) => {
     const { profileId, sessionId } = c.req.param();
     const prof = profileById(profileId);
-    if (!prof) throw new HttpError(404, 'Unknown profile');
+    if (!prof) throw new HttpError(404, 'Unknown profile', 'unknownProfile');
     const s = findSession(profileId, sessionId);
     const file = sessionFile(prof.dir, sessionId);
-    if (!s || !file) throw new HttpError(404, 'Session not found');
+    if (!s || !file) throw new HttpError(404, 'Session not found', 'sessionNotFound');
     const live = liveForSession(profileId, sessionId);
     const session = live ? { ...s, status: 'running' as const, liveSource: 'app' as const, liveId: live.liveId } : s;
     const res: TranscriptResponse = { session, messages: readTranscript(file), cutByRestart: live ? undefined : cutByRestart(profileId, sessionId) };
@@ -398,9 +401,9 @@ export function createApp() {
   app.get('/api/sessions/:profileId/:sessionId/agents', (c) => {
     const { profileId, sessionId } = c.req.param();
     const prof = profileById(profileId);
-    if (!prof) throw new HttpError(404, 'Unknown profile');
+    if (!prof) throw new HttpError(404, 'Unknown profile', 'unknownProfile');
     const file = sessionFile(prof.dir, sessionId);
-    if (!file) throw new HttpError(404, 'Session not found');
+    if (!file) throw new HttpError(404, 'Session not found', 'sessionNotFound');
     const s = findSession(profileId, sessionId);
     const active = !!liveForSession(profileId, sessionId) || s?.status === 'running' || s?.status === 'waiting';
     return c.json(sessionAgents(file, { active, cwd: s?.cwd }));
@@ -425,10 +428,10 @@ export function createApp() {
     const enabled = cfg.profiles.filter((p) => p.enabled);
     const fallback = enabled.find((p) => p.isDefault) ?? enabled[0];
     const profileId = c.req.query('profileId') || (fallback ? profileIdFor(fallback.dir) : undefined);
-    if (!profileId || !enabled.some((p) => profileIdFor(p.dir) === profileId)) throw new HttpError(400, 'Unknown profile');
+    if (!profileId || !enabled.some((p) => profileIdFor(p.dir) === profileId)) throw new HttpError(400, 'Unknown profile', 'unknownProfile');
     const projectId = c.req.query('projectId');
     const cwd = projectId ? findProject(projectId)?.path : c.req.query('cwd') || os.homedir();
-    if (!cwd || !fs.existsSync(cwd)) throw new HttpError(404, 'Folder not found');
+    if (!cwd || !fs.existsSync(cwd)) throw new HttpError(404, 'Folder not found', 'folderNotFound');
     return { profileId, cwd };
   };
   app.get('/api/usage', async (c) => c.json(await insight.allUsage(c.req.query('fresh') === '1')));
@@ -444,7 +447,7 @@ export function createApp() {
   app.put('/api/instructions', async (c) => {
     const t = insightTarget(c);
     const { scope, content } = await c.req.json<{ scope: 'user' | 'project' | 'local'; content: string }>();
-    if (!['user', 'project', 'local'].includes(scope) || typeof content !== 'string') throw new HttpError(400, 'Bad request');
+    if (!['user', 'project', 'local'].includes(scope) || typeof content !== 'string') throw new HttpError(400, 'Bad request', 'badRequest');
     insight.writeInstructions(t.profileId, t.cwd, scope, content);
     return c.json({ ok: true });
   });
@@ -460,17 +463,17 @@ export function createApp() {
     const fallback = enabled.find((p) => p.isDefault) ?? enabled[0];
     const profileId = body?.profileId || c.req.query('profileId') || (fallback ? profileIdFor(fallback.dir) : undefined);
     const prof = enabled.find((p) => profileIdFor(p.dir) === profileId);
-    if (!profileId || !prof) throw new HttpError(400, 'Unknown profile');
+    if (!profileId || !prof) throw new HttpError(400, 'Unknown profile', 'unknownProfile');
     const projectId = body?.projectId || c.req.query('projectId') || undefined;
     if (projectId) {
       const project = findProject(projectId);
-      if (!project || !fs.existsSync(project.path)) throw new HttpError(404, 'Unknown project');
+      if (!project || !fs.existsSync(project.path)) throw new HttpError(404, 'Unknown project', 'unknownProject');
       return { profileId, dir: prof.dir, cwd: project.path, projectId };
     }
     return { profileId, dir: prof.dir, cwd: os.homedir() };
   };
   const pbody = async <T extends object>(c: Context) => (await c.req.json<T & { profileId?: string; projectId?: string }>().catch(() => ({} as T & { profileId?: string; projectId?: string })));
-  const srcOf = (v: unknown) => { if (v !== 'personal' && v !== 'project') throw new HttpError(400, 'Pick personal or project'); return v; };
+  const srcOf = (v: unknown) => { if (v !== 'personal' && v !== 'project') throw new HttpError(400, 'Pick personal or project', 'pickSource'); return v; };
 
   app.get('/api/plugins', async (c) => c.json(await plugins.overview(pluginTarget(c))));
   app.get('/api/plugins/available', async (c) => c.json(await plugins.available(pluginTarget(c), c.req.query('q') ?? '', c.req.query('marketplace') ?? '',
@@ -528,8 +531,8 @@ export function createApp() {
   app.post('/api/plugins/upload', async (c) => {
     const form = await c.req.formData();
     const f = form.get('file');
-    if (!f || typeof f === 'string') throw new HttpError(400, 'Choose a file');
-    if (f.size > 25 * 1024 * 1024) throw new HttpError(413, 'The file is larger than 25 MB');
+    if (!f || typeof f === 'string') throw new HttpError(400, 'Choose a file', 'chooseFile');
+    if (f.size > 25 * 1024 * 1024) throw new HttpError(413, 'The file is larger than 25 MB', 'fileTooLarge25');
     const t = pluginTarget(c, { profileId: String(form.get('profileId') ?? '') || undefined });
     return c.json(await plugins.uploadPreview(t, f.name, Buffer.from(await f.arrayBuffer())));
   });
@@ -556,7 +559,7 @@ export function createApp() {
     if (c.req.query('raw') === '1') {
       const type = files.mediaType(file.path);
       if (!type.startsWith('image/')) throw new HttpError(415, 'Only images are served raw');
-      if (file.size > files.LOCAL_MAX_IMAGE) throw new HttpError(413, 'That image is too large to show');
+      if (file.size > files.LOCAL_MAX_IMAGE) throw new HttpError(413, 'That image is too large to show', 'imageTooLarge');
       // read whole (size-capped above): a Node stream handed to Response can crash the process on close
       return new Response(fs.readFileSync(file.path), {
         headers: {
@@ -575,16 +578,16 @@ export function createApp() {
   const terminalScope = (projectId?: string, root?: string): terminals.TerminalScope => {
     if (projectId) {
       const p = findProject(projectId);
-      if (!p) throw new HttpError(404, 'Unknown project');
+      if (!p) throw new HttpError(404, 'Unknown project', 'unknownProject');
       return { key: p.id, projectId: p.id, root: p.path };
     }
-    if (!root || !path.isAbsolute(root)) throw new HttpError(400, 'Pick a project or a folder for the terminal');
+    if (!root || !path.isAbsolute(root)) throw new HttpError(400, 'Pick a project or a folder for the terminal', 'terminalPickFolder');
     let real: string;
     try {
       real = fs.realpathSync(root);
       if (!fs.statSync(real).isDirectory()) throw new Error('not a folder');
     } catch {
-      throw new HttpError(404, 'That folder does not exist');
+      throw new HttpError(404, 'That folder does not exist', 'terminalFolderMissing');
     }
     return { key: `dir:${real}`, projectId: null, root: real };
   };
@@ -603,7 +606,7 @@ export function createApp() {
       try {
         if (!fs.statSync(cwd).isDirectory()) throw new Error('not a folder');
       } catch {
-        throw new HttpError(400, 'Pick a folder inside the project');
+        throw new HttpError(400, 'Pick a folder inside the project', 'terminalFolderOutside');
       }
     }
     if (b.resume && !/^[0-9a-f-]{36}$/i.test(b.resume)) throw new HttpError(400, 'Not a session id');
@@ -611,7 +614,7 @@ export function createApp() {
     if (kind === 'claude' && b.resume && profileId) {
       // one writer at a time: the chat's own Claude process (if any) steps aside for the CLI
       const live = liveForSession(profileId, b.resume);
-      if (live && live.state === 'running') throw new HttpError(409, 'Claude is working in this chat. Stop it or let it finish before opening it in the CLI.');
+      if (live && live.state === 'running') throw new HttpError(409, 'Claude is working in this chat. Stop it or let it finish before opening it in the CLI.', 'chatBusyInCli');
       live?.stop();
     }
     return c.json(terminals.createTerminal(scope, { kind, cwd, profileId, resume: kind === 'claude' ? b.resume : undefined }));
@@ -768,7 +771,7 @@ export function createApp() {
     return c.json(await sys.systemInfo());
   });
 
-  app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));
+  app.all('/api/*', (c) => c.json({ error: 'Not found', code: 'notFound' } satisfies ApiErrorBody, 404));
 
   // ---- the web app ----
   const dir = webDir();

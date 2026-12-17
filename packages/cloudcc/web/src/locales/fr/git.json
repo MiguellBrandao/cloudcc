@@ -1,0 +1,54 @@
+{
+  "diff": {
+    "empty": "Aucune modification à afficher."
+  },
+  "notRepo": {
+    "title": "Pas un dépôt Git",
+    "body": "Lancez <mono>git init</mono> dans le Terminal pour suivre ce projet."
+  },
+  "file": {
+    "unstage": "Retirer de l'index",
+    "discard": "Abandonner les modifications",
+    "stage": "Indexer",
+    "discardTitle": "Abandonner les modifications de {{path}} ?",
+    "discardUntracked": "Cela supprime le nouveau fichier.",
+    "discardTracked": "Vos modifications locales de ce fichier seront perdues."
+  },
+  "branch": {
+    "detached": "détachée",
+    "switched": "Passé sur {{branch}}",
+    "new": "Nouvelle branche",
+    "newMenu": "Nouvelle branche…",
+    "createAndSwitch": "Créer et basculer",
+    "created": "{{branch}} créée"
+  },
+  "sync": {
+    "pullAria": "Pull, {{count}} entrants",
+    "pushAria": "Push, {{count}} sortants",
+    "pulled": "Pull effectué",
+    "pushed": "Push effectué"
+  },
+  "commit": {
+    "messageLabel": "Message de commit",
+    "messagePlaceholder": "feat: décrivez votre modification",
+    "commit": "Commit",
+    "commitAll": "Tout committer",
+    "committed": "Commit effectué",
+    "writeIt": "Le rédiger"
+  },
+  "lists": {
+    "staged": "Indexées · {{count}}",
+    "unstageAll": "Tout retirer de l'index",
+    "changes": "Modifications · {{count}}",
+    "stageAll": "Tout indexer",
+    "clean": "Arbre de travail propre.",
+    "history": "Historique"
+  },
+  "detail": {
+    "staged": "indexé",
+    "workingTree": "arbre de travail",
+    "selectFile": "Sélectionnez un fichier pour voir son diff.",
+    "afterPushing": "Après le push :",
+    "openPullRequest": "Ouvrir une pull request"
+  }
+}

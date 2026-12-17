@@ -1,0 +1,54 @@
+{
+  "discard": {
+    "title": "Abandonner les modifications ?",
+    "body": "Vos modifications de {{path}} seront perdues."
+  },
+  "saved": "Enregistré",
+  "uploaded_one": "{{count}} fichier envoyé",
+  "uploaded_other": "{{count}} fichiers envoyés",
+  "create": {
+    "file": "Nouveau fichier",
+    "folder": "Nouveau dossier"
+  },
+  "delete": {
+    "title": "Supprimer {{path}} ?",
+    "body": "Cela le supprime du disque. Impossible d'annuler depuis ici."
+  },
+  "renameItem": "Renommer {{name}}",
+  "deleteItem": "Supprimer {{name}}",
+  "filter": {
+    "label": "Filtrer les fichiers",
+    "placeholder": "Filtrer…"
+  },
+  "uploadFiles": "Envoyer des fichiers",
+  "columns": {
+    "name": "Nom",
+    "size": "Taille",
+    "modified": "Modifié"
+  },
+  "emptyFolder": "Ce dossier est vide.",
+  "dropToUpload": "Déposez des fichiers ici pour les envoyer",
+  "dropToUploadWide": "Déposez des fichiers ici pour les envoyer. Cliquez sur un fichier pour l'ouvrir.",
+  "editor": {
+    "backToFiles": "Retour aux fichiers",
+    "closeFile": "Fermer le fichier",
+    "unsaved": "Modifications non enregistrées",
+    "reload": "Recharger",
+    "download": "Télécharger",
+    "openInNewTab": "Ouvrir dans un nouvel onglet",
+    "tooLarge": "Ce fichier est trop volumineux pour être modifié ici ({{size}}). Utilisez Télécharger ou Ouvrir dans un nouvel onglet.",
+    "binary": "Fichier binaire ({{size}}). Utilisez Télécharger ou Ouvrir dans un nouvel onglet."
+  },
+  "viewer": {
+    "position": "{{index}} sur {{total}}",
+    "attached": "Joint au message",
+    "openFullSize": "Taille réelle",
+    "openFullSizeTitle": "Ouvrir en taille réelle dans un nouvel onglet",
+    "closeEsc": "Fermer (Esc)",
+    "imageFailed": "Impossible de charger cette image. Elle n'existe peut-être pas, ou elle est trop volumineuse.",
+    "previousImage": "Image précédente",
+    "nextImage": "Image suivante",
+    "binary": "C'est un fichier binaire ({{size}}), il n'y a donc rien à afficher ici.",
+    "truncated": "Affichage des premiers {{shown}} sur {{size}}."
+  }
+}

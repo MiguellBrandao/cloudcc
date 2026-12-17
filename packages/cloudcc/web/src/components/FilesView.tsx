@@ -11,6 +11,7 @@ import { api, errMsg, qs } from '../lib/api';
 import { formatBytes, timeAgo } from '../lib/format';
 import { isLightTheme } from '../lib/prefs';
 import { languageFor, type LoadedLanguage } from '../lib/lang';
+import { useTranslation } from 'react-i18next';
 import { Button, cx, ErrorNote, IconButton, Spinner, Toast, useDialog } from './ui';
 
 const CODE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|py|rb|go|rs|java|kt|swift|c|cc|cpp|h|hpp|cs|php|sh|bash|zsh|json|yml|yaml|toml|css|scss|html|vue|svelte|sql|xml)$/i;
@@ -26,6 +27,7 @@ function fileIcon(e: FileEntry) {
 const parentOf = (p: string) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '');
 
 export function FilesView({ root }: { root: string }) {
+  const { t } = useTranslation(['files', 'common']);
   const [params] = useSearchParams();
   const [tree, setTree] = useState<Record<string, FileEntry[]>>({});
   const [expanded, setExpanded] = useState<Set<string>>(new Set(['']));
@@ -52,7 +54,7 @@ export function FilesView({ root }: { root: string }) {
   useEffect(() => { setTree({}); setExpanded(new Set([''])); setOpen(null); void loadDir(''); }, [root, loadDir]);
 
   const openFile = useCallback(async (path: string) => {
-    if (open?.dirty && !(await dialog.confirm('Discard unsaved changes?', `Your changes to ${open.path} will be lost.`, { confirmLabel: 'Discard', danger: true }))) return;
+    if (open?.dirty && !(await dialog.confirm(t('discard.title'), t('discard.body', { path: open.path }), { confirmLabel: t('common:actions.discard'), danger: true }))) return;
     setOpening(true); setError(null);
     try {
       const file = await api.get<FileReadResponse>('/api/files/read' + qs({ root, path }));
@@ -74,7 +76,7 @@ export function FilesView({ root }: { root: string }) {
     try {
       await api.put('/api/files/write', { root, path: open.path, content: open.content });
       setOpen((o) => (o ? { ...o, dirty: false } : o));
-      setToast('Saved');
+      setToast(t('saved'));
     } catch (e) { setError(errMsg(e)); } finally { setSaving(false); }
   }, [open, root]);
 
@@ -103,14 +105,14 @@ export function FilesView({ root }: { root: string }) {
     for (const f of arr) form.append('files', f, f.name);
     try {
       const r = await api.upload<{ ok: true; saved: string[] }>('/api/files/upload' + qs({ root, path: dir }), form);
-      setToast(`Uploaded ${r.saved.length} file${r.saved.length === 1 ? '' : 's'}`);
+      setToast(t('uploaded', { count: r.saved.length }));
       await loadDir(dir);
       setExpanded((s) => new Set(s).add(dir));
     } catch (e) { setError(errMsg(e)); }
   };
 
   const create = async (kind: 'file' | 'dir') => {
-    const name = await dialog.prompt(kind === 'file' ? 'New file' : 'New folder', currentDir ? currentDir + '/' : '', { confirmLabel: 'Create', placeholder: kind === 'file' ? 'src/new-file.ts' : 'src/components' });
+    const name = await dialog.prompt(kind === 'file' ? t('create.file') : t('create.folder'), currentDir ? currentDir + '/' : '', { confirmLabel: t('common:actions.create'), placeholder: kind === 'file' ? 'src/new-file.ts' : 'src/components' });
     if (!name) return;
     try {
       if (kind === 'dir') await api.post('/api/files/mkdir', { root, path: name });
@@ -122,7 +124,7 @@ export function FilesView({ root }: { root: string }) {
   };
 
   const rename = async (path: string) => {
-    const to = await dialog.prompt('Rename', path, { confirmLabel: 'Rename' });
+    const to = await dialog.prompt(t('common:actions.rename'), path, { confirmLabel: t('common:actions.rename') });
     if (!to || to === path) return;
     try {
       await api.post('/api/files/rename', { root, from: path, to });
@@ -133,7 +135,7 @@ export function FilesView({ root }: { root: string }) {
   };
 
   const remove = async (path: string) => {
-    if (!(await dialog.confirm(`Delete ${path}?`, 'This removes it from disk. It cannot be undone from here.', { confirmLabel: 'Delete', danger: true }))) return;
+    if (!(await dialog.confirm(t('delete.title', { path }), t('delete.body'), { confirmLabel: t('common:actions.delete'), danger: true }))) return;
     try {
       await api.post('/api/files/delete', { root, path });
       await loadDir(parentOf(path));
@@ -160,8 +162,8 @@ export function FilesView({ root }: { root: string }) {
           {e.type === 'dir' ? (expanded.has(e.path) ? <FolderOpen size={15} className="text-accent shrink-0" /> : <Folder size={15} className="text-dim shrink-0" />) : fileIcon(e)}
           <span className="flex-1 truncate">{e.name}</span>
           <span className="hidden group-hover:inline-flex touch-show gap-0.5">
-            <button type="button" aria-label={`Rename ${e.name}`} onClick={(ev) => { ev.stopPropagation(); void rename(e.path); }} className="w-6 h-6 rounded text-dim hover:text-fg inline-flex items-center justify-center bg-transparent border-0"><Pencil size={12} /></button>
-            <button type="button" aria-label={`Delete ${e.name}`} onClick={(ev) => { ev.stopPropagation(); void remove(e.path); }} className="w-6 h-6 rounded text-dim hover:text-danger inline-flex items-center justify-center bg-transparent border-0"><Trash2 size={12} /></button>
+            <button type="button" aria-label={t('renameItem', { name: e.name })} onClick={(ev) => { ev.stopPropagation(); void rename(e.path); }} className="w-6 h-6 rounded text-dim hover:text-fg inline-flex items-center justify-center bg-transparent border-0"><Pencil size={12} /></button>
+            <button type="button" aria-label={t('deleteItem', { name: e.name })} onClick={(ev) => { ev.stopPropagation(); void remove(e.path); }} className="w-6 h-6 rounded text-dim hover:text-danger inline-flex items-center justify-center bg-transparent border-0"><Trash2 size={12} /></button>
           </span>
           {loadingDir === e.path && <Spinner size={12} />}
           {e.git && <span className={cx('text-[11px] w-3 text-center', e.git === 'A' || e.git === '?' ? 'text-ok' : e.git === 'D' ? 'text-danger' : 'text-accent')}>{e.git === '?' ? 'U' : e.git}</span>}
@@ -184,26 +186,26 @@ export function FilesView({ root }: { root: string }) {
         onDrop={(e) => { e.preventDefault(); setDrag(false); void upload(e.dataTransfer.files, ''); }}>
         <div className="flex gap-1.5">
           <label className={cx('flex-1 flex items-center gap-2 bg-surface border border-line rounded-lg px-2.5 min-h-10 text-dim focus-within:border-accent', wide && 'min-[900px]:max-w-[420px] min-[900px]:mr-auto')}>
-            <Search size={14} /><span className="sr-only">Filter files</span>
-            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter…" className="w-full bg-transparent border-0 outline-none text-fg text-[13px]" />
+            <Search size={14} /><span className="sr-only">{t('filter.label')}</span>
+            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t('filter.placeholder')} className="w-full bg-transparent border-0 outline-none text-fg text-[13px]" />
           </label>
-          <IconButton label="New file" onClick={() => void create('file')}><FilePlus size={16} /></IconButton>
-          <IconButton label="New folder" onClick={() => void create('dir')}><FolderPlus size={16} /></IconButton>
-          <IconButton label="Upload files" onClick={() => uploadRef.current?.click()}><Upload size={16} /></IconButton>
+          <IconButton label={t('create.file')} onClick={() => void create('file')}><FilePlus size={16} /></IconButton>
+          <IconButton label={t('create.folder')} onClick={() => void create('dir')}><FolderPlus size={16} /></IconButton>
+          <IconButton label={t('uploadFiles')} onClick={() => uploadRef.current?.click()}><Upload size={16} /></IconButton>
           {opening && <span className="inline-flex items-center px-1"><Spinner size={14} /></span>}
         </div>
         {wide && (
           <div className="max-[699px]:hidden flex items-center gap-1.5 pr-1 pl-[26px] pt-1 text-[11px] uppercase tracking-[.08em] text-dim border-b border-line pb-2">
-            <span className="flex-1">Name</span><span className="w-[90px] text-right">Size</span><span className="w-[110px] text-right pr-2">Modified</span>
+            <span className="flex-1">{t('columns.name')}</span><span className="w-[90px] text-right">{t('columns.size')}</span><span className="w-[110px] text-right pr-2">{t('columns.modified')}</span>
           </div>
         )}
         <div className="flex flex-col">
           {!tree[''] && loadingDir === '' && <div className="p-3"><Spinner /></div>}
           {renderDir('', 0)}
-          {tree['']?.length === 0 && <div className="text-[13px] text-dim p-2">This folder is empty.</div>}
+          {tree['']?.length === 0 && <div className="text-[13px] text-dim p-2">{t('emptyFolder')}</div>}
         </div>
         <div className={cx('mt-auto border border-dashed rounded-[10px] p-3.5 flex flex-col items-center gap-1.5 text-center text-[12px] max-[899px]:hidden', drag ? 'border-accent text-accent' : 'border-line3 text-muted')}>
-          <Upload size={18} />Drop files here to upload{wide ? '. Click a file to open it.' : ''}
+          <Upload size={18} />{wide ? t('dropToUploadWide') : t('dropToUpload')}
         </div>
       </aside>
 
@@ -213,20 +215,20 @@ export function FilesView({ root }: { root: string }) {
         {open && (
           <>
             <div className="flex items-center gap-2 border-b border-line flex-wrap px-2 py-1.5">
-              <IconButton label="Back to files" className="min-[900px]:hidden border-0" onClick={() => setOpen(null)}><ArrowLeft size={18} /></IconButton>
-              <IconButton label="Close file" className="max-[899px]:hidden" onClick={async () => {
-                if (open.dirty && !(await dialog.confirm('Discard unsaved changes?', `Your changes to ${open.path} will be lost.`, { confirmLabel: 'Discard', danger: true }))) return;
+              <IconButton label={t('editor.backToFiles')} className="min-[900px]:hidden border-0" onClick={() => setOpen(null)}><ArrowLeft size={18} /></IconButton>
+              <IconButton label={t('editor.closeFile')} className="max-[899px]:hidden" onClick={async () => {
+                if (open.dirty && !(await dialog.confirm(t('discard.title'), t('discard.body', { path: open.path }), { confirmLabel: t('common:actions.discard'), danger: true }))) return;
                 setOpen(null);
               }}><X size={16} /></IconButton>
               <div className="flex-1 min-w-0 flex items-center gap-1 font-mono text-[12px] text-dim truncate px-1">
                 {open.path.split('/').map((seg, i, a) => <span key={i} className={i === a.length - 1 ? 'text-fg' : ''}>{seg}{i < a.length - 1 && <ChevronRight size={11} className="inline mx-0.5" />}</span>)}
-                {open.dirty && <span className="text-accent ml-1" aria-label="Unsaved changes">●</span>}
+                {open.dirty && <span className="text-accent ml-1" aria-label={t('editor.unsaved')}>●</span>}
               </div>
-              <IconButton label="Reload" onClick={() => void openFile(open.path)}><RefreshCw size={15} /></IconButton>
-              <a href={rawUrl(open.path, true)} aria-label="Download" title="Download" className="inline-flex items-center justify-center w-10 h-10 rounded-[10px] border border-line text-soft hover:text-fg"><Download size={16} /></a>
-              <a href={rawUrl(open.path)} target="_blank" rel="noreferrer" aria-label="Open in new tab" title="Open in new tab" className="inline-flex items-center justify-center w-10 h-10 rounded-[10px] border border-line text-soft hover:text-fg"><ExternalLink size={16} /></a>
+              <IconButton label={t('editor.reload')} onClick={() => void openFile(open.path)}><RefreshCw size={15} /></IconButton>
+              <a href={rawUrl(open.path, true)} aria-label={t('editor.download')} title={t('editor.download')} className="inline-flex items-center justify-center w-10 h-10 rounded-[10px] border border-line text-soft hover:text-fg"><Download size={16} /></a>
+              <a href={rawUrl(open.path)} target="_blank" rel="noreferrer" aria-label={t('editor.openInNewTab')} title={t('editor.openInNewTab')} className="inline-flex items-center justify-center w-10 h-10 rounded-[10px] border border-line text-soft hover:text-fg"><ExternalLink size={16} /></a>
               {!open.file.binary && !open.file.tooLarge && (
-                <Button variant="primary" size="sm" className="min-h-10" onClick={() => void save()} loading={saving} disabled={!open.dirty}><Save size={14} />Save<span className="opacity-60 max-[899px]:hidden">⌘S</span></Button>
+                <Button variant="primary" size="sm" className="min-h-10" onClick={() => void save()} loading={saving} disabled={!open.dirty}><Save size={14} />{t('common:actions.save')}<span className="opacity-60 max-[899px]:hidden">⌘S</span></Button>
               )}
             </div>
             <div className="flex-1 min-h-0 overflow-auto bg-deep">
@@ -234,7 +236,7 @@ export function FilesView({ root }: { root: string }) {
                 <div className="p-6 flex justify-center"><img src={rawUrl(open.path)} alt={open.path} className="max-w-full max-h-[70vh] rounded-lg bg-[repeating-conic-gradient(#1D2024_0_25%,#15171A_0_50%)] [background-size:16px_16px]" /></div>
               ) : open.file.binary || open.file.tooLarge ? (
                 <div className="p-8 text-center text-muted text-[14px]">
-                  {open.file.tooLarge ? 'This file is too large to edit here' : 'Binary file'} ({formatBytes(open.file.size)}). Use Download or Open in new tab.
+                  {open.file.tooLarge ? t('editor.tooLarge', { size: formatBytes(open.file.size) }) : t('editor.binary', { size: formatBytes(open.file.size) })}
                 </div>
               ) : (
                 <CodeMirror value={open.content} height="100%" theme={isLightTheme() ? 'light' : oneDark} extensions={lang ? [lang] : []}

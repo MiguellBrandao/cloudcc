@@ -4,13 +4,15 @@ import { BrowserRouter } from 'react-router';
 import './index.css';
 import { App } from './App';
 import { applyAppearance } from './lib/prefs';
+import { initI18n } from './i18n';
 
 applyAppearance();
 
-createRoot(document.getElementById('root')!).render(
+// The language loads before the first render, so the app never flashes English first.
+void initI18n().finally(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <App />
     </BrowserRouter>
   </StrictMode>,
-);
+));

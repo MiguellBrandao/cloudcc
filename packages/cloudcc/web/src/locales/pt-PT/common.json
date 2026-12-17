@@ -1,0 +1,83 @@
+{
+  "actions": {
+    "add": "Adicionar",
+    "apply": "Aplicar",
+    "back": "Voltar",
+    "cancel": "Cancelar",
+    "close": "Fechar",
+    "confirm": "Confirmar",
+    "continue": "Continuar",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "create": "Criar",
+    "delete": "Eliminar",
+    "discard": "Descartar",
+    "done": "Concluído",
+    "edit": "Editar",
+    "install": "Instalar",
+    "more": "Mais",
+    "next": "Seguinte",
+    "ok": "OK",
+    "open": "Abrir",
+    "refresh": "Atualizar",
+    "remove": "Remover",
+    "rename": "Mudar o nome",
+    "retry": "Tentar de novo",
+    "save": "Guardar",
+    "saving": "A guardar…",
+    "search": "Pesquisar",
+    "showLess": "Mostrar menos",
+    "showMore": "Mostrar mais",
+    "tryAgain": "Tentar de novo",
+    "turnOff": "Desligar",
+    "turnOn": "Ligar",
+    "update": "Atualizar"
+  },
+  "status": {
+    "loading": "A carregar…",
+    "connecting": "A ligar…",
+    "on": "Ligado",
+    "off": "Desligado",
+    "none": "Nenhum",
+    "unknown": "Desconhecido",
+    "error": "Erro"
+  },
+  "time": {
+    "now": "agora",
+    "ago": {
+      "minutes_one": "há {{count}} min",
+      "minutes_other": "há {{count}} min",
+      "hours_one": "há {{count}} h",
+      "hours_other": "há {{count}} h",
+      "yesterday": "ontem",
+      "days_one": "há {{count}} dia",
+      "days_other": "há {{count}} dias",
+      "weeks_one": "há {{count}} sem.",
+      "weeks_other": "há {{count}} sem."
+    },
+    "seconds": "{{count}}s",
+    "minutes": "{{count}} min",
+    "hoursMinutes": "{{hours}} h {{minutes}} min",
+    "hours": "{{count}} h",
+    "short": {
+      "minutes": "{{count}}m",
+      "hoursMinutes": "{{hours}}h {{minutes}}m",
+      "daysHours": "{{days}}d {{hours}}h"
+    },
+    "dateAtTime": "{{date}} às {{time}}"
+  },
+  "greeting": {
+    "night": "Boa noite",
+    "morning": "Bom dia",
+    "afternoon": "Boa tarde",
+    "evening": "Boa noite"
+  },
+  "units": {
+    "bytes": "{{value}} B",
+    "kilobytes": "{{value}} KB",
+    "megabytes": "{{value}} MB"
+  },
+  "app": {
+    "unreachable": "Não foi possível contactar o servidor CloudCC: {{error}}"
+  }
+}

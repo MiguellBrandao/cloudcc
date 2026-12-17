@@ -1,0 +1,23 @@
+{
+  "title": "アカウントと使用量",
+  "manage": "claude.ai で使用量を管理",
+  "refresh": "更新",
+  "sameAsCli": "Claude Code の /usage と同じ数値を、各アカウントから読み取っています。",
+  "planUsage": "プランの使用量",
+  "usage": "使用量",
+  "asking": "Claude Code に問い合わせ中…",
+  "noProfile": "オンになっている Claude プロファイルがありません。設定の「Claude プロファイル」でオンにしてください。",
+  "plan": "Claude {{plan}}",
+  "account": "Claude アカウント",
+  "limits": {
+    "fiveHour": "5時間の上限",
+    "weekly": "週間の上限",
+    "opus": "Opus の上限",
+    "sonnet": "Sonnet の上限",
+    "scoped": "{{name}} の上限"
+  },
+  "readError": "使用量を読み取れませんでした: {{error}}",
+  "notApplicable": "このアカウントにはプランの上限は適用されません (API キーまたはクラウドプロバイダー)。",
+  "limitReached": "上限に達しました",
+  "resets": "{{at}} にリセット · あと {{in}}"
+}

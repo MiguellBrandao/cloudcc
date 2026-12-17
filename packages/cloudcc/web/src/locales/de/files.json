@@ -1,0 +1,54 @@
+{
+  "discard": {
+    "title": "Ungespeicherte Änderungen verwerfen?",
+    "body": "Deine Änderungen an {{path}} gehen verloren."
+  },
+  "saved": "Gespeichert",
+  "uploaded_one": "{{count}} Datei hochgeladen",
+  "uploaded_other": "{{count}} Dateien hochgeladen",
+  "create": {
+    "file": "Neue Datei",
+    "folder": "Neuer Ordner"
+  },
+  "delete": {
+    "title": "{{path}} löschen?",
+    "body": "Das entfernt es von der Festplatte. Hier lässt sich das nicht rückgängig machen."
+  },
+  "renameItem": "{{name}} umbenennen",
+  "deleteItem": "{{name}} löschen",
+  "filter": {
+    "label": "Dateien filtern",
+    "placeholder": "Filtern…"
+  },
+  "uploadFiles": "Dateien hochladen",
+  "columns": {
+    "name": "Name",
+    "size": "Größe",
+    "modified": "Geändert"
+  },
+  "emptyFolder": "Dieser Ordner ist leer.",
+  "dropToUpload": "Dateien hier ablegen zum Hochladen",
+  "dropToUploadWide": "Dateien hier ablegen zum Hochladen. Klick auf eine Datei, um sie zu öffnen.",
+  "editor": {
+    "backToFiles": "Zurück zu den Dateien",
+    "closeFile": "Datei schließen",
+    "unsaved": "Ungespeicherte Änderungen",
+    "reload": "Neu laden",
+    "download": "Herunterladen",
+    "openInNewTab": "In neuem Tab öffnen",
+    "tooLarge": "Diese Datei ist zu groß, um sie hier zu bearbeiten ({{size}}). Nutze Herunterladen oder In neuem Tab öffnen.",
+    "binary": "Binärdatei ({{size}}). Nutze Herunterladen oder In neuem Tab öffnen."
+  },
+  "viewer": {
+    "position": "{{index}} von {{total}}",
+    "attached": "An die Nachricht angehängt",
+    "openFullSize": "Volle Größe",
+    "openFullSizeTitle": "In voller Größe in neuem Tab öffnen",
+    "closeEsc": "Schließen (Esc)",
+    "imageFailed": "Dieses Bild konnte nicht geladen werden. Es existiert vielleicht nicht oder ist zu groß.",
+    "previousImage": "Vorheriges Bild",
+    "nextImage": "Nächstes Bild",
+    "binary": "Das ist eine Binärdatei ({{size}}), daher gibt es hier nichts anzuzeigen.",
+    "truncated": "Zeigt die ersten {{shown}} von {{size}}."
+  }
+}

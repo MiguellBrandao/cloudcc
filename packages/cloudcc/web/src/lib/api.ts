@@ -1,8 +1,11 @@
 import { setHomeDir } from './format';
-import type { StatusResponse } from '@shared/api';
+import type { ApiErrorBody, ErrorCode, MessageParams, StatusResponse } from '@shared/api';
+import i18n from '../i18n';
+import { serverError } from '../i18n/server';
 
+/** A failed request. `message` is already in the user's language when the server sent a code it knows. */
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(public status: number, message: string, public code?: ErrorCode, public params?: MessageParams) { super(message); }
 }
 
 let onUnauthorized: (() => void) | null = null;
@@ -17,13 +20,14 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
   }
   const res = await fetch(url, init);
   if (!res.ok) {
-    let msg = res.statusText || `Request failed (${res.status})`;
+    let msg = res.statusText || i18n.t('errors:requestFailed', { status: res.status });
+    let body: ApiErrorBody | undefined;
     try {
       const j = await res.json();
-      if (j && typeof j.error === 'string') msg = j.error;
+      if (j && typeof j.error === 'string') { body = j; msg = j.error; }
     } catch { /* not json */ }
     if (res.status === 401 && onUnauthorized && !url.startsWith('/api/auth/login') && !url.startsWith('/api/setup')) onUnauthorized();
-    throw new ApiError(res.status, msg);
+    throw new ApiError(res.status, body ? serverError(body) : msg, body?.code, body?.params);
   }
   const ct = res.headers.get('content-type') || '';
   if (ct.includes('application/json')) return (await res.json()) as T;

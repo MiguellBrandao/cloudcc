@@ -1,0 +1,404 @@
+{
+  "notice": {
+    "interrupted": "중단했어요. 대신 무엇을 할지 Claude에게 알려 주세요.",
+    "deniedCommand": "차단됨: 명령을 거부했어요.",
+    "deniedTool": "차단됨: {{tool}}을(를) 거부했어요.",
+    "yourNote": "내 메모: {{note}}",
+    "ultracodeFailed": "Ultracode를 켤 수 없어요: {{detail}}",
+    "settingFailed": "설정을 변경할 수 없어요: {{detail}}",
+    "authFailed": "이 프로필에서 Claude Code에 로그인되어 있지 않아요. 터미널에서 claude를 실행해 로그인하세요.",
+    "rateLimit": "사용량 한도에 도달했어요. 초기화될 때까지 기다리거나 프로필을 전환하세요.",
+    "billing": "이 계정에 결제 문제가 있어요.",
+    "overloaded": "지금 Claude 사용량이 많아요. 잠시 후 다시 시도하세요.",
+    "maxOutput": "답변이 최대 길이에 도달해 잘렸어요.",
+    "apiError": "Claude가 오류를 반환했어요({{code}}).",
+    "maxTurns": "중지됨: 최대 턴 수에 도달했어요.",
+    "limitReached": "{{limit}} 한도에 도달했어요.",
+    "limitWarning": "{{limit}} 한도의 {{percent}}%를 사용했어요.",
+    "resets": "{{when}}에 초기화돼요.",
+    "limit": {
+      "fiveHour": "5시간",
+      "weekly": "주간",
+      "usage": "사용량"
+    }
+  },
+  "task": {
+    "agent": {
+      "completed": "에이전트 “{{label}}” 완료",
+      "failed": "에이전트 “{{label}}” 실패",
+      "killed": "에이전트 “{{label}}” 강제 종료됨",
+      "stopped": "에이전트 “{{label}}” 중지됨"
+    },
+    "command": {
+      "completed": "백그라운드 명령 “{{label}}” 완료",
+      "failed": "백그라운드 명령 “{{label}}” 실패",
+      "killed": "백그라운드 명령 “{{label}}” 강제 종료됨",
+      "stopped": "백그라운드 명령 “{{label}}” 중지됨"
+    },
+    "background": {
+      "completed": "백그라운드 작업 완료",
+      "failed": "백그라운드 작업 실패",
+      "killed": "백그라운드 작업 강제 종료됨",
+      "stopped": "백그라운드 작업 중지됨"
+    },
+    "duration": {
+      "seconds": "{{s}}초",
+      "minutes": "{{m}}분 {{s}}초",
+      "hours": "{{h}}시간 {{m}}분"
+    }
+  },
+  "effort": {
+    "low": "낮음",
+    "medium": "중간",
+    "high": "높음",
+    "xhigh": "매우 높음",
+    "max": "최대"
+  },
+  "modelMenu": {
+    "title": "모델",
+    "default": "기본값",
+    "usedBySession": "이 세션에서 사용 중",
+    "defaultRecommended": "기본값 (권장)",
+    "claudePicks": "Claude Code가 모델을 선택해요",
+    "moreModels": "다른 모델",
+    "effort": "사고 수준",
+    "ultracodeHint": "상시 동적 워크플로 오케스트레이션: Claude가 작업을 계획하고 서브 에이전트를 실행해요. 이를 지원하는 모델이 필요해요."
+  },
+  "question": {
+    "unreadable": "Claude가 이 앱에서 읽을 수 없는 질문을 했어요.",
+    "title_one": "Claude의 질문이 있어요",
+    "title_other": "Claude의 질문이 {{count}}개 있어요",
+    "numbered": "질문 {{n}}",
+    "pickMany": "하나 이상 선택하세요.",
+    "other": "기타: 직접 답변 입력",
+    "note": "Claude에게 메모 추가 (선택 사항)",
+    "answerAll_one": "{{count}}개 모두 답변",
+    "answerAll_other": "{{count}}개 모두 답변",
+    "send": "답변 보내기",
+    "skip": "건너뛰기"
+  },
+  "tool": {
+    "patternIn": "{{path}}에서 {{pattern}}",
+    "items_one": "항목 {{count}}개",
+    "items_other": "항목 {{count}}개",
+    "failed": "실패",
+    "blocked": "차단됨",
+    "question": "질문",
+    "truncated": "… (잘림)",
+    "moreLines_one": "{{count}}줄 더",
+    "moreLines_other": "{{count}}줄 더"
+  },
+  "agent": {
+    "subAgent": "서브 에이전트",
+    "background": "백그라운드에서 작업 중",
+    "starting": "시작하는 중…",
+    "label": "에이전트",
+    "stopped": "중지됨",
+    "stoppedAfter": "중지됨 · {{time}}",
+    "prompt": "프롬프트",
+    "report": "보고서",
+    "result": "결과",
+    "stillWorking": "에이전트가 아직 작업 중이에요. 끝나면 보고서가 여기에 표시돼요.",
+    "noReport": "보고서가 없어요.",
+    "toolUses_one": "도구 사용 {{count}}회",
+    "toolUses_other": "도구 사용 {{count}}회",
+    "tokens": "{{value}}k tokens"
+  },
+  "attachment": {
+    "image": "이미지 {{n}}",
+    "tooLarge": "이 이미지는 너무 커서 여기에 표시할 수 없어요"
+  },
+  "transcript": {
+    "thinking": "생각하는 중…",
+    "thoughtProcess": "사고 과정"
+  },
+  "permission": {
+    "alwaysCommands": "<code>{{cmd}}</code> 명령 항상 허용",
+    "alwaysCommand": "<code>{{cmd}}</code> 항상 허용",
+    "alwaysToolPath": "{{tool}} <code>{{path}}</code> 항상 허용",
+    "alwaysRule": "{{rule}} 항상 허용",
+    "always": "항상 허용",
+    "runCommand": "Claude가 이 명령을 실행하도록 허용할까요?",
+    "editFile": "Claude가 <path>{{path}}</path>을(를) 편집하도록 허용할까요?",
+    "writeFile": "Claude가 <path>{{path}}</path>에 쓰도록 허용할까요?",
+    "useTool": "Claude가 {{tool}}을(를) 사용하도록 허용할까요?",
+    "label": "권한 요청",
+    "showAllLines_one": "{{count}}줄 모두 보기",
+    "showAllLines_other": "{{count}}줄 모두 보기",
+    "allow": "허용",
+    "deny": "거부",
+    "denyPlaceholder": "대신 무엇을 할지 Claude에게 알려 주세요 (선택 사항)"
+  },
+  "agentMap": {
+    "tokens_one": "{{value}} tokens",
+    "tokens_other": "{{value}} tokens",
+    "state": {
+      "running": "실행 중",
+      "finished": "완료",
+      "failed": "실패",
+      "stopped": "중지됨"
+    },
+    "finished": "완료",
+    "agents_one": "에이전트 {{count}}개",
+    "agents_other": "에이전트 {{count}}개",
+    "running_one": "{{count}}개 실행 중",
+    "running_other": "{{count}}개 실행 중",
+    "main": "메인",
+    "mainAgent": "메인 에이전트",
+    "inContext": "컨텍스트에 {{value}}k tokens",
+    "subAgents": "서브 에이전트",
+    "noSubAgents": "대화를 마지막으로 압축한 이후 서브 에이전트가 없어요.",
+    "tasks": "작업",
+    "done": "{{done}}/{{total}} 완료",
+    "noTasks": "이 세션에서 Claude가 작업 목록을 만들지 않았어요.",
+    "background": "백그라운드",
+    "toolUses_one": "도구 사용 {{count}}회",
+    "toolUses_other": "도구 사용 {{count}}회"
+  },
+  "session": {
+    "openElsewhere": "이 세션은 다른 앱에서 열려 있어요(PID {{pid}}). 여기서 진행 상황을 볼 수 있어요. 메시지를 보내면 CloudCC에서 이어서 진행되니, 두 곳에서 동시에 쓰지 않도록 먼저 다른 앱에서 중지하세요.",
+    "newTitle": "새 세션",
+    "newHint": "이 폴더에 대해 Claude에게 무엇이든 물어보세요. 명령은 <k>/</k>, 파일 언급은 <k>@</k>를 사용하세요.",
+    "whichAccount": "어떤 Claude 계정으로 실행할까요?",
+    "profile": "Claude 프로필",
+    "startingClaude": "Claude 시작하는 중…",
+    "working": "작업 중…",
+    "cutByRestart": "{{time}}에 CloudCC가 다시 시작되어 <b>Claude가 작업 도중 중지되었어요</b>. 멈춘 지점부터 이어서 할 수 있어요.",
+    "openInTerminal": "<b>이 채팅은 터미널에서 열려 있어요.</b> 그곳의 메시지가 오는 대로 여기에 표시돼요. 여기서 다시 쓰려면 터미널에서 Claude를 종료(/exit)하세요.",
+    "goToTerminal": "터미널로 이동",
+    "readOnly": "터미널에서 열려 있어요. 여기서는 읽기 전용이에요.",
+    "noFolder": "이 세션에는 실행할 폴더가 없어요.",
+    "status": {
+      "needsApproval": "승인 필요",
+      "running": "실행 중",
+      "runningElsewhere": "다른 곳에서 실행 중",
+      "new": "새 세션",
+      "idle": "유휴",
+      "stopped": "중지됨"
+    },
+    "loading": "세션 불러오는 중…",
+    "openingProject": "프로젝트 여는 중…",
+    "untitled": "세션",
+    "rename": "세션 이름 바꾸기"
+  },
+  "export": {
+    "you": "**나:** {{text}}",
+    "tool": "> 도구: {{name}} {{input}}"
+  },
+  "mode": {
+    "auto": {
+      "label": "자동",
+      "hint": "Claude가 판단하고, 위험한 작업은 검사해요"
+    },
+    "plan": {
+      "label": "계획",
+      "hint": "먼저 계획하고, 아무것도 변경하지 않아요"
+    },
+    "acceptEdits": {
+      "label": "편집 수락",
+      "hint": "파일 편집은 묻지 않고 실행해요"
+    },
+    "default": {
+      "label": "수동",
+      "hint": "모든 작업 전에 물어봐요"
+    },
+    "bypassPermissions": {
+      "label": "우회",
+      "hint": "절대 묻지 않아요"
+    }
+  },
+  "composer": {
+    "source": {
+      "project": "이 프로젝트",
+      "user": "내 Skill과 명령",
+      "plugin": "Plugin",
+      "builtin": "Claude Code"
+    },
+    "group": {
+      "context": "컨텍스트",
+      "session": "세션",
+      "model": "모델",
+      "customize": "사용자 지정",
+      "account": "계정",
+      "support": "지원"
+    },
+    "menu": {
+      "attach": "파일 첨부",
+      "mention": "이 프로젝트의 파일 언급",
+      "new": "새 세션",
+      "newHint": "이 폴더에서 새로 시작",
+      "compact": "대화 압축",
+      "compactHint": "요약해서 컨텍스트 확보",
+      "export": "세션 내보내기",
+      "exportHint": "Markdown으로 다운로드",
+      "agents": "에이전트와 작업",
+      "agentsCount_one": "에이전트 {{count}}개 · 작업 {{done}}/{{total}}",
+      "agentsCount_other": "에이전트 {{count}}개 · 작업 {{done}}/{{total}}",
+      "agentsHint": "서브 에이전트와 작업 목록",
+      "model": "모델 전환",
+      "effort": "사고 수준 ({{effort}})",
+      "mode": "모드 ({{mode}})",
+      "mcp": "MCP 서버",
+      "mcpHint": "연결된 도구",
+      "slash": "슬래시 명령",
+      "slashHint": "Skill과 사용자 지정 명령",
+      "instructions": "지침",
+      "usage": "사용량",
+      "usageHint": "플랜 한도",
+      "status": "상태",
+      "statusHint": "버전, 계정, MCP",
+      "help": "도움말 문서 보기"
+    },
+    "stopping": "중지 중",
+    "stopClaude": "Claude 중지",
+    "stoppingEllipsis": "중지 중…",
+    "stopEsc": "중지 (Esc)",
+    "send": "보내기",
+    "commands": "명령",
+    "commandsSlash": "명령 (/)",
+    "agents": "에이전트",
+    "modeTitle": "{{hint}}. 클릭하거나 Shift+Tab으로 변경.",
+    "removeAttachment": "{{name}} 제거",
+    "message": "메시지",
+    "placeholderRunning": "Claude가 작업 중이에요. 입력하면 메시지가 대기열에 추가돼요…",
+    "placeholderMobile": "메시지 또는 / 명령…",
+    "placeholder": "Claude에게 질문… / 명령, @ 파일",
+    "filterPlaceholder": "명령 필터…",
+    "filterLabel": "명령 필터",
+    "filter": "필터: <q>{{query}}</q>",
+    "typeToFilter": "명령 · 입력하여 필터",
+    "noMatch": "일치하는 명령이 없어요.",
+    "noMatchSend": "일치하는 명령이 없어요. Enter를 누르면 입력한 그대로 Claude에게 보내요.",
+    "agentMap": "에이전트 맵",
+    "attach": "파일 또는 이미지 첨부",
+    "status": {
+      "contextValue": "{{used}}k / {{total}}k tokens ({{percent}}%)",
+      "contextPending": "다음 답변 후에 측정돼요",
+      "sessionName": "세션 이름",
+      "sessionId": "세션 ID",
+      "workingFolder": "작업 폴더",
+      "profile": "Claude 프로필",
+      "model": "모델",
+      "effort": "사고 수준: {{effort}}",
+      "mode": "모드",
+      "context": "컨텍스트",
+      "cost": "세션 비용"
+    }
+  },
+  "panels": {
+    "status": {
+      "title": "상태",
+      "session": "세션",
+      "environment": "환경",
+      "version": "버전",
+      "loginMethod": "로그인 방법",
+      "organization": "조직",
+      "email": "이메일",
+      "mcpConnected_one": "{{count}}개 연결됨",
+      "mcpConnected_other": "{{count}}개 연결됨",
+      "mcpNeedAuth_one": "{{count}}개 인증 필요",
+      "mcpNeedAuth_other": "{{count}}개 인증 필요",
+      "mcpFailed_one": "{{count}}개 실패",
+      "mcpFailed_other": "{{count}}개 실패"
+    },
+    "instructions": {
+      "title": "지침",
+      "user": {
+        "title": "사용자 지침",
+        "hint": "이 Claude 프로필의 모든 폴더에서 사용돼요."
+      },
+      "project": {
+        "title": "프로젝트 지침",
+        "hint": "이 폴더에서 작업하는 모든 사람과 공유돼요. 보통 git에 커밋해요."
+      },
+      "local": {
+        "title": "로컬 지침",
+        "hint": "이 폴더에서 나에게만 적용돼요. git에는 넣지 마세요."
+      },
+      "checkedInAt": "{{path}}에 커밋됨",
+      "edit": "{{path}} 편집",
+      "create": "{{path}} 만들기",
+      "placeholder": "# Claude를 위한 지침\n\n- 이 프로젝트를 빌드하고 테스트하는 방법\n- 코드 스타일과 규칙"
+    },
+    "mcp": {
+      "title": "MCP 서버",
+      "scope": {
+        "user": "사용자",
+        "project": "프로젝트",
+        "local": "로컬",
+        "claudeai": "claude.ai",
+        "plugin": "Plugin",
+        "dynamic": "세션",
+        "managed": "관리형",
+        "enterprise": "엔터프라이즈",
+        "agent": "에이전트"
+      },
+      "status": {
+        "connected": "연결됨",
+        "needs-auth": "로그인 필요",
+        "failed": "실패",
+        "pending": "연결 중…",
+        "disabled": "비활성화됨"
+      },
+      "addHint": "터미널에서 <k>claude mcp add</k>로 서버를 추가하세요.",
+      "filter": "서버 필터…",
+      "asking": "Claude Code에 요청하는 중…",
+      "none": "이 폴더에 구성된 MCP 서버가 없어요.",
+      "version": "버전 {{version}}",
+      "tools_one": "도구 {{count}}개",
+      "tools_other": "도구 {{count}}개",
+      "signIn": "터미널에서 로그인하세요: <k>claude</k>를 실행한 다음 <k>/mcp</k>를 입력하세요.",
+      "ready": "이 세션에서 사용할 수 있어요.",
+      "stillConnecting": "아직 연결 중이에요. 잠시 후 새로고침하세요.",
+      "builtin": "이 프로필을 위해 Claude Code가 시작한 서버예요. 새 채팅에서 켜고 끄려면 설정 > Claude 프로필로 가세요."
+    },
+    "slash": {
+      "title": "슬래시 명령",
+      "none": "명령을 찾을 수 없어요.",
+      "custom": "사용자 지정 명령",
+      "group": {
+        "project": "이 프로젝트 (이 폴더의 .claude)",
+        "user": "내 명령 (~/.claude, 모든 프로젝트)",
+        "plugin": "Plugin에서",
+        "builtin": "Claude Code"
+      }
+    }
+  },
+  "builtinCommand": {
+    "agents": "에이전트 맵 보기: 서브 에이전트와 작업 목록",
+    "clear": "빈 컨텍스트로 새 세션 시작",
+    "compact": "대화를 요약해 컨텍스트 확보",
+    "context": "컨텍스트와 세션 상태 보기",
+    "export": "이 세션을 Markdown으로 다운로드",
+    "help": "Claude Code 문서 열기",
+    "memory": "CLAUDE.md 지침 편집",
+    "mcp": "MCP 서버와 상태 보기",
+    "model": "모델과 사고 수준 전환",
+    "status": "버전, 계정, 모델, MCP 서버",
+    "usage": "각 Claude 계정의 플랜 한도"
+  },
+  "picker": {
+    "where": "Claude가 어디서 작업할까요?",
+    "findPlaceholder": "프로젝트 찾기…",
+    "find": "프로젝트 찾기",
+    "home": "홈 폴더에서 채팅",
+    "homeHint": "프로젝트에 묶이지 않은 채팅 · {{path}}",
+    "projects": "프로젝트",
+    "none": "일치하는 프로젝트가 없어요."
+  },
+  "sessionBar": {
+    "chat": "채팅",
+    "terminal": "터미널",
+    "files": "파일",
+    "views": "세션 보기",
+    "projectOnly": "파일과 Git은 프로젝트 안의 세션에서만 사용할 수 있어요",
+    "contextUsed": "사용한 컨텍스트",
+    "more": "더 보기: 이름 바꾸기, 고정, CLI에서 계속",
+    "unpin": "고정 해제",
+    "pin": "고정",
+    "continueInCli": "이 채팅을 CLI에서 계속"
+  },
+  "socket": {
+    "somethingWrong": "문제가 발생했어요"
+  }
+}

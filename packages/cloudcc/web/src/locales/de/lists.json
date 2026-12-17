@@ -1,0 +1,55 @@
+{
+  "search": "Suchen",
+  "seeAll": "Alle anzeigen",
+  "newSession": "Neue Session",
+  "newChat": "Neuer Chat",
+  "status": {
+    "running": "aktiv",
+    "waiting": "wartet",
+    "idle": "inaktiv"
+  },
+  "card": {
+    "needsApproval": "wartet auf Freigabe",
+    "inAnotherApp": "in einer anderen App",
+    "pid": "PID {{pid}}",
+    "working": "arbeitet",
+    "running": "aktiv"
+  },
+  "projects": {
+    "title": "Projekte",
+    "subtitle_one": "{{count}} Projekt · Ordner, in denen du Claude Code genutzt hast",
+    "subtitle_other": "{{count}} Projekte · Ordner, in denen du Claude Code genutzt hast",
+    "search": "Projekte suchen…",
+    "sortRecent": "Zuletzt",
+    "sortName": "Name",
+    "noMatching": "Keine passenden Projekte",
+    "none": "Noch keine Projekte",
+    "tryAnother": "Versuch einen anderen Namen oder Ordner.",
+    "explain": "Projekte erscheinen, sobald du Claude Code in einem Code-Ordner nutzt (mit git, package.json, CLAUDE.md…)."
+  },
+  "chats": {
+    "title": "Chats",
+    "subtitle_one": "{{count}} Chat · Sessions außerhalb eines Projektordners",
+    "subtitle_other": "{{count}} Chats · Sessions außerhalb eines Projektordners",
+    "search": "Chats suchen…",
+    "noMatching": "Keine passenden Chats",
+    "none": "Noch keine Chats",
+    "tryOther": "Versuch andere Wörter.",
+    "explain": "Chats sind Claude Code-Sessions, die außerhalb eines Projektordners gestartet wurden, zum Beispiel in deinem Home-Ordner."
+  },
+  "running": {
+    "title": "Aktiv",
+    "sessionsWorking_one": "{{count}} Session arbeitet",
+    "sessionsWorking_other": "{{count}} Sessions arbeiten",
+    "waitingForYou": "{{count}} warten auf dich",
+    "terminals_one": "{{count}} Terminal führt einen Befehl aus",
+    "terminals_other": "{{count}} Terminals führen einen Befehl aus",
+    "updates": "{{parts}} · aktualisiert sich selbst",
+    "explainShort": "Sessions und Terminals, die gerade arbeiten, hier oder in einer anderen App",
+    "waitingApproval": "Wartet auf deine Freigabe",
+    "working": "Arbeitet",
+    "terminalsTitle": "Terminals",
+    "nothing": "Nichts läuft",
+    "explain": "Wenn Claude in einer Session arbeitet, die hier oder in einem Terminal oder Editor auf diesem Computer gestartet wurde, erscheint sie hier. Ebenso Befehle, die in CloudCC-Terminals laufen."
+  }
+}

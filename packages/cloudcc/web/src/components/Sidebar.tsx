@@ -5,6 +5,7 @@ import { SidebarUsage } from './UsageWidgets';
 import { useApp } from '../lib/appContext';
 import { api } from '../lib/api';
 import { cx, Logo } from './ui';
+import { useTranslation } from 'react-i18next';
 
 function NavLinkRow({ to, icon, label, active, right, onNavigate }: { to: string; icon: React.ReactNode; label: string; active: boolean; right?: React.ReactNode; onNavigate?: () => void }) {
   return (
@@ -21,11 +22,12 @@ function Count({ n, tone }: { n: number; tone?: 'ok' }) {
 }
 
 function Group({ title, to, onNavigate, children }: { title: string; to: string; onNavigate?: () => void; children: React.ReactNode }) {
+  const { t } = useTranslation('nav');
   return (
     <div className="flex flex-col gap-0.5 shrink-0">
       <div className="flex items-center justify-between px-2.5 pt-1 pb-1">
         <span className="text-[11px] uppercase tracking-[.1em] text-dim">{title}</span>
-        <Link to={to} onClick={onNavigate} className="text-[12px] text-muted hover:text-fg no-underline">See all</Link>
+        <Link to={to} onClick={onNavigate} className="text-[12px] text-muted hover:text-fg no-underline">{t('seeAll')}</Link>
       </div>
       {children}
     </div>
@@ -34,6 +36,7 @@ function Group({ title, to, onNavigate, children }: { title: string; to: string;
 
 function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   const { overview, multiProfile, profileFilter, setProfileFilter, status, openSearch } = useApp();
+  const { t } = useTranslation('nav');
   const loc = useLocation();
   const [profileOpen, setProfileOpen] = useState(false);
   const path = loc.pathname;
@@ -44,7 +47,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   const allChats = (overview?.chats ?? []).filter((c) => inFilter([c.profileId]));
   const running = (overview?.running ?? []).filter((c) => inFilter([c.profileId]));
   const enabled = overview?.profiles.filter((p) => p.enabled) ?? [];
-  const currentLabel = profileFilter === 'all' ? `All profiles (${enabled.length})` : enabled.find((p) => p.id === profileFilter)?.label ?? 'Profile';
+  const currentLabel = profileFilter === 'all' ? t('allProfiles', { count: enabled.length }) : enabled.find((p) => p.id === profileFilter)?.label ?? t('profile');
   const activeProject = /^\/p\/([^/]+)/.exec(path)?.[1];
   const activeSession = /^\/s\/[^/]+\/([^/?]+)/.exec(path)?.[1];
 
@@ -64,7 +67,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
           </button>
           {profileOpen && (
             <div className="absolute z-30 left-0 right-0 mt-1 bg-surface border border-line2 rounded-xl p-1 shadow-2xl">
-              {[{ id: 'all', label: `All profiles (${enabled.length})` }, ...enabled.map((p) => ({ id: p.id, label: p.label }))].map((p) => (
+              {[{ id: 'all', label: t('allProfiles', { count: enabled.length }) }, ...enabled.map((p) => ({ id: p.id, label: p.label }))].map((p) => (
                 <button key={p.id} type="button" onClick={() => { setProfileFilter(p.id); setProfileOpen(false); }}
                   className={cx('w-full text-left px-3 min-h-9 rounded-lg text-[13px]', profileFilter === p.id ? 'bg-raised text-fg' : 'text-soft hover:bg-hover')}>{p.label}</button>
               ))}
@@ -74,23 +77,23 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
       )}
 
       <div className="flex gap-2">
-        <Link to="/new" onClick={onNavigate} className="flex-1 no-underline flex items-center justify-center gap-1.5 bg-fg text-bg rounded-[10px] text-[14px] font-semibold min-h-10"><Plus size={16} /> New session</Link>
-        <button type="button" aria-label="Search (Ctrl+K)" title="Search (Ctrl+K)" onClick={() => { openSearch(); onNavigate?.(); }}
+        <Link to="/new" onClick={onNavigate} className="flex-1 no-underline flex items-center justify-center gap-1.5 bg-fg text-bg rounded-[10px] text-[14px] font-semibold min-h-10"><Plus size={16} /> {t('newSession')}</Link>
+        <button type="button" aria-label={t('searchShortcut')} title={t('searchShortcut')} onClick={() => { openSearch(); onNavigate?.(); }}
           className="w-11 bg-field border border-line rounded-[10px] text-soft inline-flex items-center justify-center"><Search size={16} /></button>
       </div>
 
       <div className="flex flex-col gap-0.5">
-        <NavLinkRow to="/" onNavigate={onNavigate} icon={<House size={16} />} label="Home" active={path === '/'} />
-        <NavLinkRow to="/running" onNavigate={onNavigate} icon={<Activity size={16} className={running.length ? 'text-ok' : undefined} />} label="Running" active={path === '/running'}
+        <NavLinkRow to="/" onNavigate={onNavigate} icon={<House size={16} />} label={t('home')} active={path === '/'} />
+        <NavLinkRow to="/running" onNavigate={onNavigate} icon={<Activity size={16} className={running.length ? 'text-ok' : undefined} />} label={t('running')} active={path === '/running'}
           right={<Count n={running.length} tone="ok" />} />
-        <NavLinkRow to="/projects" onNavigate={onNavigate} icon={<FolderKanban size={16} />} label="Projects" active={path === '/projects'} right={<Count n={projects.length} />} />
-        <NavLinkRow to="/chats" onNavigate={onNavigate} icon={<MessagesSquare size={16} />} label="Chats" active={path === '/chats'} right={<Count n={allChats.length} />} />
-        <NavLinkRow to="/plugins" onNavigate={onNavigate} icon={<Puzzle size={16} />} label="Plugins" active={path === '/plugins'} />
+        <NavLinkRow to="/projects" onNavigate={onNavigate} icon={<FolderKanban size={16} />} label={t('projects')} active={path === '/projects'} right={<Count n={projects.length} />} />
+        <NavLinkRow to="/chats" onNavigate={onNavigate} icon={<MessagesSquare size={16} />} label={t('chats')} active={path === '/chats'} right={<Count n={allChats.length} />} />
+        <NavLinkRow to="/plugins" onNavigate={onNavigate} icon={<Puzzle size={16} />} label={t('plugins')} active={path === '/plugins'} />
       </div>
 
       {/* Recent projects and chats scroll together, so long lists never overlap. */}
       <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3.5 -mx-1 px-1 border-t border-line pt-3">
-        <Group title="Recent projects" to="/projects" onNavigate={onNavigate}>
+        <Group title={t('recentProjects')} to="/projects" onNavigate={onNavigate}>
           {projects.slice(0, 8).map((p) => (
             <Link key={p.id} to={`/p/${p.id}`} onClick={onNavigate}
               className={cx('flex items-center gap-2.5 px-2.5 min-h-10 min-[900px]:min-h-[34px] rounded-lg text-[14px] no-underline', activeProject === p.id ? 'bg-raised text-fg' : 'text-soft hover:bg-hover')}>
@@ -98,11 +101,11 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
               {p.runningCount > 0 && <span className="w-[7px] h-[7px] rounded-full bg-ok" />}
             </Link>
           ))}
-          {projects.length === 0 && <div className="px-2.5 text-[13px] text-dim">No projects yet</div>}
+          {projects.length === 0 && <div className="px-2.5 text-[13px] text-dim">{t('noProjects')}</div>}
         </Group>
 
         {allChats.length > 0 && (
-          <Group title="Recent chats" to="/chats" onNavigate={onNavigate}>
+          <Group title={t('recentChats')} to="/chats" onNavigate={onNavigate}>
             {allChats.slice(0, 6).map((c) => (
               <Link key={c.profileId + c.id} to={`/s/${c.profileId}/${c.id}`} onClick={onNavigate}
                 className={cx('flex items-center gap-2.5 px-2.5 min-h-10 min-[900px]:min-h-[34px] rounded-lg text-[14px] no-underline', activeSession === c.id ? 'bg-raised text-fg' : 'text-soft hover:bg-hover')}>
@@ -119,9 +122,9 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
         <SidebarUsage />
       </div>
       <div className="shrink-0 flex flex-col gap-1.5 border-t border-line pt-3">
-        <NavLinkRow to="/settings" onNavigate={onNavigate} icon={<Settings size={16} />} label="Settings" active={path.startsWith('/settings')} />
+        <NavLinkRow to="/settings" onNavigate={onNavigate} icon={<Settings size={16} />} label={t('settings')} active={path.startsWith('/settings')} />
         <button type="button" onClick={logout} className="flex items-center gap-2.5 px-2.5 min-h-10 min-[900px]:min-h-9 rounded-lg text-[14px] text-soft hover:bg-hover hover:text-fg text-left bg-transparent border-0">
-          <LogOut size={16} /> Sign out{status.user ? <span className="text-dim text-[12px] truncate">· {status.user.username}</span> : null}
+          <LogOut size={16} /> {t('signOut')}{status.user ? <span className="text-dim text-[12px] truncate">· {status.user.username}</span> : null}
         </button>
       </div>
     </div>
@@ -132,6 +135,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
 function RemoteChip() {
   const [info, setInfo] = useState<{ url: string; kind: 'public' | 'lan' | 'local' } | null>(null);
   const [copied, setCopied] = useState(false);
+  const { t } = useTranslation('nav');
   useEffect(() => {
     let alive = true;
     api.get<{ port: number; remote: { publicUrl?: string; status: string }; lan: { enabled: boolean; urls: string[] } }>('/api/system')
@@ -147,7 +151,7 @@ function RemoteChip() {
   const label = info.url.replace(/^https?:\/\//, '');
   const copy = async () => {
     try { await navigator.clipboard.writeText(info.url); } catch {
-      const t = document.createElement('textarea'); t.value = info.url; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove();
+      const ta = document.createElement('textarea'); ta.value = info.url; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
     }
     setCopied(true); setTimeout(() => setCopied(false), 1400);
   };
@@ -156,9 +160,9 @@ function RemoteChip() {
       <Globe size={14} className={info.kind === 'local' ? 'text-muted shrink-0' : 'text-ok shrink-0'} />
       <span className="flex-1 min-w-0">
         <span className="block font-mono text-[12px] text-fg truncate" title={info.url}>{label}</span>
-        <span className="block text-[10.5px] text-dim">{info.kind === 'public' ? 'Public link' : info.kind === 'lan' ? 'Local network' : 'This computer only'}</span>
+        <span className="block text-[10.5px] text-dim">{t(`remote.${info.kind}`)}</span>
       </span>
-      <button type="button" onClick={copy} aria-label="Copy address" title="Copy address" className="w-8 h-8 rounded-md bg-transparent border-0 text-muted hover:text-fg inline-flex items-center justify-center shrink-0">
+      <button type="button" onClick={copy} aria-label={t('remote.copy')} title={t('remote.copy')} className="w-8 h-8 rounded-md bg-transparent border-0 text-muted hover:text-fg inline-flex items-center justify-center shrink-0">
         {copied ? <Check size={14} className="text-ok" /> : <Copy size={14} />}
       </button>
     </div>
@@ -166,8 +170,9 @@ function RemoteChip() {
 }
 
 export function Sidebar() {
+  const { t } = useTranslation('nav');
   return (
-    <nav aria-label="Main navigation" className="hidden min-[900px]:flex w-[244px] shrink-0 flex-col bg-panel border-r border-line px-2.5 py-3.5 overflow-y-auto">
+    <nav aria-label={t('mainNavigation')} className="hidden min-[900px]:flex w-[244px] shrink-0 flex-col bg-panel border-r border-line px-2.5 py-3.5 overflow-y-auto">
       <SidebarBody />
     </nav>
   );

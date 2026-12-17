@@ -1,12 +1,13 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { FileEntry, FileReadResponse, LocalFileResponse } from '../shared/api.js';
+import type { ErrorCode, FileEntry, FileReadResponse, LocalFileResponse, MessageParams } from '../shared/api.js';
 import { findProject } from './indexer.js';
 import { gitStatusMap } from './git.js';
 
+/** An error with an HTTP status. `code` and `params` let the web app show it in the user's language. */
 export class HttpError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public code?: ErrorCode, public params?: MessageParams) {
     super(message);
   }
 }
@@ -14,7 +15,7 @@ export class HttpError extends Error {
 /** Resolves a project id to its folder. Files are only served inside known projects. */
 export function projectRoot(projectId: string): string {
   const p = findProject(projectId);
-  if (!p) throw new HttpError(404, 'Unknown project');
+  if (!p) throw new HttpError(404, 'Unknown project', 'unknownProject');
   return p.path;
 }
 
@@ -33,7 +34,7 @@ export function safeJoin(root: string, rel: string): string {
       check = target;
     }
   }
-  if (check !== rootReal && !check.startsWith(rootReal + path.sep)) throw new HttpError(403, 'Path is outside the project');
+  if (check !== rootReal && !check.startsWith(rootReal + path.sep)) throw new HttpError(403, 'Path is outside the project', 'outsideProject');
   return target;
 }
 
@@ -87,7 +88,7 @@ export function readFile(projectId: string, rel: string): FileReadResponse {
   const root = projectRoot(projectId);
   const file = safeJoin(root, rel);
   const st = fs.statSync(file);
-  if (st.isDirectory()) throw new HttpError(400, 'That is a folder');
+  if (st.isDirectory()) throw new HttpError(400, 'That is a folder', 'isFolder');
   const mt = mediaType(file);
   if (st.size > MAX_TEXT) return { path: rel, content: '', binary: true, size: st.size, tooLarge: true, mediaType: mt };
   const buf = fs.readFileSync(file);
@@ -105,12 +106,12 @@ export function localFile(p: string): { path: string; size: number } {
   let raw = p.trim();
   if (raw.startsWith('file://')) { try { raw = decodeURIComponent(new URL(raw).pathname); } catch { /* keep */ } }
   if (raw === '~' || raw.startsWith('~/')) raw = path.join(os.homedir(), raw.slice(1));
-  if (!raw || !path.isAbsolute(raw) || raw.includes('\0')) throw new HttpError(400, 'An absolute path is needed');
+  if (!raw || !path.isAbsolute(raw) || raw.includes('\0')) throw new HttpError(400, 'An absolute path is needed', 'absolutePathNeeded');
   const file = path.resolve(raw);
   let st: fs.Stats;
-  try { st = fs.statSync(file); } catch { throw new HttpError(404, 'That file does not exist'); }
-  if (st.isDirectory()) throw new HttpError(400, 'That is a folder');
-  if (!st.isFile()) throw new HttpError(400, 'That is not a regular file');
+  try { st = fs.statSync(file); } catch { throw new HttpError(404, 'That file does not exist', 'fileMissing'); }
+  if (st.isDirectory()) throw new HttpError(400, 'That is a folder', 'isFolder');
+  if (!st.isFile()) throw new HttpError(400, 'That is not a regular file', 'notRegularFile');
   return { path: file, size: st.size };
 }
 
@@ -137,7 +138,7 @@ export function writeFile(projectId: string, rel: string, content: string) {
 
 export function rawPath(projectId: string, rel: string) {
   const file = safeJoin(projectRoot(projectId), rel);
-  if (fs.statSync(file).isDirectory()) throw new HttpError(400, 'That is a folder');
+  if (fs.statSync(file).isDirectory()) throw new HttpError(400, 'That is a folder', 'isFolder');
   return file;
 }
 
@@ -149,19 +150,19 @@ export function renamePath(projectId: string, from: string, to: string) {
   const root = projectRoot(projectId);
   const a = safeJoin(root, from);
   const b = safeJoin(root, to);
-  if (fs.existsSync(b)) throw new HttpError(409, 'Something with that name already exists');
+  if (fs.existsSync(b)) throw new HttpError(409, 'Something with that name already exists', 'nameExists');
   fs.mkdirSync(path.dirname(b), { recursive: true });
   fs.renameSync(a, b);
 }
 
 export function deletePath(projectId: string, rel: string) {
-  if (!rel || rel === '.' || rel === '/') throw new HttpError(400, 'Refusing to delete the project root');
+  if (!rel || rel === '.' || rel === '/') throw new HttpError(400, 'Refusing to delete the project root', 'deleteProjectRoot');
   fs.rmSync(safeJoin(projectRoot(projectId), rel), { recursive: true, force: false });
 }
 
 export function saveUpload(projectId: string, dirRel: string, name: string, data: Buffer) {
   const clean = path.basename(name).replace(/[\0]/g, '');
-  if (!clean) throw new HttpError(400, 'Bad file name');
+  if (!clean) throw new HttpError(400, 'Bad file name', 'badFileName');
   const file = safeJoin(projectRoot(projectId), path.join(dirRel, clean));
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, data);

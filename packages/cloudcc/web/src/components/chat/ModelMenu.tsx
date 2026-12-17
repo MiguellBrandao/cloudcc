@@ -3,8 +3,11 @@ import { Check, ChevronDown, ChevronRight } from 'lucide-react';
 import type { EffortLevel, MetaResponse } from '@shared/api';
 import { FloatBox } from '../FloatBox';
 import { cx } from '../ui';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 
-export const EFFORT_LABEL: Record<EffortLevel, string> = { low: 'Low', medium: 'Medium', high: 'High', xhigh: 'X-High', max: 'Max' };
+/** The effort level's name in the active language. */
+export function effortLabel(e: EffortLevel): string { return i18n.t(`chat:effort.${e}`); }
 const ALL_EFFORTS: EffortLevel[] = ['low', 'medium', 'high', 'xhigh', 'max'];
 
 /** Model ids with and without a date suffix name the same model. */
@@ -12,7 +15,7 @@ const same = (a: string, b: string) => a === b || a.replace(/-\d{8}$/, '') === b
 
 /** What the model button shows: "Default", a known label, or the bare id. */
 export function modelLabelFor(model: string, meta?: MetaResponse) {
-  if (!model) return 'Default';
+  if (!model) return i18n.t('chat:modelMenu.default');
   return meta?.models.find((m) => same(m.value, model))?.label ?? model.replace(/^claude-/, '');
 }
 
@@ -31,34 +34,35 @@ export function ModelMenu({ meta, model, onModel, effort, onEffort, ultracode, o
   onUltracode: (u: boolean) => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation(['chat', 'common']);
   const main = meta.models.filter((m) => !m.more);
   const more = meta.models.filter((m) => m.more);
   // a session that runs on a model the list does not name still shows it, under "More models"
-  if (model && !meta.models.some((m) => same(m.value, model))) more.push({ value: model, label: model.replace(/^claude-/, ''), note: 'Used by this session', more: true });
+  if (model && !meta.models.some((m) => same(m.value, model))) more.push({ value: model, label: model.replace(/^claude-/, ''), note: t('modelMenu.usedBySession'), more: true });
   const [showMore, setShowMore] = useState(() => more.some((m) => same(m.value, model)));
   const pick = (v: string) => { onModel(v); onClose(); };
   const first = main[0];
 
   return (
-    <FloatBox title={<span className="text-[13px] font-medium text-muted">Model</span>} onClose={onClose} width={360}>
-      <div className="overflow-y-auto px-1.5 pb-1.5" role="listbox" aria-label="Model">
-        <ModelRow label="Default (recommended)" note={first ? `${first.label} · ${first.note}` : 'Claude Code picks the model'} selected={model === ''} onClick={() => pick('')} />
+    <FloatBox title={<span className="text-[13px] font-medium text-muted">{t('modelMenu.title')}</span>} onClose={onClose} width={360}>
+      <div className="overflow-y-auto px-1.5 pb-1.5" role="listbox" aria-label={t('modelMenu.title')}>
+        <ModelRow label={t('modelMenu.defaultRecommended')} note={first ? `${first.label} · ${first.note}` : t('modelMenu.claudePicks')} selected={model === ''} onClick={() => pick('')} />
         {main.map((m) => <ModelRow key={m.value} label={m.label} note={m.note} selected={!!model && same(m.value, model)} onClick={() => pick(m.value)} />)}
         {more.length > 0 && (
           <>
             <button type="button" onClick={() => setShowMore((v) => !v)} aria-expanded={showMore}
               className="w-full flex items-center gap-2 px-2.5 min-h-9 rounded-lg border-0 bg-transparent hover:bg-hover text-soft text-[13.5px] text-left">
-              <span className="flex-1">More models</span>{showMore ? <ChevronDown size={15} className="text-muted" /> : <ChevronRight size={15} className="text-muted" />}
+              <span className="flex-1">{t('modelMenu.moreModels')}</span>{showMore ? <ChevronDown size={15} className="text-muted" /> : <ChevronRight size={15} className="text-muted" />}
             </button>
             {showMore && more.map((m) => <ModelRow key={m.value} label={m.label} note={m.note} selected={same(m.value, model)} onClick={() => pick(m.value)} indent />)}
           </>
         )}
         <div className="border-t border-line my-1.5 mx-1" />
         <div className="flex items-center gap-3 px-2.5 min-h-10">
-          <span className="flex-1 text-[14px] text-fg">Effort <span className="text-muted">({EFFORT_LABEL[effort]})</span></span>
+          <span className="flex-1 text-[14px] text-fg">{t('modelMenu.effort')} <span className="text-muted">({effortLabel(effort)})</span></span>
           <EffortSlider value={effort} efforts={meta.efforts} onChange={onEffort} />
         </div>
-        <div className="flex items-center gap-3 px-2.5 min-h-10" title="Standing dynamic-workflow orchestration: Claude plans and runs sub-agents for the work. Needs a model that supports it.">
+        <div className="flex items-center gap-3 px-2.5 min-h-10" title={t('modelMenu.ultracodeHint')}>
           <span className="flex-1 text-[14px] text-fg">Ultracode</span>
           <Toggle on={ultracode} onChange={onUltracode} label="Ultracode" />
         </div>
@@ -82,12 +86,13 @@ function ModelRow({ label, note, selected, onClick, indent }: { label: string; n
 
 /** A compact pill: small dots per level, the current one a larger white knob, the ones before it blue. */
 export function EffortSlider({ value, efforts, onChange }: { value: EffortLevel; efforts?: EffortLevel[]; onChange: (e: EffortLevel) => void }) {
+  const { t } = useTranslation(['chat', 'common']);
   const list = efforts?.length ? efforts : ALL_EFFORTS;
   const idx = list.indexOf(value);
   return (
-    <span role="radiogroup" aria-label="Effort" className="inline-flex items-center bg-bg border border-line2 rounded-full px-1 h-6 shrink-0">
+    <span role="radiogroup" aria-label={t('modelMenu.effort')} className="inline-flex items-center bg-bg border border-line2 rounded-full px-1 h-6 shrink-0">
       {list.map((e, i) => (
-        <button key={e} type="button" role="radio" aria-checked={i === idx} aria-label={EFFORT_LABEL[e]} title={EFFORT_LABEL[e]}
+        <button key={e} type="button" role="radio" aria-checked={i === idx} aria-label={effortLabel(e)} title={effortLabel(e)}
           onMouseDown={(ev) => { ev.preventDefault(); ev.stopPropagation(); }}
           onClick={(ev) => { ev.stopPropagation(); onChange(e); }}
           className="w-[18px] h-full inline-flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer group">

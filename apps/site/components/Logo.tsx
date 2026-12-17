@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { Terminal } from 'lucide-react';
 
-export function Logo({ size = 28 }: { size?: number }) {
+export function Logo({ size = 28, href = '/' }: { size?: number; href?: string }) {
   return (
-    <Link href="/" className="flex items-center gap-2.5 font-display font-bold text-lg text-fg no-underline">
+    <Link href={href} className="flex items-center gap-2.5 font-display font-bold text-lg text-fg no-underline">
       <span
         className="inline-flex items-center justify-center rounded-lg bg-accent text-ink"
         style={{ width: size, height: size }}

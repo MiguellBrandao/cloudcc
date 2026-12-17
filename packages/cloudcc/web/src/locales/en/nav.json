@@ -1,0 +1,71 @@
+{
+  "mainNavigation": "Main navigation",
+  "home": "Home",
+  "running": "Running",
+  "projects": "Projects",
+  "chats": "Chats",
+  "plugins": "Plugins",
+  "settings": "Settings",
+  "usage": "Usage",
+  "search": "Search",
+  "searchShortcut": "Search (Ctrl+K)",
+  "newSession": "New session",
+  "newChat": "New chat",
+  "seeAll": "See all",
+  "recentProjects": "Recent projects",
+  "recentChats": "Recent chats",
+  "noProjects": "No projects yet",
+  "allProfiles": "All profiles ({{count}})",
+  "profile": "Profile",
+  "signOut": "Sign out",
+  "remote": {
+    "public": "Public link",
+    "lan": "Local network",
+    "local": "This computer only",
+    "copy": "Copy address"
+  },
+  "palette": {
+    "placeholder": "Search projects, chats, settings…",
+    "nothingFound": "Nothing found for \"{{query}}\".",
+    "move": "<kbd>↑↓</kbd> to move",
+    "open": "<kbd>enter</kbd> to open",
+    "anywhere": "⌘K / Ctrl+K from anywhere",
+    "groups": {
+      "running": "Running",
+      "projects": "Projects",
+      "newChat": "New chat",
+      "chats": "Chats",
+      "goTo": "Go to"
+    },
+    "needsApproval": "needs approval",
+    "runningHint": "running",
+    "newChatIn": "New chat in {{name}}",
+    "pages": {
+      "home": "Home",
+      "projects": "All projects",
+      "chats": "All chats",
+      "running": "Running sessions",
+      "remote": "Settings: Remote access",
+      "security": "Settings: Security",
+      "profiles": "Settings: Claude profiles",
+      "git": "Settings: Git accounts",
+      "service": "Settings: Always on",
+      "appearance": "Settings: Appearance"
+    }
+  },
+  "project": {
+    "back": "Back",
+    "sections": "Project sections",
+    "tabs": {
+      "chats": "Chats",
+      "terminal": "Terminal",
+      "files": "Files",
+      "git": "Source control"
+    },
+    "changes_one": "{{count}} change",
+    "changes_other": "{{count}} changes",
+    "pluginsTitle": "Plugins, skills and connectors for this project",
+    "pluginsForProject": "Plugins for this project",
+    "plugins": "Plugins"
+  }
+}

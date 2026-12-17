@@ -5,6 +5,7 @@ import {
 import type { GitFile, GitStatusResponse } from '@shared/api';
 import { api, errMsg, qs } from '../lib/api';
 import { timeAgo } from '../lib/format';
+import { Trans, useTranslation } from 'react-i18next';
 import { Button, cx, EmptyState, ErrorNote, IconButton, Spinner, Toast, useDialog } from './ui';
 
 interface Commit { hash: string; subject: string; author: string; date: string }
@@ -19,7 +20,8 @@ function statusLetter(f: GitFile): { l: string; c: string } {
 }
 
 export function DiffView({ diff }: { diff: string }) {
-  if (!diff.trim()) return <div className="p-6 text-muted text-[14px]">No changes to show.</div>;
+  const { t } = useTranslation(['git', 'common']);
+  if (!diff.trim()) return <div className="p-6 text-muted text-[14px]">{t('diff.empty')}</div>;
   return (
     <div className="font-mono text-[12.5px] leading-[1.75] py-2 whitespace-pre overflow-auto">
       {diff.split('\n').map((line, i) => {
@@ -34,6 +36,7 @@ export function DiffView({ diff }: { diff: string }) {
 }
 
 export function GitView({ root, onChange }: { root: string; onChange?: () => void }) {
+  const { t } = useTranslation(['git', 'common']);
   const [status, setStatus] = useState<GitStatusResponse | null>(null);
   const [branches, setBranches] = useState<{ current: string; branches: string[] } | null>(null);
   const [log, setLog] = useState<Commit[]>([]);
@@ -77,7 +80,7 @@ export function GitView({ root, onChange }: { root: string; onChange?: () => voi
   };
 
   if (!status) return <div className="p-6"><Spinner /></div>;
-  if (!status.isRepo) return <div className="p-6 w-full"><EmptyState icon={<GitBranch size={26} />} title="Not a Git repository">Run <span className="font-mono text-fg">git init</span> in the Terminal to start tracking this project.</EmptyState></div>;
+  if (!status.isRepo) return <div className="p-6 w-full"><EmptyState icon={<GitBranch size={26} />} title={t('notRepo.title')}><Trans t={t} i18nKey="notRepo.body" components={{ mono: <span className="font-mono text-fg" /> }} /></EmptyState></div>;
 
   const staged = status.files.filter((f) => f.staged);
   const changes = status.files.filter((f) => !f.staged);
@@ -94,13 +97,13 @@ export function GitView({ root, onChange }: { root: string; onChange?: () => voi
         <span className="flex-1 truncate" title={f.path}>{f.path}</span>
         <span className="inline-flex gap-0.5 opacity-100 min-[900px]:opacity-0 group-hover:opacity-100">
           {f.staged
-            ? <RowBtn label="Unstage" onClick={() => act('unstage', () => api.post('/api/git/unstage', { root, paths: [f.path] }))}><Minus size={13} /></RowBtn>
+            ? <RowBtn label={t('file.unstage')} onClick={() => act('unstage', () => api.post('/api/git/unstage', { root, paths: [f.path] }))}><Minus size={13} /></RowBtn>
             : <>
-              <RowBtn label="Discard changes" onClick={async () => {
-                if (await dialog.confirm(`Discard changes to ${f.path}?`, f.untracked ? 'This deletes the new file.' : 'Your local edits to this file will be lost.', { confirmLabel: 'Discard', danger: true }))
+              <RowBtn label={t('file.discard')} onClick={async () => {
+                if (await dialog.confirm(t('file.discardTitle', { path: f.path }), f.untracked ? t('file.discardUntracked') : t('file.discardTracked'), { confirmLabel: t('common:actions.discard'), danger: true }))
                   void act('discard', () => api.post('/api/git/discard', { root, paths: [f.path] }));
               }}><Undo2 size={13} /></RowBtn>
-              <RowBtn label="Stage" onClick={() => act('stage', () => api.post('/api/git/stage', { root, paths: [f.path] }))}><Plus size={13} /></RowBtn>
+              <RowBtn label={t('file.stage')} onClick={() => act('stage', () => api.post('/api/git/stage', { root, paths: [f.path] }))}><Plus size={13} /></RowBtn>
             </>}
         </span>
         <span className={cx('w-3 text-center', s.c)}>{s.l}</span>
@@ -116,32 +119,32 @@ export function GitView({ root, onChange }: { root: string; onChange?: () => voi
         <div className="flex gap-2 items-center relative">
           <button type="button" onClick={() => setBranchOpen((v) => !v)} aria-expanded={branchOpen}
             className="flex-1 min-w-0 flex items-center gap-2 bg-surface border border-line text-fg rounded-lg px-3 min-h-10 font-mono text-[13px]">
-            <GitBranch size={15} /><span className="flex-1 text-left truncate">{status.branch ?? 'detached'}</span><ChevronDown size={14} />
+            <GitBranch size={15} /><span className="flex-1 text-left truncate">{status.branch ?? t('branch.detached')}</span><ChevronDown size={14} />
           </button>
-          <Button size="sm" className="min-h-10" aria-label={`Pull, ${status.behind} incoming`} loading={busy === 'pull'} onClick={() => act('pull', () => api.post('/api/git/pull', { root }), 'Pulled')}><ArrowDown size={14} />{status.behind}</Button>
-          <Button size="sm" className="min-h-10" aria-label={`Push, ${status.ahead} outgoing`} loading={busy === 'push'} onClick={() => act('push', () => api.post('/api/git/push', { root }), 'Pushed')}><ArrowUp size={14} />{status.ahead}</Button>
-          <IconButton label="Refresh" onClick={() => void refresh()}><RefreshCw size={15} /></IconButton>
+          <Button size="sm" className="min-h-10" aria-label={t('sync.pullAria', { count: status.behind })} loading={busy === 'pull'} onClick={() => act('pull', () => api.post('/api/git/pull', { root }), t('sync.pulled'))}><ArrowDown size={14} />{status.behind}</Button>
+          <Button size="sm" className="min-h-10" aria-label={t('sync.pushAria', { count: status.ahead })} loading={busy === 'push'} onClick={() => act('push', () => api.post('/api/git/push', { root }), t('sync.pushed'))}><ArrowUp size={14} />{status.ahead}</Button>
+          <IconButton label={t('common:actions.refresh')} onClick={() => void refresh()}><RefreshCw size={15} /></IconButton>
           {branchOpen && branches && (
             <div className="absolute z-30 top-full left-0 right-0 mt-1 bg-surface border border-line2 rounded-xl p-1 shadow-2xl max-h-[300px] overflow-y-auto">
               {branches.branches.map((b) => (
-                <button key={b} type="button" onClick={() => { setBranchOpen(false); if (b !== branches.current) void act('checkout', () => api.post('/api/git/checkout', { root, branch: b }), `Switched to ${b}`); }}
+                <button key={b} type="button" onClick={() => { setBranchOpen(false); if (b !== branches.current) void act('checkout', () => api.post('/api/git/checkout', { root, branch: b }), t('branch.switched', { branch: b })); }}
                   className={cx('w-full flex items-center gap-2 text-left px-3 min-h-9 rounded-lg font-mono text-[13px] bg-transparent border-0', b === branches.current ? 'text-fg' : 'text-soft hover:bg-hover')}>
                   {b === branches.current ? <Check size={13} className="text-ok" /> : <span className="w-[13px]" />}{b}
                 </button>
               ))}
               <button type="button" onClick={async () => {
                 setBranchOpen(false);
-                const name = await dialog.prompt('New branch', '', { confirmLabel: 'Create and switch', placeholder: 'feat/my-change' });
-                if (name) void act('checkout', () => api.post('/api/git/checkout', { root, branch: name, create: true }), `Created ${name}`);
-              }} className="w-full flex items-center gap-2 text-left px-3 min-h-9 rounded-lg text-[13px] text-accent bg-transparent border-0 border-t border-line mt-1"><Plus size={13} />New branch…</button>
+                const name = await dialog.prompt(t('branch.new'), '', { confirmLabel: t('branch.createAndSwitch'), placeholder: 'feat/my-change' });
+                if (name) void act('checkout', () => api.post('/api/git/checkout', { root, branch: name, create: true }), t('branch.created', { branch: name }));
+              }} className="w-full flex items-center gap-2 text-left px-3 min-h-9 rounded-lg text-[13px] text-accent bg-transparent border-0 border-t border-line mt-1"><Plus size={13} />{t('branch.newMenu')}</button>
             </div>
           )}
         </div>
         {status.remoteUrl && <div className="flex items-center gap-2 text-[12px] text-muted truncate"><span className="w-[7px] h-[7px] rounded-full bg-ok shrink-0" />{status.upstream ?? 'origin'} · {status.remoteUrl.replace(/^https?:\/\/|^git@/, '').replace(/\.git$/, '')}</div>}
 
         <label className="flex flex-col gap-1.5">
-          <span className="text-[12px] text-muted">Commit message</span>
-          <textarea rows={3} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="feat: describe your change"
+          <span className="text-[12px] text-muted">{t('commit.messageLabel')}</span>
+          <textarea rows={3} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={t('commit.messagePlaceholder')}
             className="bg-surface border border-line2 rounded-[10px] px-3 py-2.5 text-fg text-[14px] resize-none outline-none focus:border-accent" />
         </label>
         <div className="flex gap-2">
@@ -150,31 +153,31 @@ export function GitView({ root, onChange }: { root: string; onChange?: () => voi
               if (!staged.length) await api.post('/api/git/stage', { root, paths: changes.map((f) => f.path) });
               await api.post('/api/git/commit', { root, message: message.trim() });
               setMessage('');
-            }, 'Committed')}>
-            <GitCommitHorizontal size={16} />{staged.length ? 'Commit' : 'Commit all'}
+            }, t('commit.committed'))}>
+            <GitCommitHorizontal size={16} />{staged.length ? t('commit.commit') : t('commit.commitAll')}
           </Button>
           <Button variant="outlineAccent" loading={busy === 'suggest'} disabled={!staged.length && !changes.length}
             onClick={() => act('suggest', async () => {
               if (!staged.length) await api.post('/api/git/stage', { root, paths: changes.map((f) => f.path) });
               const r = await api.post<{ message: string }>('/api/git/suggest-message', { root });
               setMessage(r.message);
-            })}><Sparkles size={14} />Write it</Button>
+            })}><Sparkles size={14} />{t('commit.writeIt')}</Button>
         </div>
         {error && <ErrorNote>{error}</ErrorNote>}
 
         <div className="flex flex-col gap-0.5">
-          <div className="flex justify-between items-center px-1 py-1.5 text-[11px] tracking-[.08em] uppercase text-dim"><span>Staged · {staged.length}</span>
-            {staged.length > 0 && <button type="button" className="bg-transparent border-0 text-dim hover:text-fg normal-case tracking-normal text-[12px]" onClick={() => act('unstage', () => api.post('/api/git/unstage', { root, paths: staged.map((f) => f.path) }))}>Unstage all</button>}</div>
+          <div className="flex justify-between items-center px-1 py-1.5 text-[11px] tracking-[.08em] uppercase text-dim"><span>{t('lists.staged', { count: staged.length })}</span>
+            {staged.length > 0 && <button type="button" className="bg-transparent border-0 text-dim hover:text-fg normal-case tracking-normal text-[12px]" onClick={() => act('unstage', () => api.post('/api/git/unstage', { root, paths: staged.map((f) => f.path) }))}>{t('lists.unstageAll')}</button>}</div>
           {staged.map((f) => <FileRow key={'s' + f.path} f={f} />)}
-          <div className="flex justify-between items-center px-1 pt-3 pb-1.5 text-[11px] tracking-[.08em] uppercase text-dim"><span>Changes · {changes.length}</span>
-            {changes.length > 0 && <button type="button" className="bg-transparent border-0 text-dim hover:text-fg normal-case tracking-normal text-[12px]" onClick={() => act('stage', () => api.post('/api/git/stage', { root, paths: changes.map((f) => f.path) }))}>Stage all</button>}</div>
+          <div className="flex justify-between items-center px-1 pt-3 pb-1.5 text-[11px] tracking-[.08em] uppercase text-dim"><span>{t('lists.changes', { count: changes.length })}</span>
+            {changes.length > 0 && <button type="button" className="bg-transparent border-0 text-dim hover:text-fg normal-case tracking-normal text-[12px]" onClick={() => act('stage', () => api.post('/api/git/stage', { root, paths: changes.map((f) => f.path) }))}>{t('lists.stageAll')}</button>}</div>
           {changes.map((f) => <FileRow key={'c' + f.path} f={f} />)}
-          {!status.files.length && <div className="px-2 py-2 text-[13px] text-dim">Working tree clean.</div>}
+          {!status.files.length && <div className="px-2 py-2 text-[13px] text-dim">{t('lists.clean')}</div>}
         </div>
 
         {log.length > 0 && (
           <div className="mt-auto flex flex-col gap-1">
-            <div className="text-[11px] tracking-[.08em] uppercase text-dim px-1 pb-1">History</div>
+            <div className="text-[11px] tracking-[.08em] uppercase text-dim px-1 pb-1">{t('lists.history')}</div>
             {log.slice(0, 8).map((c) => (
               <div key={c.hash} className="text-[13px] px-1 py-1.5 flex gap-2.5"><span className="font-mono text-dim">{c.hash.slice(0, 7)}</span>
                 <span className="flex-1 text-soft truncate" title={c.subject}>{c.subject}</span><span className="text-dim whitespace-nowrap">{timeAgo(Date.parse(c.date))}</span></div>
@@ -187,19 +190,19 @@ export function GitView({ root, onChange }: { root: string; onChange?: () => voi
         {selected ? (
           <>
             <div className="flex items-center gap-3 px-3 py-2 border-b border-line flex-wrap">
-              <IconButton label="Back" className="min-[900px]:hidden border-0" onClick={() => setSelected(null)}><ArrowLeft size={18} /></IconButton>
+              <IconButton label={t('common:actions.back')} className="min-[900px]:hidden border-0" onClick={() => setSelected(null)}><ArrowLeft size={18} /></IconButton>
               <span className="font-mono text-[13px] truncate min-w-0 flex-1">{selected.path}</span>
-              <span className="text-[12px] text-muted">{selected.staged ? 'staged' : 'working tree'}</span>
+              <span className="text-[12px] text-muted">{selected.staged ? t('detail.staged') : t('detail.workingTree')}</span>
             </div>
             <div className="flex-1 bg-deep overflow-auto">{diff === null ? <div className="p-6"><Spinner /></div> : <DiffView diff={diff} />}</div>
           </>
         ) : (
-          <div className="flex-1 flex items-center justify-center text-muted text-[14px] p-8 text-center">Select a file to see its diff.</div>
+          <div className="flex-1 flex items-center justify-center text-muted text-[14px] p-8 text-center">{t('detail.selectFile')}</div>
         )}
         {prUrl && (
           <div className="px-4 py-3 border-t border-line flex gap-2.5 items-center flex-wrap text-[13px] text-muted">
-            <span>After pushing:</span>
-            <a href={prUrl} target="_blank" rel="noreferrer" className="no-underline inline-flex items-center gap-2 bg-surface border border-line text-fg rounded-lg px-3.5 min-h-[38px] text-[13px]"><GitPullRequest size={15} />Open pull request</a>
+            <span>{t('detail.afterPushing')}</span>
+            <a href={prUrl} target="_blank" rel="noreferrer" className="no-underline inline-flex items-center gap-2 bg-surface border border-line text-fg rounded-lg px-3.5 min-h-[38px] text-[13px]"><GitPullRequest size={15} />{t('detail.openPullRequest')}</a>
           </div>
         )}
       </section>

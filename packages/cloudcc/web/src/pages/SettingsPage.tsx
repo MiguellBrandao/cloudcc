@@ -3,7 +3,7 @@ import { useIsMobile } from '../lib/useMedia';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
-  ArrowLeft, Check, ChevronRight, Puzzle, Copy, ExternalLink, Gauge, Fingerprint, FolderPlus, GitBranch, GitPullRequest, Globe, KeyRound, Laptop, LogOut, Monitor, Power, RefreshCw, Server,
+  ArrowLeft, Check, ChevronDown, ChevronRight, Puzzle, Copy, ExternalLink, Gauge, Fingerprint, FolderPlus, GitBranch, GitPullRequest, Globe, KeyRound, Laptop, LogOut, Monitor, Power, RefreshCw, Server,
   Settings, ShieldCheck, Smartphone, Terminal, Users, Wifi,
 } from 'lucide-react';
 import type {
@@ -14,28 +14,25 @@ import { useApp } from '../lib/appContext';
 import {
   ACCENTS, BASES, DEFAULT_APPEARANCE, SCALES, getAppearance, setAppearance, type AccentName, type Appearance, type BaseTheme,
 } from '../lib/prefs';
-import { timeAgo, plural } from '../lib/format';
+import { timeAgo } from '../lib/format';
+import { useTranslation, Trans } from 'react-i18next';
+import { LANGUAGES, setLanguage, type LanguageCode } from '../i18n';
+import { detectLanguage } from '../i18n/languages';
+import { getLanguagePref } from '../lib/prefs';
 import { Badge, Button, Card, cx, ErrorNote, Loading, Modal, Notice, Spinner, Switch, TextInput, Toast, useDialog } from '../components/ui';
 
+// Labels and descriptions: settings:sections.<k> and settings:descriptions.<k>
 const SECTIONS = [
-  { k: 'remote', label: 'Remote access', icon: <Globe size={16} /> },
-  { k: 'security', label: 'Security', icon: <ShieldCheck size={16} /> },
-  { k: 'profiles', label: 'Claude profiles', icon: <Users size={16} /> },
-  { k: 'git', label: 'Git accounts', icon: <GitBranch size={16} /> },
-  { k: 'service', label: 'Always on', icon: <Server size={16} /> },
-  { k: 'appearance', label: 'Appearance', icon: <Monitor size={16} /> },
+  { k: 'remote', icon: <Globe size={16} /> },
+  { k: 'security', icon: <ShieldCheck size={16} /> },
+  { k: 'profiles', icon: <Users size={16} /> },
+  { k: 'git', icon: <GitBranch size={16} /> },
+  { k: 'service', icon: <Server size={16} /> },
+  { k: 'appearance', icon: <Monitor size={16} /> },
 ] as const;
 
-const DESCRIPTIONS: Record<string, string> = {
-  remote: 'Local network and access from anywhere',
-  security: 'Password, passkeys, two-factor, devices',
-  profiles: 'Which Claude accounts to show',
-  git: 'GitHub and GitLab sign-in',
-  service: 'Start at login, keep awake',
-  appearance: 'Theme and accent color',
-};
-
 export function SettingsPage() {
+  const { t } = useTranslation(['settings', 'common']);
   const { section } = useParams();
   const mobile = useIsMobile();
   const [toast, setToast] = useState<string | null>(null);
@@ -48,18 +45,18 @@ export function SettingsPage() {
         {SECTIONS.map((s) => (
           <Link key={s.k} to={`/settings/${s.k}`} className="no-underline text-fg flex items-center gap-3.5 bg-surface border border-line rounded-2xl px-4 py-3.5">
             <span className="w-9 h-9 rounded-xl bg-chip inline-flex items-center justify-center text-soft shrink-0">{s.icon}</span>
-            <span className="flex-1 min-w-0"><span className="block text-[15.5px] font-medium">{s.label}</span><span className="block text-[13px] text-muted truncate">{DESCRIPTIONS[s.k]}</span></span>
+            <span className="flex-1 min-w-0"><span className="block text-[15.5px] font-medium">{t(`sections.${s.k}`)}</span><span className="block text-[13px] text-muted truncate">{t(`descriptions.${s.k}`)}</span></span>
             <ChevronRight size={18} className="text-dim shrink-0" />
           </Link>
         ))}
         <Link to="/usage" className="no-underline text-fg flex items-center gap-3.5 bg-surface border border-line rounded-2xl px-4 py-3.5 mt-2">
           <span className="w-9 h-9 rounded-xl bg-chip inline-flex items-center justify-center text-soft shrink-0"><Gauge size={16} /></span>
-          <span className="flex-1 min-w-0"><span className="block text-[15.5px] font-medium">Usage</span><span className="block text-[13px] text-muted truncate">Plan limits for each Claude account</span></span>
+          <span className="flex-1 min-w-0"><span className="block text-[15.5px] font-medium">{t('links.usage')}</span><span className="block text-[13px] text-muted truncate">{t('links.usageDesc')}</span></span>
           <ChevronRight size={18} className="text-dim shrink-0" />
         </Link>
         <Link to="/plugins" className="no-underline text-fg flex items-center gap-3.5 bg-surface border border-line rounded-2xl px-4 py-3.5">
           <span className="w-9 h-9 rounded-xl bg-chip inline-flex items-center justify-center text-soft shrink-0"><Puzzle size={16} /></span>
-          <span className="flex-1 min-w-0"><span className="block text-[15.5px] font-medium">Plugins</span><span className="block text-[13px] text-muted truncate">Plugins, skills and connectors for Claude</span></span>
+          <span className="flex-1 min-w-0"><span className="block text-[15.5px] font-medium">{t('links.plugins')}</span><span className="block text-[13px] text-muted truncate">{t('links.pluginsDesc')}</span></span>
           <ChevronRight size={18} className="text-dim shrink-0" />
         </Link>
       </main>
@@ -69,19 +66,19 @@ export function SettingsPage() {
   return (
     <main className="px-4 pt-1 pb-24 min-[900px]:px-8 min-[1400px]:px-10 min-[900px]:py-8 flex flex-col gap-4 min-[900px]:gap-6 w-full box-border">
       <Toast message={toast} onDone={() => setToast(null)} />
-      <h1 className="max-[899px]:hidden m-0 flex items-center gap-3 font-display text-[clamp(24px,2.4vw,32px)] tracking-tight"><Settings size={26} className="text-muted" />Settings</h1>
+      <h1 className="max-[899px]:hidden m-0 flex items-center gap-3 font-display text-[clamp(24px,2.4vw,32px)] tracking-tight"><Settings size={26} className="text-muted" />{t('title')}</h1>
       {mobile && (
         <Link to="/settings" className="no-underline text-fg inline-flex items-center gap-2 self-start -ml-1 min-h-10 text-[17px] font-semibold">
-          <ArrowLeft size={20} />{current.label}
+          <ArrowLeft size={20} />{t(`sections.${current.k}`)}
         </Link>
       )}
       <div className="flex flex-col min-[900px]:flex-row gap-5 min-[900px]:gap-8">
         {!mobile && (
-          <nav aria-label="Settings sections" className="flex flex-col gap-0.5 w-[230px] shrink-0">
+          <nav aria-label={t('sectionsLabel')} className="flex flex-col gap-0.5 w-[230px] shrink-0">
             {SECTIONS.map((s) => (
               <Link key={s.k} to={`/settings/${s.k}`} aria-current={current.k === s.k ? 'page' : undefined}
                 className={cx('no-underline flex items-center gap-2.5 px-3 min-h-10 rounded-lg text-[14px] whitespace-nowrap min-w-0', current.k === s.k ? 'bg-raised text-fg' : 'text-soft hover:bg-hover')}>
-                <span className="shrink-0 inline-flex">{s.icon}</span><span className="truncate">{s.label}</span>
+                <span className="shrink-0 inline-flex">{s.icon}</span><span className="truncate">{t(`sections.${s.k}`)}</span>
               </Link>
             ))}
           </nav>
@@ -118,13 +115,15 @@ function useQr(url?: string) {
 
 // ---------------- Remote ----------------
 
-function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) {
+function CopyButton({ text, label }: { text: string; label?: string }) {
+  const { t } = useTranslation(['settings', 'common']);
   const [done, setDone] = useState(false);
+  const name = label ?? t('copy.label');
   return (
-    <button type="button" aria-label={`${label} ${text}`} title={label}
+    <button type="button" aria-label={t('copy.ariaLabel', { label: name, text })} title={name}
       onClick={async () => {
         try { await navigator.clipboard.writeText(text); } catch {
-          const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove();
+          const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
         }
         setDone(true); setTimeout(() => setDone(false), 1400);
       }}
@@ -146,6 +145,7 @@ function UrlRow({ url }: { url: string }) {
 type RemotePath = 'cloudflare' | 'tailscale' | 'manual';
 
 function RemoteSection({ toast }: { toast: (m: string) => void }) {
+  const { t } = useTranslation(['settings', 'common']);
   const { sys, setSys, error, setError, reload } = useSystem();
   const [path, setPath] = useState<RemotePath | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -166,13 +166,15 @@ function RemoteSection({ toast }: { toast: (m: string) => void }) {
   };
   const r = sys.remote;
   const statusTone = r.status === 'connected' ? 'ok' : r.status === 'error' ? 'danger' : r.status === 'starting' ? 'accent' : 'neutral';
-  const statusLabel = r.status === 'off' ? 'Off' : r.status === 'starting' ? 'Starting…' : r.status === 'connected' ? 'Connected' : 'Error';
-  const modeLabel = { none: 'Not set up', cloudflare: 'Cloudflare Tunnel', tailscale: 'Tailscale', manual: 'Your own setup' }[r.mode];
-  const methods: { k: RemotePath; icon: React.ReactNode; title: string; tag: string; desc: string }[] = [
-    { k: 'cloudflare', icon: <Globe size={19} />, title: 'Cloudflare Tunnel', tag: 'Guided · recommended', desc: 'Your own domain with automatic HTTPS. No open ports on your router.' },
-    { k: 'tailscale', icon: <ShieldCheck size={19} />, title: 'Tailscale', tag: 'Private', desc: 'Only your own devices, over a private network. No domain needed.' },
-    { k: 'manual', icon: <Server size={19} />, title: 'Your own setup', tag: 'Advanced', desc: 'Reverse proxy, VPS or port forwarding. CloudCC only needs the public address.' },
-  ];
+  const statusLabel = t(`remote.status.${r.status === 'off' ? 'off' : r.status === 'starting' ? 'starting' : r.status === 'connected' ? 'connected' : 'error'}`);
+  const modeLabel = t(`remote.mode.${r.mode}`);
+  const methods: { k: RemotePath; icon: React.ReactNode; title: string; tag: string; desc: string }[] = (['cloudflare', 'tailscale', 'manual'] as const).map((k) => ({
+    k,
+    icon: k === 'cloudflare' ? <Globe size={19} /> : k === 'tailscale' ? <ShieldCheck size={19} /> : <Server size={19} />,
+    title: t(`remote.mode.${k}`),
+    tag: t(`remote.methods.${k}.tag`),
+    desc: t(`remote.methods.${k}.desc`),
+  }));
 
   return (
     <>
@@ -182,29 +184,29 @@ function RemoteSection({ toast }: { toast: (m: string) => void }) {
           <div className="flex items-start gap-3.5">
             <Wifi size={22} className={sys.lan.enabled ? 'text-ok mt-0.5' : 'text-soft mt-0.5'} />
             <div className="flex-1 min-w-0">
-              <div className="font-semibold">Local network</div>
-              <div className="text-[13px] text-muted mt-0.5">Open CloudCC on a phone or computer on the same Wi-Fi.</div>
+              <div className="font-semibold">{t('remote.lan.title')}</div>
+              <div className="text-[13px] text-muted mt-0.5">{t('remote.lan.desc')}</div>
             </div>
-            <Switch label="Local network access" checked={sys.lan.enabled} disabled={busy === 'lan'}
-              onChange={(v) => run('lan', () => api.post<SystemResponse>('/api/system/settings', { lan: v }), v ? 'Local network on' : 'Local network off')} />
+            <Switch label={t('remote.lan.switch')} checked={sys.lan.enabled} disabled={busy === 'lan'}
+              onChange={(v) => run('lan', () => api.post<SystemResponse>('/api/system/settings', { lan: v }), v ? t('remote.lan.toastOn') : t('remote.lan.toastOff'))} />
           </div>
           {sys.lan.enabled ? (
             <div className="flex flex-wrap gap-4 items-center">
               <div className="flex-[1_1_240px] min-w-0 flex flex-col gap-2">
-                {sys.lan.urls.length ? sys.lan.urls.map((u) => <UrlRow key={u} url={u} />) : <div className="text-[13px] text-muted">No network address found. Check that this computer is on a network.</div>}
-                <div className="text-[12px] text-dim">Passkeys don't work on these http:// addresses (browsers only allow them on https:// and localhost). Sign in with your password.</div>
+                {sys.lan.urls.length ? sys.lan.urls.map((u) => <UrlRow key={u} url={u} />) : <div className="text-[13px] text-muted">{t('remote.lan.noAddress')}</div>}
+                <div className="text-[12px] text-dim">{t('remote.lan.passkeysNote')}</div>
               </div>
-              {lanQr && <img src={lanQr} alt="QR code for the local network address" className="max-[899px]:hidden w-[112px] h-[112px] rounded-lg bg-white p-1.5" />}
+              {lanQr && <img src={lanQr} alt={t('remote.lan.qrAlt')} className="max-[899px]:hidden w-[112px] h-[112px] rounded-lg bg-white p-1.5" />}
             </div>
-          ) : <div className="text-[13px] text-muted">Off. Only this computer can open CloudCC, at <span className="font-mono text-soft">http://localhost:{sys.port}</span>.</div>}
+          ) : <div className="text-[13px] text-muted"><Trans t={t} i18nKey="remote.lan.off" values={{ port: sys.port }} components={[<span className="font-mono text-soft" />]} /></div>}
         </Card>
 
         <Card className="p-4 min-[900px]:p-5 flex flex-col gap-4">
           <div className="flex items-start gap-3.5">
             <Globe size={22} className={r.status === 'connected' ? 'text-ok mt-0.5' : 'text-soft mt-0.5'} />
             <div className="flex-1 min-w-0">
-              <div className="font-semibold">Access from anywhere</div>
-              <div className="text-[13px] text-muted mt-0.5">{r.mode === 'none' ? 'Open CloudCC away from home. Pick how:' : `Using ${modeLabel}`}</div>
+              <div className="font-semibold">{t('remote.anywhere.title')}</div>
+              <div className="text-[13px] text-muted mt-0.5">{r.mode === 'none' ? t('remote.anywhere.pickHow') : t('remote.anywhere.using', { mode: modeLabel })}</div>
             </div>
             <Badge tone={statusTone}>{statusLabel}</Badge>
           </div>
@@ -217,13 +219,13 @@ function RemoteSection({ toast }: { toast: (m: string) => void }) {
                     <UrlRow url={r.publicUrl} />
                     {r.message && <div className="text-[12px] text-dim">{r.message}</div>}
                   </div>
-                  {pubQr && <img src={pubQr} alt="QR code for the public address" className="max-[899px]:hidden w-[112px] h-[112px] rounded-lg bg-white p-1.5" />}
+                  {pubQr && <img src={pubQr} alt={t('remote.anywhere.qrAlt')} className="max-[899px]:hidden w-[112px] h-[112px] rounded-lg bg-white p-1.5" />}
                 </div>
               )}
               {!r.publicUrl && r.message && <div className="text-[12px] text-dim">{r.message}</div>}
               <div className="flex flex-wrap gap-2">
-                <Button variant="ghost" size="sm" loading={busy === 'disable'} onClick={() => run('disable', () => api.post<SystemResponse>('/api/remote/disable'), 'Remote access turned off')}>Turn off</Button>
-                <Button variant="ghost" size="sm" onClick={() => setPath(path ? null : r.mode as RemotePath)}>{path ? 'Hide options' : 'Change method'}</Button>
+                <Button variant="ghost" size="sm" loading={busy === 'disable'} onClick={() => run('disable', () => api.post<SystemResponse>('/api/remote/disable'), t('remote.anywhere.toastOff'))}>{t('common:actions.turnOff')}</Button>
+                <Button variant="ghost" size="sm" onClick={() => setPath(path ? null : r.mode as RemotePath)}>{path ? t('remote.anywhere.hideOptions') : t('remote.anywhere.changeMethod')}</Button>
               </div>
             </>
           )}
@@ -239,23 +241,23 @@ function RemoteSection({ toast }: { toast: (m: string) => void }) {
                       className="w-full text-left flex items-start gap-3 p-3.5 bg-transparent border-0 text-fg">
                       <span className={cx('mt-0.5', selected || m.k === 'cloudflare' ? 'text-accent' : 'text-soft')}>{m.icon}</span>
                       <span className="flex-1 min-w-0">
-                        <span className="flex items-center gap-2 flex-wrap"><span className="font-semibold">{m.title}</span>{inUse ? <Badge tone="ok">In use</Badge> : <span className="text-[11px] text-dim">{m.tag}</span>}</span>
+                        <span className="flex items-center gap-2 flex-wrap"><span className="font-semibold">{m.title}</span>{inUse ? <Badge tone="ok">{t('remote.anywhere.inUse')}</Badge> : <span className="text-[11px] text-dim">{m.tag}</span>}</span>
                         <span className="block text-[13px] text-muted leading-snug mt-0.5">{m.desc}</span>
                       </span>
-                      <span className="max-[899px]:hidden text-[13px] text-soft whitespace-nowrap mt-0.5">{selected ? 'Close' : inUse ? 'Edit' : 'Set up'}</span>
+                      <span className="max-[899px]:hidden text-[13px] text-soft whitespace-nowrap mt-0.5">{selected ? t('common:actions.close') : inUse ? t('common:actions.edit') : t('remote.anywhere.setUp')}</span>
                       <ChevronRight size={18} className={cx('min-[900px]:hidden text-dim shrink-0 mt-0.5 transition-transform', selected && 'rotate-90')} />
                     </button>
                     {selected && (
                       <div className="px-3.5 pb-4">
-                        {m.k === 'cloudflare' && <CloudflareWizard sys={sys} onDone={(s) => { setSys(s); setPath(null); toast('Tunnel connected'); }} />}
+                        {m.k === 'cloudflare' && <CloudflareWizard sys={sys} onDone={(s) => { setSys(s); setPath(null); toast(t('remote.anywhere.tunnelConnected')); }} />}
                         {m.k === 'tailscale' && (
                           <div className="flex flex-col gap-3">
-                            {!sys.tools.tailscale && <Notice icon={<Terminal size={16} />}>Install Tailscale on this computer and on your phone, then sign in to the same account: <a href="https://tailscale.com/download" target="_blank" rel="noreferrer" className="text-accent">tailscale.com/download</a>.</Notice>}
-                            <div className="text-[14px] text-soft">CloudCC runs <span className="font-mono text-fg">tailscale serve --bg {sys.port}</span> so it is reachable at your machine's private HTTPS address.</div>
-                            <Button variant="primary" className="self-start" disabled={!sys.tools.tailscale} loading={busy === 'ts'} onClick={() => run('ts', () => api.post<SystemResponse>('/api/remote/tailscale'), 'Tailscale enabled').then(() => setPath(null))}>Enable Tailscale</Button>
+                            {!sys.tools.tailscale && <Notice icon={<Terminal size={16} />}><Trans t={t} i18nKey="remote.tailscale.install" components={[<a href="https://tailscale.com/download" target="_blank" rel="noreferrer" className="text-accent" />]} /></Notice>}
+                            <div className="text-[14px] text-soft"><Trans t={t} i18nKey="remote.tailscale.runs" values={{ port: sys.port }} components={[<span className="font-mono text-fg" />]} /></div>
+                            <Button variant="primary" className="self-start" disabled={!sys.tools.tailscale} loading={busy === 'ts'} onClick={() => run('ts', () => api.post<SystemResponse>('/api/remote/tailscale'), t('remote.tailscale.enabled')).then(() => setPath(null))}>{t('remote.tailscale.enable')}</Button>
                           </div>
                         )}
-                        {m.k === 'manual' && <ManualForm sys={sys} busy={busy === 'manual'} onSave={(url) => run('manual', () => api.post<SystemResponse>('/api/remote/manual', { publicUrl: url }), 'Public address saved').then(() => setPath(null))} />}
+                        {m.k === 'manual' && <ManualForm sys={sys} busy={busy === 'manual'} onSave={(url) => run('manual', () => api.post<SystemResponse>('/api/remote/manual', { publicUrl: url }), t('remote.manual.saved')).then(() => setPath(null))} />}
                       </div>
                     )}
                   </div>
@@ -271,6 +273,7 @@ function RemoteSection({ toast }: { toast: (m: string) => void }) {
 }
 
 function CloudflareWizard({ sys, onDone }: { sys: SystemResponse; onDone: (s: SystemResponse) => void }) {
+  const { t } = useTranslation(['settings', 'common']);
   const [loginUrl, setLoginUrl] = useState<string | null>(null);
   const [loggedIn, setLoggedIn] = useState(false);
   const [hostname, setHostname] = useState(sys.remote.mode === 'cloudflare' && sys.remote.publicUrl ? sys.remote.publicUrl.replace(/^https?:\/\//, '') : '');
@@ -291,11 +294,11 @@ function CloudflareWizard({ sys, onDone }: { sys: SystemResponse; onDone: (s: Sy
     return (
       <div className="flex flex-col gap-3">
         <Notice icon={<Terminal size={16} />}>
-          CloudCC uses Cloudflare's free <b className="text-fg">cloudflared</b> tool. Install it, then come back here.
+          <Trans t={t} i18nKey="remote.cloudflare.needsTool" components={[<b className="text-fg" />]} />
           {installCmd ? <div className="font-mono text-[13px] text-fg mt-2 bg-bg border border-line rounded-lg px-3 py-2">{installCmd}</div>
-            : <div className="mt-2"><a href="https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/" target="_blank" rel="noreferrer" className="text-accent inline-flex items-center gap-1">Download for Linux <ExternalLink size={13} /></a></div>}
+            : <div className="mt-2"><a href="https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/" target="_blank" rel="noreferrer" className="text-accent inline-flex items-center gap-1">{t('remote.cloudflare.downloadLinux')} <ExternalLink size={13} /></a></div>}
         </Notice>
-        <Button variant="ghost" className="self-start" onClick={() => window.location.reload()}><RefreshCw size={14} />I installed it</Button>
+        <Button variant="ghost" className="self-start" onClick={() => window.location.reload()}><RefreshCw size={14} />{t('remote.cloudflare.installed')}</Button>
       </div>
     );
   }
@@ -316,25 +319,25 @@ function CloudflareWizard({ sys, onDone }: { sys: SystemResponse; onDone: (s: Sy
   return (
     <div className="flex flex-col gap-4">
       <Notice tone="accent" icon={<Globe size={16} className="text-accent" />}>
-        Your domain's DNS must be managed by Cloudflare (free plan). The domain stays registered where it is (Hostinger, GoDaddy…); only its nameservers move to Cloudflare. Cloudflare imports your existing DNS records, but check that your website and email records are all there.
+        {t('remote.cloudflare.dnsNote')}
       </Notice>
       <ol className="list-none m-0 p-0 flex flex-col gap-3">
-        <Step n={1} done={loggedIn} title="Sign in to Cloudflare and pick your domain">
+        <Step n={1} done={loggedIn} title={t('remote.cloudflare.step1')}>
           {!loggedIn && (
             <div className="flex flex-wrap gap-2 items-center mt-2">
-              <Button variant="primary" loading={busy === 'login'} onClick={login}>{loginUrl ? 'Open login again' : 'Sign in to Cloudflare'}</Button>
-              {loginUrl && <span className="flex items-center gap-2 text-[13px] text-muted"><Spinner size={14} />Waiting for you to authorize in the new tab…</span>}
+              <Button variant="primary" loading={busy === 'login'} onClick={login}>{loginUrl ? t('remote.cloudflare.openLoginAgain') : t('remote.cloudflare.signIn')}</Button>
+              {loginUrl && <span className="flex items-center gap-2 text-[13px] text-muted"><Spinner size={14} />{t('remote.cloudflare.waiting')}</span>}
             </div>
           )}
-          {loginUrl && !loggedIn && <div className="text-[12px] text-dim mt-2 break-all">Tab didn't open? <a href={loginUrl} target="_blank" rel="noreferrer" className="text-accent">Open the login page</a></div>}
+          {loginUrl && !loggedIn && <div className="text-[12px] text-dim mt-2 break-all"><Trans t={t} i18nKey="remote.cloudflare.tabNotOpen" components={[<a href={loginUrl} target="_blank" rel="noreferrer" className="text-accent" />]} /></div>}
         </Step>
-        <Step n={2} done={sys.remote.mode === 'cloudflare' && sys.remote.status === 'connected'} title="Choose the address for CloudCC">
+        <Step n={2} done={sys.remote.mode === 'cloudflare' && sys.remote.status === 'connected'} title={t('remote.cloudflare.step2')}>
           <form className="flex flex-wrap gap-2 mt-2" onSubmit={(e) => { e.preventDefault(); void setup(); }}>
-            <input value={hostname} onChange={(e) => setHostname(e.target.value)} placeholder="claude.yourdomain.com" aria-label="Hostname" disabled={!loggedIn && sys.remote.mode !== 'cloudflare'}
+            <input value={hostname} onChange={(e) => setHostname(e.target.value)} placeholder="claude.yourdomain.com" aria-label={t('remote.cloudflare.hostname')} disabled={!loggedIn && sys.remote.mode !== 'cloudflare'}
               className="flex-[1_1_240px] bg-bg border border-line2 rounded-[10px] px-3.5 min-h-11 text-fg font-mono text-[14px] outline-none focus:border-accent" />
-            <Button type="submit" variant="primary" loading={busy === 'setup'} disabled={!hostname.includes('.') || (!loggedIn && sys.remote.mode !== 'cloudflare')}>Create tunnel</Button>
+            <Button type="submit" variant="primary" loading={busy === 'setup'} disabled={!hostname.includes('.') || (!loggedIn && sys.remote.mode !== 'cloudflare')}>{t('remote.cloudflare.createTunnel')}</Button>
           </form>
-          <div className="text-[12px] text-dim mt-2">Creates a tunnel named cloudcc, adds the DNS record and starts it with HTTPS.</div>
+          <div className="text-[12px] text-dim mt-2">{t('remote.cloudflare.createsTunnel')}</div>
         </Step>
       </ol>
       {error && <ErrorNote>{error}</ErrorNote>}
@@ -352,19 +355,20 @@ function Step({ n, done, title, children }: { n: number; done: boolean; title: s
 }
 
 function ManualForm({ sys, busy, onSave }: { sys: SystemResponse; busy: boolean; onSave: (url: string) => void }) {
+  const { t } = useTranslation(['settings', 'common']);
   const [url, setUrl] = useState(sys.remote.mode === 'manual' ? sys.remote.publicUrl ?? '' : '');
   return (
     <div className="flex flex-col gap-3.5">
-      <div className="text-[14px] text-soft">CloudCC listens on <span className="font-mono text-fg">127.0.0.1:{sys.port}</span>{sys.lan.enabled ? <> and on your local network</> : null}. Point your proxy there and tell CloudCC the public address so links, cookies and QR codes use it.</div>
+      <div className="text-[14px] text-soft"><Trans t={t} i18nKey={sys.lan.enabled ? 'remote.manual.listensLan' : 'remote.manual.listens'} values={{ port: sys.port }} components={[<span className="font-mono text-fg" />]} /></div>
       <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); onSave(url.trim()); }}>
-        <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://claude.example.com" aria-label="Public URL"
+        <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://claude.example.com" aria-label={t('remote.manual.urlLabel')}
           className="flex-[1_1_240px] bg-bg border border-line2 rounded-[10px] px-3.5 min-h-11 text-fg font-mono text-[14px] outline-none focus:border-accent" />
-        <Button type="submit" variant="primary" loading={busy} disabled={!/^https?:\/\/.+/.test(url.trim())}>Save</Button>
+        <Button type="submit" variant="primary" loading={busy} disabled={!/^https?:\/\/.+/.test(url.trim())}>{t('common:actions.save')}</Button>
       </form>
       <div className="text-[13px] text-muted flex flex-col gap-2">
-        <div><b className="text-soft">Caddy or nginx on a VPS:</b> connect the VPS to this computer (WireGuard, frp, SSH tunnel) and reverse-proxy to port {sys.port}, including WebSockets.</div>
+        <div><Trans t={t} i18nKey="remote.manual.vps" values={{ port: sys.port }} components={[<b className="text-soft" />]} /></div>
         <div className="font-mono text-[12px] bg-bg border border-line rounded-lg px-3 py-2 text-soft whitespace-pre-wrap">{`claude.example.com {\n  reverse_proxy <this-computer>:${sys.port}\n}`}</div>
-        <div><b className="text-soft">Port forwarding + dynamic DNS:</b> forward a port on your router to this computer and put HTTPS in front. Many home connections (CGNAT) block this, and it exposes the login page to the internet, so turn on two-factor.</div>
+        <div><Trans t={t} i18nKey="remote.manual.portForwarding" components={[<b className="text-soft" />]} /></div>
       </div>
     </div>
   );
@@ -373,6 +377,7 @@ function ManualForm({ sys, busy, onSave }: { sys: SystemResponse; busy: boolean;
 // ---------------- Security ----------------
 
 function SecuritySection({ toast }: { toast: (m: string) => void }) {
+  const { t } = useTranslation(['settings', 'common']);
   const { status } = useApp();
   const [devices, setDevices] = useState<Device[] | null>(null);
   const [pwOpen, setPwOpen] = useState(false);
@@ -390,41 +395,41 @@ function SecuritySection({ toast }: { toast: (m: string) => void }) {
       {dialog.element}
       <Card className="p-5 flex flex-wrap gap-3 items-center">
         <KeyRound size={20} className="text-soft" />
-        <div className="flex-[1_1_220px]"><div className="font-semibold">Password</div><div className="text-[13px] text-muted">Signed in as {status.user?.username}</div></div>
-        <Button variant="ghost" onClick={() => setPwOpen(true)}>Change password</Button>
+        <div className="flex-[1_1_220px]"><div className="font-semibold">{t('security.password')}</div><div className="text-[13px] text-muted">{t('security.signedInAs', { username: status.user?.username })}</div></div>
+        <Button variant="ghost" onClick={() => setPwOpen(true)}>{t('security.changePassword')}</Button>
       </Card>
 
       <Card className="p-4 min-[900px]:p-5 flex flex-col gap-3.5">
         <div className="flex flex-wrap gap-2.5 items-center">
           <Smartphone size={20} className="text-soft" />
-          <div className="flex-[1_1_220px] font-semibold">Two-factor authentication</div>
-          {totpOn ? <Badge tone="ok">On · authenticator app</Badge> : <Badge tone="accent">Off · recommended for remote access</Badge>}
+          <div className="flex-[1_1_220px] font-semibold">{t('security.twoFactor.title')}</div>
+          {totpOn ? <Badge tone="ok">{t('security.twoFactor.on')}</Badge> : <Badge tone="accent">{t('security.twoFactor.off')}</Badge>}
         </div>
         {!totpOn && !totp && (
           <div className="flex flex-wrap gap-2">
-            <Button variant="primary" onClick={async () => { try { setTotp(await api.post<TotpStartResponse>('/api/auth/totp/start')); } catch (e) { setError(errMsg(e)); } }}><Smartphone size={15} />Authenticator app</Button>
+            <Button variant="primary" onClick={async () => { try { setTotp(await api.post<TotpStartResponse>('/api/auth/totp/start')); } catch (e) { setError(errMsg(e)); } }}><Smartphone size={15} />{t('security.twoFactor.authenticatorApp')}</Button>
           </div>
         )}
         {totp && !codes && (
           <div className="flex flex-wrap gap-5 items-center">
-            <img src={totp.qrDataUrl} alt="QR code for your authenticator app" className="w-[140px] h-[140px] rounded-lg bg-white p-1.5" />
+            <img src={totp.qrDataUrl} alt={t('security.twoFactor.qrAlt')} className="w-[140px] h-[140px] rounded-lg bg-white p-1.5" />
             <form className="flex-1 min-w-[220px] flex flex-col gap-2.5" onSubmit={async (e) => {
               e.preventDefault();
-              try { const r = await api.post<TotpVerifyResponse>('/api/auth/totp/verify', { code: code.replace(/\s/g, '') }); setCodes(r.recoveryCodes); setTotpOn(true); setTotp(null); toast('Two-factor turned on'); } catch (er) { setError(errMsg(er)); }
+              try { const r = await api.post<TotpVerifyResponse>('/api/auth/totp/verify', { code: code.replace(/\s/g, '') }); setCodes(r.recoveryCodes); setTotpOn(true); setTotp(null); toast(t('security.twoFactor.turnedOn')); } catch (er) { setError(errMsg(er)); }
             }}>
-              <div className="text-[14px] text-soft">Scan the code, then type the 6 digits.</div>
-              <div className="text-[12px] text-dim break-all">Key: <span className="font-mono">{totp.secret}</span></div>
-              <div className="flex gap-2"><input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" aria-label="6-digit code" className="bg-bg border border-line2 rounded-lg px-3 min-h-11 w-[150px] text-fg font-mono tracking-[.2em] outline-none focus:border-accent" /><Button type="submit" variant="primary">Verify</Button></div>
+              <div className="text-[14px] text-soft">{t('security.twoFactor.scan')}</div>
+              <div className="text-[12px] text-dim break-all"><Trans t={t} i18nKey="security.twoFactor.key" values={{ secret: totp.secret }} components={[<span className="font-mono" />]} /></div>
+              <div className="flex gap-2"><input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" aria-label={t('security.twoFactor.codeLabel')} className="bg-bg border border-line2 rounded-lg px-3 min-h-11 w-[150px] text-fg font-mono tracking-[.2em] outline-none focus:border-accent" /><Button type="submit" variant="primary">{t('security.twoFactor.verify')}</Button></div>
             </form>
           </div>
         )}
-        {codes && <Notice tone="ok">Save these recovery codes: <div className="grid grid-cols-2 gap-1.5 mt-2 font-mono text-[13px] text-fg">{codes.map((c) => <span key={c}>{c}</span>)}</div></Notice>}
+        {codes && <Notice tone="ok">{t('security.twoFactor.saveCodes')} <div className="grid grid-cols-2 gap-1.5 mt-2 font-mono text-[13px] text-fg">{codes.map((c) => <span key={c}>{c}</span>)}</div></Notice>}
         {totpOn && !codes && (
           <Button variant="danger" className="self-start" onClick={async () => {
-            const pw = await dialog.prompt('Turn off two-factor', '', { confirmLabel: 'Turn off', placeholder: 'Your password', body: 'Enter your password to confirm.' });
+            const pw = await dialog.prompt(t('security.twoFactor.turnOffTitle'), '', { confirmLabel: t('common:actions.turnOff'), placeholder: t('security.twoFactor.yourPassword'), body: t('security.twoFactor.confirmWithPassword') });
             if (!pw) return;
-            try { await api.post('/api/auth/totp/disable', { password: pw }); setTotpOn(false); toast('Two-factor turned off'); } catch (e) { setError(errMsg(e)); }
-          }}>Turn off two-factor</Button>
+            try { await api.post('/api/auth/totp/disable', { password: pw }); setTotpOn(false); toast(t('security.twoFactor.turnedOff')); } catch (e) { setError(errMsg(e)); }
+          }}>{t('security.twoFactor.turnOff')}</Button>
         )}
       </Card>
 
@@ -432,34 +437,35 @@ function SecuritySection({ toast }: { toast: (m: string) => void }) {
         <div className="flex flex-wrap gap-2.5 items-center">
           <Fingerprint size={20} className="text-soft" />
           <div className="flex-[1_1_220px]">
-            <div className="font-semibold">Passkeys</div>
-            <div className="text-[13px] text-muted">Sign in with Face ID, Touch ID, Windows Hello or a security key, without typing your password. A passkey works on the address it was made on, so add one for each address you use.</div>
+            <div className="font-semibold">{t('security.passkeys.title')}</div>
+            <div className="text-[13px] text-muted">{t('security.passkeys.desc')}</div>
           </div>
         </div>
         <Passkeys
-          onRename={(p) => dialog.prompt('Rename passkey', p.name, { confirmLabel: 'Rename' })}
-          onConfirmDelete={(p) => dialog.confirm('Remove passkey?', <>You will no longer be able to sign in with <b>{p.name}</b> on {p.rpID}. Also delete it from your device's password manager.</>, { confirmLabel: 'Remove', danger: true })} />
+          onRename={(p) => dialog.prompt(t('security.passkeys.renameTitle'), p.name, { confirmLabel: t('common:actions.rename') })}
+          onConfirmDelete={(p) => dialog.confirm(t('security.passkeys.removeTitle'), <Trans t={t} i18nKey="security.passkeys.removeBody" values={{ name: p.name, address: p.rpID }} components={[<b />]} />, { confirmLabel: t('common:actions.remove'), danger: true })} />
       </Card>
 
       <Card className="p-5 flex flex-col gap-3">
-        <div className="font-semibold">Signed-in devices</div>
+        <div className="font-semibold">{t('security.devices.title')}</div>
         {!devices && <Spinner />}
         {devices?.map((d) => (
           <div key={d.id} className="flex items-center gap-3 text-[14px] text-soft flex-wrap">
             {/iphone|android|mobile/i.test(d.label) ? <Smartphone size={16} /> : <Laptop size={16} />}
-            <span className="flex-[1_1_180px] min-w-0 truncate">{d.label}{d.current ? ' · this device' : ''}</span>
+            <span className="flex-[1_1_180px] min-w-0 truncate">{d.label}{d.current ? t('security.devices.thisDevice') : ''}</span>
             <span className="text-muted text-[13px]">{timeAgo(d.lastSeen)}</span>
-            {!d.current && <button type="button" className="bg-transparent border-0 text-accent text-[13px] inline-flex items-center gap-1 min-h-9" onClick={async () => { await api.del(`/api/auth/devices/${d.id}`); void loadDevices(); toast('Signed out'); }}><LogOut size={14} />Sign out</button>}
+            {!d.current && <button type="button" className="bg-transparent border-0 text-accent text-[13px] inline-flex items-center gap-1 min-h-9" onClick={async () => { await api.del(`/api/auth/devices/${d.id}`); void loadDevices(); toast(t('security.devices.signedOut')); }}><LogOut size={14} />{t('security.devices.signOut')}</button>}
           </div>
         ))}
       </Card>
       {error && <ErrorNote>{error}</ErrorNote>}
-      <ChangePassword open={pwOpen} onClose={() => setPwOpen(false)} onDone={() => { setPwOpen(false); toast('Password changed'); }} />
+      <ChangePassword open={pwOpen} onClose={() => setPwOpen(false)} onDone={() => { setPwOpen(false); toast(t('security.passwordChanged')); }} />
     </>
   );
 }
 
 function ChangePassword({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
+  const { t } = useTranslation(['settings', 'common']);
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -467,16 +473,16 @@ function ChangePassword({ open, onClose, onDone }: { open: boolean; onClose: () 
   const [error, setError] = useState<string | null>(null);
   const ok = next.length >= 6 && /\p{L}/u.test(next) && /\p{N}/u.test(next) && /[^\p{L}\p{N}]/u.test(next) && next === confirm && !!current;
   return (
-    <Modal open={open} onClose={onClose} title="Change password" footer={<>
-      <Button variant="ghost" onClick={onClose}>Cancel</Button>
+    <Modal open={open} onClose={onClose} title={t('security.changePassword')} footer={<>
+      <Button variant="ghost" onClick={onClose}>{t('common:actions.cancel')}</Button>
       <Button variant="primary" disabled={!ok} loading={busy} onClick={async () => {
         setBusy(true); setError(null);
         try { await api.post('/api/auth/password', { current, next }); setCurrent(''); setNext(''); setConfirm(''); onDone(); } catch (e) { setError(errMsg(e)); } finally { setBusy(false); }
-      }}>Change password</Button></>}>
+      }}>{t('security.changePassword')}</Button></>}>
       <div className="flex flex-col gap-3">
-        <TextInput label="Current password" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
-        <TextInput label="New password" type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" hint="At least 6 characters, with a letter, a number and a symbol." />
-        <TextInput label="Confirm new password" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
+        <TextInput label={t('security.changeDialog.current')} type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
+        <TextInput label={t('security.changeDialog.new')} type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" hint={t('security.changeDialog.newHint')} />
+        <TextInput label={t('security.changeDialog.confirm')} type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
         {error && <ErrorNote>{error}</ErrorNote>}
       </div>
     </Modal>
@@ -486,6 +492,7 @@ function ChangePassword({ open, onClose, onDone }: { open: boolean; onClose: () 
 // ---------------- Profiles ----------------
 
 function ProfilesSection({ toast }: { toast: (m: string) => void }) {
+  const { t } = useTranslation(['settings', 'common']);
   const { refreshOverview } = useApp();
   const [profiles, setProfiles] = useState<Profile[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -500,45 +507,45 @@ function ProfilesSection({ toast }: { toast: (m: string) => void }) {
     <>
       {dialog.element}
       <Card className="p-5 flex flex-col gap-3">
-        <div className="flex flex-wrap gap-2 items-center"><Users size={20} className="text-soft" /><div className="flex-1 font-semibold">Claude profiles</div>
-          <Button variant="ghost" size="sm" onClick={async () => { try { await api.post('/api/profiles/rescan'); await load(); toast('Rescanned'); } catch (e) { setError(errMsg(e)); } }}><RefreshCw size={14} />Scan again</Button>
+        <div className="flex flex-wrap gap-2 items-center"><Users size={20} className="text-soft" /><div className="flex-1 font-semibold">{t('profiles.title')}</div>
+          <Button variant="ghost" size="sm" onClick={async () => { try { await api.post('/api/profiles/rescan'); await load(); toast(t('profiles.rescanned')); } catch (e) { setError(errMsg(e)); } }}><RefreshCw size={14} />{t('profiles.scanAgain')}</Button>
           <Button variant="ghost" size="sm" onClick={async () => {
-            const dir = await dialog.prompt('Add a Claude folder', '', { confirmLabel: 'Add', placeholder: '/Users/you/.claude-work' });
+            const dir = await dialog.prompt(t('profiles.addFolderTitle'), '', { confirmLabel: t('common:actions.add'), placeholder: t('profiles.addFolderPlaceholder') });
             if (!dir) return;
-            try { await api.post('/api/profiles', { dir }); await load(); void refreshOverview(); toast('Profile added'); } catch (e) { setError(errMsg(e)); }
-          }}><FolderPlus size={14} />Add folder</Button></div>
-        <div className="text-[13px] text-muted">Each folder is one Claude account. New sessions run with that folder as <span className="font-mono">CLAUDE_CONFIG_DIR</span>. {enabled <= 1 ? 'With only one profile, the switcher is hidden everywhere.' : ''}</div>
+            try { await api.post('/api/profiles', { dir }); await load(); void refreshOverview(); toast(t('profiles.added')); } catch (e) { setError(errMsg(e)); }
+          }}><FolderPlus size={14} />{t('profiles.addFolder')}</Button></div>
+        <div className="text-[13px] text-muted"><Trans t={t} i18nKey="profiles.explain" components={[<span className="font-mono" />]} /> {enabled <= 1 ? t('profiles.singleHidden') : ''}</div>
         {!profiles && <Spinner />}
         {profiles?.map((p) => (
           <div key={p.id} className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
-            <span title={p.enabled && enabled <= 1 ? 'At least one Claude profile has to stay on' : undefined}><Switch label={`Show ${p.label}`} checked={p.enabled} disabled={p.enabled && enabled <= 1} onChange={(v) => void update(p, { enabled: v })} /></span>
+            <span title={p.enabled && enabled <= 1 ? t('profiles.keepOne') : undefined}><Switch label={t('profiles.show', { name: p.label })} checked={p.enabled} disabled={p.enabled && enabled <= 1} onChange={(v) => void update(p, { enabled: v })} /></span>
             <div className="flex-[1_1_220px] min-w-0">
-              <div className="font-medium flex items-center gap-2">{p.label}{p.isDefault && <Badge tone="accent">default</Badge>}</div>
-              <div className="text-[13px] text-muted truncate"><span className="font-mono">{p.displayDir}</span> · {plural(p.projectCount, 'project')} · {plural(p.chatCount, 'chat')}</div>
+              <div className="font-medium flex items-center gap-2">{p.label}{p.isDefault && <Badge tone="accent">{t('profiles.default')}</Badge>}</div>
+              <div className="text-[13px] text-muted truncate"><span className="font-mono">{p.displayDir}</span> · {t('profiles.projects', { count: p.projectCount })} · {t('profiles.chats', { count: p.chatCount })}</div>
             </div>
-            <Button variant="ghost" size="sm" onClick={async () => { const l = await dialog.prompt('Rename profile', p.label); if (l) void update(p, { label: l }); }}>Rename</Button>
-            {!p.isDefault && <Button variant="ghost" size="sm" disabled={!p.enabled} onClick={() => void update(p, { isDefault: true })}>Make default</Button>}
+            <Button variant="ghost" size="sm" onClick={async () => { const l = await dialog.prompt(t('profiles.renameTitle'), p.label); if (l) void update(p, { label: l }); }}>{t('common:actions.rename')}</Button>
+            {!p.isDefault && <Button variant="ghost" size="sm" disabled={!p.enabled} onClick={() => void update(p, { isDefault: true })}>{t('profiles.makeDefault')}</Button>}
             {p.enabled && p.chrome && (
               <div className="basis-full flex flex-wrap items-center gap-3 pl-1 text-[13px] text-muted">
-                <Switch label={`Claude in Chrome for ${p.label}`} checked={p.chrome.on}
+                <Switch label={t('profiles.chrome.switch', { name: p.label })} checked={p.chrome.on}
                   onChange={(v) => void update(p, { chrome: v })} />
                 <span className="flex-1 min-w-[200px]">
-                  <span className="text-fg">Claude in Chrome</span> in new chats.{' '}
+                  <span className="text-fg">{t('profiles.chrome.name')}</span>{t('profiles.chrome.inNewChats')}{' '}
                   {p.chrome.source === 'claude'
-                    ? `Follows Claude Code's "Enabled by default" setting${p.chrome.installed ? '' : '; the extension was not found'}.`
-                    : 'Set here, instead of Claude Code\'s setting.'}
+                    ? (p.chrome.installed ? t('profiles.chrome.followsClaude') : t('profiles.chrome.followsClaudeMissing'))
+                    : t('profiles.chrome.setHere')}
                 </span>
                 {p.chrome.source === 'cloudcc' && (
-                  <Button variant="ghost" size="sm" onClick={() => void update(p, { chrome: null })}>Use Claude Code's setting</Button>
+                  <Button variant="ghost" size="sm" onClick={() => void update(p, { chrome: null })}>{t('profiles.chrome.useClaudeSetting')}</Button>
                 )}
               </div>
             )}
             {p.enabled && (
               <div className="basis-full flex flex-wrap items-center gap-3 pl-1 text-[13px] text-muted">
-                <Switch label={`Claude artifacts for ${p.label}`} checked={p.artifacts !== false}
+                <Switch label={t('profiles.artifacts.switch', { name: p.label })} checked={p.artifacts !== false}
                   onChange={(v) => void update(p, { artifacts: v })} />
                 <span className="flex-1 min-w-[200px]">
-                  <span className="text-fg">Artifacts</span> in new chats: pages, slides and whiteboards Claude publishes to your claude.ai account, as in the VS Code extension.
+                  <Trans t={t} i18nKey="profiles.artifacts.desc" components={[<span className="text-fg" />]} />
                 </span>
               </div>
             )}
@@ -553,6 +560,7 @@ function ProfilesSection({ toast }: { toast: (m: string) => void }) {
 // ---------------- Git ----------------
 
 function GitSection() {
+  const { t } = useTranslation(['settings', 'common']);
   const [acc, setAcc] = useState<GitAccountResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { api.get<GitAccountResponse>('/api/git/account').then(setAcc).catch((e) => setError(errMsg(e))); }, []);
@@ -561,17 +569,17 @@ function GitSection() {
   const Row = ({ icon, name, cli, user, cmd }: { icon: React.ReactNode; name: string; cli: boolean; user?: string; cmd: string }) => (
     <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
       {icon}<div className="flex-[1_1_220px]"><div className="font-medium">{name}</div>
-        <div className="text-[13px] text-muted">{user ? `Signed in as @${user}` : cli ? `CLI installed, not signed in. Run ${cmd} in a Terminal.` : `CLI not installed (optional).`}</div></div>
-      {user ? <Badge tone="ok"><Check size={12} />Connected</Badge> : <Badge>{cli ? 'Not signed in' : 'Not found'}</Badge>}
+        <div className="text-[13px] text-muted">{user ? t('git.signedInAs', { user }) : cli ? t('git.cliNotSignedIn', { command: cmd }) : t('git.cliMissing')}</div></div>
+      {user ? <Badge tone="ok"><Check size={12} />{t('git.connected')}</Badge> : <Badge>{cli ? t('git.notSignedIn') : t('git.notFound')}</Badge>}
     </div>
   );
   return (
     <Card className="p-5 flex flex-col gap-3">
-      <div className="flex gap-2.5 items-center"><GitBranch size={20} className="text-soft" /><div className="font-semibold">Git accounts</div></div>
-      <div className="text-[13px] text-muted">Commit identity: <span className="font-mono text-soft">{acc.gitUser.name ?? 'not set'}{acc.gitUser.email ? ` <${acc.gitUser.email}>` : ''}</span> (from your Git config).</div>
+      <div className="flex gap-2.5 items-center"><GitBranch size={20} className="text-soft" /><div className="font-semibold">{t('git.title')}</div></div>
+      <div className="text-[13px] text-muted"><Trans t={t} i18nKey="git.identity" values={{ identity: `${acc.gitUser.name ?? t('git.notSet')}${acc.gitUser.email ? ` <${acc.gitUser.email}>` : ''}` }} components={[<span className="font-mono text-soft" />]} /></div>
       <Row icon={<GitBranch size={18} />} name="GitHub" cli={acc.github.cliInstalled} user={acc.github.user} cmd="gh auth login" />
       <Row icon={<GitPullRequest size={18} />} name="GitLab" cli={acc.gitlab.cliInstalled} user={acc.gitlab.user} cmd="glab auth login" />
-      <Notice icon={<Terminal size={16} />}>CloudCC uses the Git credentials already on this computer. To connect an account, open a Terminal in any project and run <span className="font-mono text-fg">gh auth login</span>.</Notice>
+      <Notice icon={<Terminal size={16} />}><Trans t={t} i18nKey="git.credentialsNote" components={[<span className="font-mono text-fg" />]} /></Notice>
     </Card>
   );
 }
@@ -579,6 +587,7 @@ function GitSection() {
 // ---------------- Service ----------------
 
 function ServiceSection({ toast }: { toast: (m: string) => void }) {
+  const { t } = useTranslation(['settings', 'common']);
   const { sys, setSys, error, setError } = useSystem();
   const [busy, setBusy] = useState<string | null>(null);
   if (!sys) return error ? <ErrorNote>{error}</ErrorNote> : <Loading />;
@@ -592,20 +601,20 @@ function ServiceSection({ toast }: { toast: (m: string) => void }) {
       <Card className="p-4 min-[900px]:p-5 flex flex-col gap-3.5">
         <div className="flex flex-wrap gap-2.5 items-center">
           <Power size={20} className={sys.service.installed ? 'text-ok' : 'text-soft'} />
-          <div className="flex-[1_1_220px]"><div className="font-semibold">{sys.service.installed ? 'Starts automatically when you log in' : 'Not installed as a background service'}</div>
-            <div className="text-[13px] text-muted">{sys.os.name} · {sys.service.manager} · port {sys.port} · v{sys.version} · up {h}h {m}m</div></div>
+          <div className="flex-[1_1_220px]"><div className="font-semibold">{sys.service.installed ? t('service.installed') : t('service.notInstalled')}</div>
+            <div className="text-[13px] text-muted">{t('service.details', { os: sys.os.name, manager: sys.service.manager, port: sys.port, version: sys.version, hours: h, minutes: m })}</div></div>
         </div>
         <div className="font-mono text-[12px] text-dim break-all">{sys.service.location}</div>
         <div className="flex flex-wrap gap-2">
           {sys.service.installed
-            ? <Button variant="ghost" loading={busy === 'un'} onClick={() => act('un', { action: 'uninstall' }, 'Service removed')}>Uninstall service</Button>
-            : <Button variant="primary" loading={busy === 'in'} onClick={() => act('in', { action: 'install' }, 'Service installed')}>Install service</Button>}
+            ? <Button variant="ghost" loading={busy === 'un'} onClick={() => act('un', { action: 'uninstall' }, t('service.removed'))}>{t('service.uninstall')}</Button>
+            : <Button variant="primary" loading={busy === 'in'} onClick={() => act('in', { action: 'install' }, t('service.installedToast'))}>{t('service.install')}</Button>}
         </div>
       </Card>
       <Card className="p-5 flex flex-wrap gap-3 items-center">
-        <div className="flex-[1_1_220px]"><div className="font-semibold">Keep the computer awake while a session runs</div>
-          <div className="text-[13px] text-muted">{sys.os.kind === 'mac' ? 'caffeinate' : sys.os.kind === 'win' ? 'SetThreadExecutionState' : 'systemd-inhibit'} while Claude is working.</div></div>
-        <Switch label="Keep awake" checked={sys.keepAwake} disabled={busy === 'awake'} onChange={(v) => act('awake', { keepAwake: v }, v ? 'Keep awake on' : 'Keep awake off', '/api/system/settings')} />
+        <div className="flex-[1_1_220px]"><div className="font-semibold">{t('service.keepAwakeTitle')}</div>
+          <div className="text-[13px] text-muted">{t('service.keepAwakeDesc', { tool: sys.os.kind === 'mac' ? 'caffeinate' : sys.os.kind === 'win' ? 'SetThreadExecutionState' : 'systemd-inhibit' })}</div></div>
+        <Switch label={t('service.keepAwake')} checked={sys.keepAwake} disabled={busy === 'awake'} onChange={(v) => act('awake', { keepAwake: v }, v ? t('service.keepAwakeOn') : t('service.keepAwakeOff'), '/api/system/settings')} />
       </Card>
       {error && <ErrorNote>{error}</ErrorNote>}
     </>
@@ -625,6 +634,21 @@ function Choice<T extends string>({ value, options, onChange, label }: { value: 
   );
 }
 
+/** Language: a native select, so phones show their own picker. Names stay in their own language. */
+function LanguagePicker({ value, onChange, label, auto }: { value: string; onChange: (code: string) => void; label: string; auto: string }) {
+  const detected = LANGUAGES.find((l) => l.code === detectLanguage())?.name;
+  return (
+    <div className="relative self-start w-full max-w-[340px]">
+      <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}
+        className="w-full appearance-none bg-bg border border-line2 rounded-[10px] pl-3.5 pr-10 min-h-11 text-fg text-[14px] outline-none focus:border-accent cursor-pointer">
+        <option value="auto">{detected ? `${auto} · ${detected}` : auto}</option>
+        {LANGUAGES.map((l) => <option key={l.code} value={l.code} lang={l.code}>{l.name}</option>)}
+      </select>
+      <ChevronDown size={16} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-muted" />
+    </div>
+  );
+}
+
 function SettingRow({ title, desc, children, className }: { title: string; desc?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
     <div className={cx('flex flex-col gap-3 border-t border-line pt-4 first:border-t-0 first:pt-0', className)}>
@@ -635,11 +659,18 @@ function SettingRow({ title, desc, children, className }: { title: string; desc?
 }
 
 function AppearanceSection({ toast }: { toast: (m: string) => void }) {
+  const { t } = useTranslation(['settings', 'common']);
   const [a, setA] = useState<Appearance>(getAppearance());
+  const [lang, setLang] = useState(getLanguagePref);
   const set = (p: Partial<Appearance>) => setA(setAppearance(p));
+  const pickLanguage = (code: string) => { setLang(code); void setLanguage(code as 'auto' | LanguageCode); };
   return (
     <Card className="p-4 min-[900px]:p-5 flex flex-col gap-5">
-      <SettingRow title="Theme" desc="Graphite is the default. The terminal always stays dark.">
+      <SettingRow title={t('appearance.language')} desc={t('appearance.languageDesc')}>
+        <LanguagePicker value={lang} onChange={pickLanguage} label={t('appearance.language')} auto={t('appearance.languageAuto')} />
+      </SettingRow>
+
+      <SettingRow title={t('appearance.theme')} desc={t('appearance.themeDesc')}>
         <div className="grid gap-2.5" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))' }}>
           {(Object.keys(BASES) as BaseTheme[]).map((k) => {
             const pal = BASES[k].palette;
@@ -654,17 +685,17 @@ function AppearanceSection({ toast }: { toast: (m: string) => void }) {
                     <span className="h-1.5 w-1/3 rounded" style={{ background: ACCENTS[a.accent].color }} />
                   </span>
                 </span>
-                <span className="flex items-center justify-between text-[13px] px-0.5"><span className={a.base === k ? 'text-fg' : 'text-soft'}>{BASES[k].label}</span>{a.base === k && <Check size={14} className="text-accent" />}</span>
+                <span className="flex items-center justify-between text-[13px] px-0.5"><span className={a.base === k ? 'text-fg' : 'text-soft'}>{t(`appearance.themes.${k}`)}</span>{a.base === k && <Check size={14} className="text-accent" />}</span>
               </button>
             );
           })}
         </div>
       </SettingRow>
 
-      <SettingRow title="Accent color" desc="Buttons, highlights and the focus ring.">
+      <SettingRow title={t('appearance.accent')} desc={t('appearance.accentDesc')}>
         <div className="flex flex-wrap gap-2.5">
           {(Object.keys(ACCENTS) as AccentName[]).map((k) => (
-            <button key={k} type="button" aria-label={ACCENTS[k].label} aria-pressed={a.accent === k} title={ACCENTS[k].label} onClick={() => set({ accent: k })}
+            <button key={k} type="button" aria-label={t(`appearance.accents.${k}`)} aria-pressed={a.accent === k} title={t(`appearance.accents.${k}`)} onClick={() => set({ accent: k })}
               className={cx('w-9 h-9 rounded-full border-2 inline-flex items-center justify-center', a.accent === k ? 'border-fg' : 'border-transparent hover:border-line3')}
               style={{ background: ACCENTS[k].color }}>
               {a.accent === k && <Check size={16} className="text-black/70" />}
@@ -673,18 +704,18 @@ function AppearanceSection({ toast }: { toast: (m: string) => void }) {
         </div>
       </SettingRow>
 
-      <SettingRow className="max-[899px]:hidden" title="Interface size" desc="Makes text and controls bigger or smaller. Medium is the default.">
-        <Choice label="Interface size" value={a.scale} options={SCALES} onChange={(v) => set({ scale: v })} />
+      <SettingRow className="max-[899px]:hidden" title={t('appearance.scale')} desc={t('appearance.scaleDesc')}>
+        <Choice label={t('appearance.scale')} value={a.scale} options={SCALES.map((x) => ({ value: x.value, label: t(`appearance.scales.${x.name}`) }))} onChange={(v) => set({ scale: v })} />
       </SettingRow>
 
-      <SettingRow className="max-[899px]:hidden" title="Chat width" desc="How wide messages can get on large screens.">
-        <Choice label="Chat width" value={a.chatWidth} onChange={(v) => set({ chatWidth: v })}
-          options={[{ value: 'comfortable', label: 'Comfortable' }, { value: 'wide', label: 'Wide' }, { value: 'full', label: 'Full width' }]} />
+      <SettingRow className="max-[899px]:hidden" title={t('appearance.chatWidth')} desc={t('appearance.chatWidthDesc')}>
+        <Choice label={t('appearance.chatWidth')} value={a.chatWidth} onChange={(v) => set({ chatWidth: v })}
+          options={(['comfortable', 'wide', 'full'] as const).map((value) => ({ value, label: t(`appearance.widths.${value}`) }))} />
       </SettingRow>
 
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
-        <Button variant="ghost" size="sm" onClick={() => { setA(setAppearance(DEFAULT_APPEARANCE)); toast('Appearance reset'); }}>Reset to defaults</Button>
-        <span className="text-[12px] text-dim">Saved on this device. Sessions open on the view you used last (Chat or Terminal).</span>
+        <Button variant="ghost" size="sm" onClick={() => { setA(setAppearance(DEFAULT_APPEARANCE)); toast(t('appearance.resetDone')); }}>{t('appearance.reset')}</Button>
+        <span className="text-[12px] text-dim">{t('appearance.savedNote')}</span>
       </div>
     </Card>
   );

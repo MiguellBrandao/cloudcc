@@ -1,0 +1,71 @@
+{
+  "mainNavigation": "メインナビゲーション",
+  "home": "ホーム",
+  "running": "実行中",
+  "projects": "プロジェクト",
+  "chats": "チャット",
+  "plugins": "Plugin",
+  "settings": "設定",
+  "usage": "使用量",
+  "search": "検索",
+  "searchShortcut": "検索 (Ctrl+K)",
+  "newSession": "新しいセッション",
+  "newChat": "新しいチャット",
+  "seeAll": "すべて表示",
+  "recentProjects": "最近のプロジェクト",
+  "recentChats": "最近のチャット",
+  "noProjects": "プロジェクトはまだありません",
+  "allProfiles": "すべてのプロファイル ({{count}})",
+  "profile": "プロファイル",
+  "signOut": "サインアウト",
+  "remote": {
+    "public": "公開リンク",
+    "lan": "ローカルネットワーク",
+    "local": "このコンピューターのみ",
+    "copy": "アドレスをコピー"
+  },
+  "palette": {
+    "placeholder": "プロジェクト、チャット、設定を検索…",
+    "nothingFound": "「{{query}}」に一致する項目はありません。",
+    "move": "<kbd>↑↓</kbd> で移動",
+    "open": "<kbd>enter</kbd> で開く",
+    "anywhere": "どこからでも ⌘K / Ctrl+K",
+    "groups": {
+      "running": "実行中",
+      "projects": "プロジェクト",
+      "newChat": "新しいチャット",
+      "chats": "チャット",
+      "goTo": "移動"
+    },
+    "needsApproval": "承認待ち",
+    "runningHint": "実行中",
+    "newChatIn": "{{name}} で新しいチャット",
+    "pages": {
+      "home": "ホーム",
+      "projects": "すべてのプロジェクト",
+      "chats": "すべてのチャット",
+      "running": "実行中のセッション",
+      "remote": "設定: リモートアクセス",
+      "security": "設定: セキュリティ",
+      "profiles": "設定: Claude プロファイル",
+      "git": "設定: Git アカウント",
+      "service": "設定: 常時稼働",
+      "appearance": "設定: 外観"
+    }
+  },
+  "project": {
+    "back": "戻る",
+    "sections": "プロジェクトのセクション",
+    "tabs": {
+      "chats": "チャット",
+      "terminal": "ターミナル",
+      "files": "ファイル",
+      "git": "ソース管理"
+    },
+    "changes_one": "{{count}}件の変更",
+    "changes_other": "{{count}}件の変更",
+    "pluginsTitle": "このプロジェクトの Plugin、Skill、コネクタ",
+    "pluginsForProject": "このプロジェクトの Plugin",
+    "plugins": "Plugin"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "search": "Buscar",
+  "seeAll": "Ver tudo",
+  "newSession": "Nova sessão",
+  "newChat": "Novo chat",
+  "status": {
+    "running": "rodando",
+    "waiting": "aguardando",
+    "idle": "ociosa"
+  },
+  "card": {
+    "needsApproval": "precisa de aprovação",
+    "inAnotherApp": "em outro app",
+    "pid": "PID {{pid}}",
+    "working": "trabalhando",
+    "running": "rodando"
+  },
+  "projects": {
+    "title": "Projetos",
+    "subtitle_one": "{{count}} projeto · pastas onde você usou o Claude Code",
+    "subtitle_other": "{{count}} projetos · pastas onde você usou o Claude Code",
+    "search": "Buscar projetos…",
+    "sortRecent": "Recentes",
+    "sortName": "Nome",
+    "noMatching": "Nenhum projeto encontrado",
+    "none": "Nenhum projeto ainda",
+    "tryAnother": "Tente outro nome ou pasta.",
+    "explain": "Os projetos aparecem quando você usa o Claude Code em uma pasta de código (com git, package.json, CLAUDE.md…)."
+  },
+  "chats": {
+    "title": "Chats",
+    "subtitle_one": "{{count}} chat · sessões iniciadas fora de uma pasta de projeto",
+    "subtitle_other": "{{count}} chats · sessões iniciadas fora de uma pasta de projeto",
+    "search": "Buscar chats…",
+    "noMatching": "Nenhum chat encontrado",
+    "none": "Nenhum chat ainda",
+    "tryOther": "Tente outras palavras.",
+    "explain": "Chats são sessões do Claude Code iniciadas fora de uma pasta de projeto, por exemplo na sua pasta pessoal."
+  },
+  "running": {
+    "title": "Rodando",
+    "sessionsWorking_one": "{{count}} sessão trabalhando",
+    "sessionsWorking_other": "{{count}} sessões trabalhando",
+    "waitingForYou": "{{count}} esperando por você",
+    "terminals_one": "{{count}} terminal rodando um comando",
+    "terminals_other": "{{count}} terminais rodando um comando",
+    "updates": "{{parts}} · atualiza sozinho",
+    "explainShort": "Sessões e terminais trabalhando agora, aqui ou em outro app",
+    "waitingApproval": "Aguardando sua aprovação",
+    "working": "Trabalhando",
+    "terminalsTitle": "Terminais",
+    "nothing": "Nada está rodando",
+    "explain": "Quando o Claude está trabalhando em uma sessão, iniciada aqui ou em um terminal ou editor deste computador, ela aparece aqui. O mesmo vale para comandos rodando nos terminais do CloudCC."
+  }
+}
