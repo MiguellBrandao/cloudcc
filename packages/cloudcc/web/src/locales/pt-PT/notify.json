@@ -1,0 +1,118 @@
+{
+  "title": {
+    "approval": "O Claude precisa da tua aprovação",
+    "question": "O Claude tem uma pergunta",
+    "finished": "O Claude terminou",
+    "error": "O Claude parou com um erro",
+    "agent": "Um subagente terminou",
+    "terminal": "Um comando terminou",
+    "usage": "Utilização perto do limite",
+    "test": "As notificações do CloudCC funcionam"
+  },
+  "testBody": "Vais receber notificações como esta neste dispositivo.",
+  "usageBody": "{{percent}}% do teu limite usado",
+  "untitled": "Chat",
+  "error": {
+    "limitReached": "Atingiste o teu limite de utilização.",
+    "rateLimit": "Atingiste um limite de utilização.",
+    "authFailed": "O Claude Code não tem sessão iniciada neste perfil.",
+    "billing": "Há um problema de faturação nesta conta.",
+    "overloaded": "O Claude está sobrecarregado neste momento.",
+    "apiError": "O Claude devolveu um erro."
+  },
+  "toast": {
+    "open": "Abrir",
+    "dismiss": "Fechar"
+  },
+  "settings": {
+    "intro": "Recebe um aviso quando o Claude precisa de ti ou termina, neste computador ou no telemóvel, mesmo com o CloudCC fechado.",
+    "thisDevice": "Este dispositivo",
+    "state": {
+      "granted": "Ligadas",
+      "denied": "Bloqueadas",
+      "default": "Desligadas",
+      "unsupported": "Indisponível"
+    },
+    "enable": "Ligar notificações",
+    "enabling": "A ligar…",
+    "deniedHelp": "As notificações estão bloqueadas para este site. Permite-as nas definições do site no browser e volta a carregar a página.",
+    "unsupportedHelp": "Este browser não consegue mostrar notificações.",
+    "iosHelp": "No iPhone e no iPad, as notificações só funcionam na app do ecrã principal. Adiciona o CloudCC ao ecrã principal, abre-o a partir daí e liga-as.",
+    "httpsHelp": "As notificações no telemóvel precisam de um endereço seguro (HTTPS). Abre o CloudCC através do Tailscale ou do teu próprio domínio.",
+    "httpsLink": "Configurar acesso remoto",
+    "pushOn": "Este telemóvel recebe notificações mesmo com o CloudCC fechado.",
+    "pushOff": "Parar neste dispositivo",
+    "openOnly": "Recebes notificações enquanto o CloudCC estiver aberto num separador.",
+    "eventsTitle": "Avisar-me quando",
+    "events": {
+      "approval": "O Claude precisa de aprovação",
+      "question": "O Claude faz uma pergunta",
+      "finished": "O Claude termina uma resposta",
+      "error": "O Claude para com um erro",
+      "agent": "Um subagente termina",
+      "terminal": "Um comando longo termina num terminal",
+      "usage": "A utilização fica perto do limite"
+    },
+    "eventsHint": {
+      "approval": "Para poderes permitir ou recusar",
+      "question": "Para poderes responder",
+      "finished": "Não para o chat que estás a ver",
+      "error": "Limites de utilização, problemas de sessão e outros erros",
+      "agent": "Cada ajudante que o Claude iniciou para parte de uma tarefa",
+      "terminal": "Comandos que correram durante 15 segundos ou mais",
+      "usage": "Quando um limite do plano está quase esgotado"
+    },
+    "devicesTitle": "Telemóveis com notificações",
+    "devicesEmpty": "Ainda nenhum telemóvel. Abre o CloudCC no telemóvel, adiciona-o ao ecrã principal e liga lá as notificações.",
+    "current": "Este dispositivo",
+    "added": "Adicionado {{ago}}",
+    "lastUsed": "a última {{ago}}",
+    "remove": "Remover",
+    "removed": "Dispositivo removido",
+    "test": "Enviar uma notificação de teste",
+    "testSent": "Teste enviado",
+    "testSentCount_one": "Teste enviado para {{count}} telemóvel",
+    "testSentCount_other": "Teste enviado para {{count}} telemóveis",
+    "saved": "Guardado"
+  },
+  "install": {
+    "cardTitle": "Instala o CloudCC no telemóvel",
+    "cardText": "Abre-o a partir do ecrã principal como uma app, em ecrã inteiro, com notificações.",
+    "cardAction": "Mostra-me como",
+    "dismiss": "Agora não",
+    "rowTitle": "Instalar a app",
+    "rowDesc": "Adiciona o CloudCC ao ecrã principal",
+    "installed": "O CloudCC está instalado neste dispositivo.",
+    "guideTitle": "Instalar o CloudCC",
+    "installButton": "Instalar",
+    "oneTap": "O teu browser consegue instalar o CloudCC com um toque.",
+    "orManually": "Ou faz à mão:",
+    "iosSafari": {
+      "step1": "Toca no botão <b>Partilhar</b> na barra do Safari.",
+      "step2": "Desliza para baixo e toca em <b>Adicionar ao ecrã principal</b>.",
+      "step3": "Toca em <b>Adicionar</b>. Depois abre o CloudCC a partir do ecrã principal."
+    },
+    "iosOther": {
+      "intro": "No iPhone e no iPad, as apps são adicionadas ao ecrã principal a partir do Safari.",
+      "step1": "Copia este endereço.",
+      "step2": "Abre-o no <b>Safari</b>.",
+      "step3": "Toca em <b>Partilhar</b> e depois em <b>Adicionar ao ecrã principal</b>.",
+      "copy": "Copiar endereço",
+      "copied": "Copiado"
+    },
+    "android": {
+      "step1": "Toca no menu <b>⋮</b> no canto superior direito do Chrome.",
+      "step2": "Toca em <b>Instalar app</b> ou <b>Adicionar ao ecrã principal</b>.",
+      "step3": "Toca em <b>Instalar</b>. O CloudCC aparece junto das outras apps."
+    },
+    "other": {
+      "step1": "Abre o menu do browser.",
+      "step2": "Toca em <b>Instalar app</b> ou <b>Adicionar ao ecrã principal</b>.",
+      "step3": "Se não vires essa opção, abre o CloudCC no Chrome (Android) ou no Safari (iPhone)."
+    },
+    "notifyTip": "Depois de instalar, abre o CloudCC a partir do ecrã principal e liga as notificações nas Definições.",
+    "httpsTitle": "Primeiro é preciso um endereço seguro",
+    "httpsText": "Abriste o CloudCC com um endereço http:// simples. Para instalar a app e receber notificações é preciso HTTPS. Configura o Tailscale ou um Cloudflare Tunnel no computador e abre o endereço https:// no telemóvel.",
+    "httpsAction": "Abrir Acesso remoto"
+  }
+}

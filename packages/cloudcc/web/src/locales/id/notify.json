@@ -1,0 +1,118 @@
+{
+  "title": {
+    "approval": "Claude butuh persetujuanmu",
+    "question": "Claude punya pertanyaan",
+    "finished": "Claude selesai",
+    "error": "Claude berhenti karena error",
+    "agent": "Sub-agen selesai",
+    "terminal": "Perintah selesai",
+    "usage": "Penggunaan hampir mencapai batas",
+    "test": "Notifikasi CloudCC berfungsi"
+  },
+  "testBody": "Kamu akan menerima notifikasi seperti ini di perangkat ini.",
+  "usageBody": "{{percent}}% dari batasmu terpakai",
+  "untitled": "Chat",
+  "error": {
+    "limitReached": "Kamu mencapai batas penggunaanmu.",
+    "rateLimit": "Kamu mencapai batas penggunaan.",
+    "authFailed": "Claude Code belum masuk untuk profil ini.",
+    "billing": "Ada masalah tagihan pada akun ini.",
+    "overloaded": "Claude sedang kelebihan beban.",
+    "apiError": "Claude mengembalikan error."
+  },
+  "toast": {
+    "open": "Buka",
+    "dismiss": "Tutup"
+  },
+  "settings": {
+    "intro": "Dapat kabar saat Claude butuh kamu atau selesai, di komputer ini atau di ponselmu, bahkan saat CloudCC ditutup.",
+    "thisDevice": "Perangkat ini",
+    "state": {
+      "granted": "Aktif",
+      "denied": "Diblokir",
+      "default": "Nonaktif",
+      "unsupported": "Tidak tersedia"
+    },
+    "enable": "Aktifkan notifikasi",
+    "enabling": "Mengaktifkan…",
+    "deniedHelp": "Notifikasi diblokir untuk situs ini. Izinkan di pengaturan situs browsermu, lalu muat ulang halaman.",
+    "unsupportedHelp": "Browser ini tidak bisa menampilkan notifikasi.",
+    "iosHelp": "Di iPhone dan iPad, notifikasi hanya berfungsi di aplikasi pada Layar Utama. Tambahkan CloudCC ke Layar Utama, buka dari sana, lalu aktifkan notifikasi.",
+    "httpsHelp": "Notifikasi di ponsel butuh alamat aman (HTTPS). Buka CloudCC lewat Tailscale atau domainmu sendiri.",
+    "httpsLink": "Atur akses jarak jauh",
+    "pushOn": "Ponsel ini menerima notifikasi meski CloudCC ditutup.",
+    "pushOff": "Hentikan di perangkat ini",
+    "openOnly": "Kamu menerima notifikasi selama CloudCC terbuka di tab.",
+    "eventsTitle": "Beri tahu saya saat",
+    "events": {
+      "approval": "Claude butuh persetujuan",
+      "question": "Claude bertanya",
+      "finished": "Claude selesai membalas",
+      "error": "Claude berhenti karena error",
+      "agent": "Sub-agen selesai",
+      "terminal": "Perintah panjang selesai di terminal",
+      "usage": "Penggunaan hampir mencapai batas"
+    },
+    "eventsHint": {
+      "approval": "Agar kamu bisa mengizinkan atau menolak",
+      "question": "Agar kamu bisa menjawab",
+      "finished": "Tidak untuk chat yang sedang kamu lihat",
+      "error": "Batas penggunaan, masalah masuk, dan error lainnya",
+      "agent": "Setiap pembantu yang dimulai Claude untuk bagian dari tugas",
+      "terminal": "Perintah yang berjalan 15 detik atau lebih",
+      "usage": "Saat batas paket hampir habis"
+    },
+    "devicesTitle": "Ponsel dengan notifikasi",
+    "devicesEmpty": "Belum ada ponsel. Buka CloudCC di ponselmu, tambahkan ke Layar Utama, lalu aktifkan notifikasi di sana.",
+    "current": "Perangkat ini",
+    "added": "Ditambahkan {{ago}}",
+    "lastUsed": "terakhir {{ago}}",
+    "remove": "Hapus",
+    "removed": "Perangkat dihapus",
+    "test": "Kirim notifikasi uji",
+    "testSent": "Uji terkirim",
+    "testSentCount_one": "Uji terkirim ke {{count}} ponsel",
+    "testSentCount_other": "Uji terkirim ke {{count}} ponsel",
+    "saved": "Tersimpan"
+  },
+  "install": {
+    "cardTitle": "Instal CloudCC di ponselmu",
+    "cardText": "Buka dari Layar Utama seperti aplikasi, layar penuh, dengan notifikasi.",
+    "cardAction": "Tunjukkan caranya",
+    "dismiss": "Nanti saja",
+    "rowTitle": "Instal aplikasi",
+    "rowDesc": "Tambahkan CloudCC ke Layar Utama",
+    "installed": "CloudCC sudah terinstal di perangkat ini.",
+    "guideTitle": "Instal CloudCC",
+    "installButton": "Instal",
+    "oneTap": "Browsermu bisa menginstal CloudCC dengan sekali ketuk.",
+    "orManually": "Atau lakukan secara manual:",
+    "iosSafari": {
+      "step1": "Ketuk tombol <b>Bagikan</b> di bilah alat Safari.",
+      "step2": "Gulir ke bawah dan ketuk <b>Tambahkan ke Layar Utama</b>.",
+      "step3": "Ketuk <b>Tambah</b>. Lalu buka CloudCC dari Layar Utama."
+    },
+    "iosOther": {
+      "intro": "Di iPhone dan iPad, aplikasi ditambahkan ke Layar Utama dari Safari.",
+      "step1": "Salin alamat ini.",
+      "step2": "Buka di <b>Safari</b>.",
+      "step3": "Ketuk <b>Bagikan</b>, lalu <b>Tambahkan ke Layar Utama</b>.",
+      "copy": "Salin alamat",
+      "copied": "Tersalin"
+    },
+    "android": {
+      "step1": "Ketuk menu <b>⋮</b> di kanan atas Chrome.",
+      "step2": "Ketuk <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.",
+      "step3": "Ketuk <b>Instal</b>. CloudCC muncul bersama aplikasi lainnya."
+    },
+    "other": {
+      "step1": "Buka menu browsermu.",
+      "step2": "Ketuk <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.",
+      "step3": "Jika tidak terlihat, buka CloudCC di Chrome (Android) atau Safari (iPhone)."
+    },
+    "notifyTip": "Setelah menginstal, buka CloudCC dari Layar Utama dan aktifkan notifikasi di Pengaturan.",
+    "httpsTitle": "Perlu alamat aman terlebih dahulu",
+    "httpsText": "Kamu membuka CloudCC dengan alamat http:// biasa. Menginstal aplikasi dan menerima notifikasi butuh HTTPS. Atur Tailscale atau Cloudflare Tunnel di komputermu, lalu buka alamat https:// di ponselmu.",
+    "httpsAction": "Buka Akses jarak jauh"
+  }
+}

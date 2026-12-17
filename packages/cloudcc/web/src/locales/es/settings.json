@@ -4,6 +4,7 @@
   "sections": {
     "remote": "Acceso remoto",
     "security": "Seguridad",
+    "notifications": "Notificaciones",
     "profiles": "Perfiles de Claude",
     "git": "Cuentas de Git",
     "service": "Siempre activo",
@@ -12,6 +13,7 @@
   "descriptions": {
     "remote": "Red local y acceso desde cualquier lugar",
     "security": "Contraseña, passkeys, doble factor, dispositivos",
+    "notifications": "Cuando Claude te necesita o termina",
     "profiles": "Qué cuentas de Claude mostrar",
     "git": "Inicio de sesión en GitHub y GitLab",
     "service": "Iniciar al entrar, mantener despierto",

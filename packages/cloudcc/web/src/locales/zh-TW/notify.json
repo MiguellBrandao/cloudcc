@@ -1,0 +1,118 @@
+{
+  "title": {
+    "approval": "Claude 需要你的核准",
+    "question": "Claude 有個問題",
+    "finished": "Claude 已完成",
+    "error": "Claude 因錯誤而停止",
+    "agent": "子代理已完成",
+    "terminal": "指令已完成",
+    "usage": "用量接近限額",
+    "test": "CloudCC 通知運作正常"
+  },
+  "testBody": "你會在這部裝置上收到像這樣的通知。",
+  "usageBody": "已使用限額的 {{percent}}%",
+  "untitled": "聊天",
+  "error": {
+    "limitReached": "你已達到用量限額。",
+    "rateLimit": "你已達到用量限額。",
+    "authFailed": "此設定檔尚未登入 Claude Code。",
+    "billing": "這個帳號有帳單問題。",
+    "overloaded": "Claude 目前負載過高。",
+    "apiError": "Claude 傳回了錯誤。"
+  },
+  "toast": {
+    "open": "開啟",
+    "dismiss": "關閉"
+  },
+  "settings": {
+    "intro": "Claude 需要你或完成時，在這台電腦或你的手機上通知你，即使 CloudCC 已關閉。",
+    "thisDevice": "這部裝置",
+    "state": {
+      "granted": "開啟",
+      "denied": "已封鎖",
+      "default": "關閉",
+      "unsupported": "無法使用"
+    },
+    "enable": "開啟通知",
+    "enabling": "開啟中…",
+    "deniedHelp": "此網站的通知已被封鎖。請在瀏覽器的網站設定中允許，然後重新載入頁面。",
+    "unsupportedHelp": "這個瀏覽器無法顯示通知。",
+    "iosHelp": "在 iPhone 和 iPad 上，只有主畫面上的 App 才能收到通知。請將 CloudCC 加入主畫面，從那裡開啟並開啟通知。",
+    "httpsHelp": "手機通知需要安全位址 (HTTPS)。請透過 Tailscale 或你自己的網域開啟 CloudCC。",
+    "httpsLink": "設定遠端存取",
+    "pushOn": "即使 CloudCC 已關閉，這支手機也會收到通知。",
+    "pushOff": "在這部裝置上停止",
+    "openOnly": "CloudCC 在分頁中開啟時，你會收到通知。",
+    "eventsTitle": "通知我的時機",
+    "events": {
+      "approval": "Claude 需要核准",
+      "question": "Claude 提出問題",
+      "finished": "Claude 完成回覆",
+      "error": "Claude 因錯誤停止",
+      "agent": "子代理完成",
+      "terminal": "終端機中的長時間指令完成",
+      "usage": "用量接近限額"
+    },
+    "eventsHint": {
+      "approval": "讓你可以允許或拒絕",
+      "question": "讓你可以回答",
+      "finished": "不包含你正在看的聊天",
+      "error": "用量限額、登入問題和其他錯誤",
+      "agent": "Claude 為部分工作啟動的每個助手",
+      "terminal": "執行 15 秒以上的指令",
+      "usage": "方案限額快用完時"
+    },
+    "devicesTitle": "接收通知的手機",
+    "devicesEmpty": "還沒有手機。請在手機上開啟 CloudCC，加入主畫面，並在那裡開啟通知。",
+    "current": "這部裝置",
+    "added": "{{ago}}新增",
+    "lastUsed": "最近一則 {{ago}}",
+    "remove": "移除",
+    "removed": "已移除裝置",
+    "test": "傳送測試通知",
+    "testSent": "已傳送測試",
+    "testSentCount_one": "已傳送測試到 {{count}} 支手機",
+    "testSentCount_other": "已傳送測試到 {{count}} 支手機",
+    "saved": "已儲存"
+  },
+  "install": {
+    "cardTitle": "在手機上安裝 CloudCC",
+    "cardText": "像 App 一樣從主畫面開啟，全螢幕顯示，還能收到通知。",
+    "cardAction": "教我怎麼做",
+    "dismiss": "稍後",
+    "rowTitle": "安裝 App",
+    "rowDesc": "將 CloudCC 加入主畫面",
+    "installed": "這部裝置已安裝 CloudCC。",
+    "guideTitle": "安裝 CloudCC",
+    "installButton": "安裝",
+    "oneTap": "你的瀏覽器只要點一下就能安裝 CloudCC。",
+    "orManually": "或手動安裝：",
+    "iosSafari": {
+      "step1": "點一下 Safari 工具列中的<b>分享</b>按鈕。",
+      "step2": "向下捲動並點一下<b>加入主畫面</b>。",
+      "step3": "點一下<b>加入</b>。然後從主畫面開啟 CloudCC。"
+    },
+    "iosOther": {
+      "intro": "在 iPhone 和 iPad 上，App 要從 Safari 加入主畫面。",
+      "step1": "複製這個位址。",
+      "step2": "在 <b>Safari</b> 中開啟。",
+      "step3": "點一下<b>分享</b>，再點一下<b>加入主畫面</b>。",
+      "copy": "複製位址",
+      "copied": "已複製"
+    },
+    "android": {
+      "step1": "點一下 Chrome 右上角的 <b>⋮</b> 選單。",
+      "step2": "點一下<b>安裝應用程式</b>或<b>新增至主畫面</b>。",
+      "step3": "點一下<b>安裝</b>。CloudCC 會和你的其他 App 一起出現。"
+    },
+    "other": {
+      "step1": "開啟瀏覽器的選單。",
+      "step2": "點一下<b>安裝應用程式</b>或<b>新增至主畫面</b>。",
+      "step3": "如果沒看到，請在 Chrome (Android) 或 Safari (iPhone) 中開啟 CloudCC。"
+    },
+    "notifyTip": "安裝後，從主畫面開啟 CloudCC，並在設定中開啟通知。",
+    "httpsTitle": "需要先有安全位址",
+    "httpsText": "你是用一般的 http:// 位址開啟 CloudCC。安裝 App 和接收通知都需要 HTTPS。請在電腦上設定 Tailscale 或 Cloudflare Tunnel，然後在手機上開啟 https:// 位址。",
+    "httpsAction": "開啟遠端存取"
+  }
+}

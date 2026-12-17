@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto';
 import type { ShellClientMessage, TerminalInfo, TerminalKind } from '../shared/api.js';
 import { profileById } from './indexer.js';
 import { HttpError } from './files.js';
+import { notify } from './notify.js';
 
 const require = createRequire(import.meta.url);
 
@@ -117,9 +118,24 @@ function readProc(t: Term): string {
   }
 }
 
+/** A command that ran this long and then gave the prompt back is worth a notification. */
+const NOTIFY_AFTER_MS = 15_000;
+
 function refresh(t: Term) {
   if (t.exited) return;
   const proc = readProc(t);
+  if (proc === t.shellName && t.proc !== t.shellName && t.runningSince && Date.now() - t.runningSince >= NOTIFY_AFTER_MS) {
+    const label = t.kind === 'claude' && /^\d+\.\d+/.test(t.proc) ? 'claude' : t.proc;
+    void notify({
+      kind: 'terminal',
+      terminalId: t.id,
+      chat: t.customLabel || label,
+      project: path.basename(t.scope.root),
+      detail: t.customLabel ? label : undefined,
+      params: { seconds: Math.round((Date.now() - t.runningSince) / 1000) },
+      url: t.scope.projectId ? `/p/${t.scope.projectId}/terminal?term=${t.id}` : `/new?cwd=${encodeURIComponent(t.scope.root)}&view=terminal&term=${t.id}`,
+    });
+  }
   if (proc === t.shellName) t.runningSince = undefined;
   else if (proc !== t.proc || !t.runningSince) t.runningSince = Date.now();
   t.proc = proc;

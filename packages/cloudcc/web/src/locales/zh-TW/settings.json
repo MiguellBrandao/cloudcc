@@ -4,6 +4,7 @@
   "sections": {
     "remote": "遠端存取",
     "security": "安全性",
+    "notifications": "通知",
     "profiles": "Claude 設定檔",
     "git": "Git 帳號",
     "service": "持續運作",
@@ -12,6 +13,7 @@
   "descriptions": {
     "remote": "區域網路與從任何地方存取",
     "security": "密碼、通行密鑰、雙重驗證、裝置",
+    "notifications": "Claude 需要你或完成時",
     "profiles": "要顯示哪些 Claude 帳號",
     "git": "GitHub 與 GitLab 登入",
     "service": "登入時啟動、保持喚醒",

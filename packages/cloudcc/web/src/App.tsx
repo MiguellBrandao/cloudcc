@@ -8,6 +8,7 @@ import { Sidebar } from './components/Sidebar';
 import { BottomNav, MobileFab, MobileTopBar } from './components/MobileNav';
 import { CommandPalette } from './components/CommandPalette';
 import { LocalFileHost } from './components/LocalFile';
+import { NotificationHost } from './components/Notifications';
 import { ErrorNote, Loading, LogoMark } from './components/ui';
 import { SetupPage } from './pages/Setup';
 import { LoginPage } from './pages/Login';
@@ -136,6 +137,7 @@ function Shell({ status }: { status: StatusResponse }) {
       </div>
       <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} overview={overview} profileFilter={effectiveFilter} />
       <LocalFileHost />
+      <NotificationHost />
     </AppContext.Provider>
   );
 }

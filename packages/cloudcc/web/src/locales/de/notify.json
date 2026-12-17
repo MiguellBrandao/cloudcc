@@ -1,0 +1,118 @@
+{
+  "title": {
+    "approval": "Claude braucht deine Freigabe",
+    "question": "Claude hat eine Frage",
+    "finished": "Claude ist fertig",
+    "error": "Claude wurde mit einem Fehler gestoppt",
+    "agent": "Ein Sub-Agent ist fertig",
+    "terminal": "Ein Befehl ist fertig",
+    "usage": "Nutzung nahe am Limit",
+    "test": "CloudCC-Benachrichtigungen funktionieren"
+  },
+  "testBody": "Du bekommst auf diesem Gerät Benachrichtigungen wie diese.",
+  "usageBody": "{{percent}} % deines Limits genutzt",
+  "untitled": "Chat",
+  "error": {
+    "limitReached": "Du hast dein Nutzungslimit erreicht.",
+    "rateLimit": "Du hast ein Nutzungslimit erreicht.",
+    "authFailed": "Claude Code ist für dieses Profil nicht angemeldet.",
+    "billing": "Es gibt ein Abrechnungsproblem mit diesem Konto.",
+    "overloaded": "Claude ist gerade überlastet.",
+    "apiError": "Claude hat einen Fehler zurückgegeben."
+  },
+  "toast": {
+    "open": "Öffnen",
+    "dismiss": "Schließen"
+  },
+  "settings": {
+    "intro": "Lass dich benachrichtigen, wenn Claude dich braucht oder fertig ist, auf diesem Computer oder auf deinem Handy, auch wenn CloudCC geschlossen ist.",
+    "thisDevice": "Dieses Gerät",
+    "state": {
+      "granted": "An",
+      "denied": "Blockiert",
+      "default": "Aus",
+      "unsupported": "Nicht verfügbar"
+    },
+    "enable": "Benachrichtigungen einschalten",
+    "enabling": "Wird eingeschaltet…",
+    "deniedHelp": "Benachrichtigungen sind für diese Seite blockiert. Erlaube sie in den Website-Einstellungen deines Browsers und lade die Seite neu.",
+    "unsupportedHelp": "Dieser Browser kann keine Benachrichtigungen anzeigen.",
+    "iosHelp": "Auf iPhone und iPad funktionieren Benachrichtigungen nur in der App auf dem Home-Bildschirm. Füge CloudCC zum Home-Bildschirm hinzu, öffne es von dort und schalte sie ein.",
+    "httpsHelp": "Benachrichtigungen auf dem Handy brauchen eine sichere Adresse (HTTPS). Öffne CloudCC über Tailscale oder deine eigene Domain.",
+    "httpsLink": "Fernzugriff einrichten",
+    "pushOn": "Dieses Handy bekommt Benachrichtigungen, auch wenn CloudCC geschlossen ist.",
+    "pushOff": "Auf diesem Gerät beenden",
+    "openOnly": "Du bekommst Benachrichtigungen, solange CloudCC in einem Tab geöffnet ist.",
+    "eventsTitle": "Benachrichtige mich, wenn",
+    "events": {
+      "approval": "Claude eine Freigabe braucht",
+      "question": "Claude eine Frage stellt",
+      "finished": "Claude eine Antwort beendet",
+      "error": "Claude mit einem Fehler stoppt",
+      "agent": "ein Sub-Agent fertig ist",
+      "terminal": "ein langer Befehl im Terminal fertig ist",
+      "usage": "die Nutzung nahe am Limit ist"
+    },
+    "eventsHint": {
+      "approval": "Damit du erlauben oder ablehnen kannst",
+      "question": "Damit du antworten kannst",
+      "finished": "Nicht für den Chat, den du gerade ansiehst",
+      "error": "Nutzungslimits, Anmeldeprobleme und andere Fehler",
+      "agent": "Jeder Helfer, den Claude für einen Teil einer Aufgabe gestartet hat",
+      "terminal": "Befehle, die 15 Sekunden oder länger liefen",
+      "usage": "Wenn ein Limit des Plans fast aufgebraucht ist"
+    },
+    "devicesTitle": "Handys mit Benachrichtigungen",
+    "devicesEmpty": "Noch kein Handy. Öffne CloudCC auf deinem Handy, füge es zum Home-Bildschirm hinzu und schalte dort die Benachrichtigungen ein.",
+    "current": "Dieses Gerät",
+    "added": "Hinzugefügt {{ago}}",
+    "lastUsed": "letzte {{ago}}",
+    "remove": "Entfernen",
+    "removed": "Gerät entfernt",
+    "test": "Testbenachrichtigung senden",
+    "testSent": "Test gesendet",
+    "testSentCount_one": "Test an {{count}} Handy gesendet",
+    "testSentCount_other": "Test an {{count}} Handys gesendet",
+    "saved": "Gespeichert"
+  },
+  "install": {
+    "cardTitle": "Installiere CloudCC auf deinem Handy",
+    "cardText": "Öffne es wie eine App vom Home-Bildschirm, im Vollbild und mit Benachrichtigungen.",
+    "cardAction": "Zeig mir wie",
+    "dismiss": "Nicht jetzt",
+    "rowTitle": "App installieren",
+    "rowDesc": "CloudCC zum Home-Bildschirm hinzufügen",
+    "installed": "CloudCC ist auf diesem Gerät installiert.",
+    "guideTitle": "CloudCC installieren",
+    "installButton": "Installieren",
+    "oneTap": "Dein Browser kann CloudCC mit einem Tippen installieren.",
+    "orManually": "Oder von Hand:",
+    "iosSafari": {
+      "step1": "Tippe in der Safari-Leiste auf <b>Teilen</b>.",
+      "step2": "Scrolle nach unten und tippe auf <b>Zum Home-Bildschirm</b>.",
+      "step3": "Tippe auf <b>Hinzufügen</b>. Öffne CloudCC dann vom Home-Bildschirm."
+    },
+    "iosOther": {
+      "intro": "Auf iPhone und iPad werden Apps über Safari zum Home-Bildschirm hinzugefügt.",
+      "step1": "Kopiere diese Adresse.",
+      "step2": "Öffne sie in <b>Safari</b>.",
+      "step3": "Tippe auf <b>Teilen</b> und dann auf <b>Zum Home-Bildschirm</b>.",
+      "copy": "Adresse kopieren",
+      "copied": "Kopiert"
+    },
+    "android": {
+      "step1": "Tippe oben rechts in Chrome auf das Menü <b>⋮</b>.",
+      "step2": "Tippe auf <b>App installieren</b> oder <b>Zum Startbildschirm hinzufügen</b>.",
+      "step3": "Tippe auf <b>Installieren</b>. CloudCC erscheint bei deinen anderen Apps."
+    },
+    "other": {
+      "step1": "Öffne das Menü deines Browsers.",
+      "step2": "Tippe auf <b>App installieren</b> oder <b>Zum Startbildschirm hinzufügen</b>.",
+      "step3": "Wenn du das nicht siehst, öffne CloudCC in Chrome (Android) oder Safari (iPhone)."
+    },
+    "notifyTip": "Öffne CloudCC nach der Installation vom Home-Bildschirm und schalte die Benachrichtigungen in den Einstellungen ein.",
+    "httpsTitle": "Zuerst braucht es eine sichere Adresse",
+    "httpsText": "Du hast CloudCC über eine einfache http://-Adresse geöffnet. Für die App-Installation und Benachrichtigungen ist HTTPS nötig. Richte Tailscale oder einen Cloudflare Tunnel auf deinem Computer ein und öffne dann die https://-Adresse auf deinem Handy.",
+    "httpsAction": "Fernzugriff öffnen"
+  }
+}

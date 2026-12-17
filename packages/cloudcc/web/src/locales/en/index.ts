@@ -13,6 +13,7 @@ import plugins from './plugins.json';
 import usage from './usage.json';
 import errors from './errors.json';
 import addProject from './addProject.json';
+import notify from './notify.json';
 
-const en = { common, nav, home, lists, chat, terminal, files, git, settings, auth, plugins, usage, errors, addProject };
+const en = { common, nav, home, lists, chat, terminal, files, git, settings, auth, plugins, usage, errors, addProject, notify };
 export default en;

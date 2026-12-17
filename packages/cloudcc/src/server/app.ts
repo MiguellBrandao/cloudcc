@@ -47,6 +47,7 @@ import * as terminals from './shell.js';
 import * as insight from './insight.js';
 import * as plugins from './plugins.js';
 import { getIcon } from './icons.js';
+import { handleEventsSocket, notifyRoutes } from './notify.js';
 import { VERSION } from './version.js';
 import { addProjectRoutes } from './addproject.js';
 
@@ -210,6 +211,8 @@ export function createApp() {
     c.set('sessionId' as never, s.id as never);
     await next();
   });
+
+  notifyRoutes(app);
 
   app.post('/api/auth/logout', (c) => {
     const s = session(c);
@@ -786,7 +789,8 @@ export function createApp() {
     if (!file.startsWith(dir) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(dir, 'index.html');
     const ext = path.extname(file);
     const type = ext === '.html' ? 'text/html; charset=utf-8' : ext === '.js' ? 'text/javascript' : ext === '.css' ? 'text/css' : ext === '.webmanifest' ? 'application/manifest+json' : files.mediaType(file);
-    const cache = ext === '.html' || ext === '.webmanifest' ? 'no-cache' : 'public, max-age=31536000, immutable';
+    // Only Vite's hashed files never change; sw.js, the manifest and the icons keep their names across builds.
+    const cache = urlPath.startsWith('/assets/') && ext !== '.html' ? 'public, max-age=31536000, immutable' : 'no-cache';
     return new Response(fs.readFileSync(file), { headers: { 'Content-Type': type, 'Cache-Control': cache } });
   });
 
@@ -806,13 +810,14 @@ export function createServer() {
     const cookies = auth.parseCookies(req.headers.cookie);
     const s = auth.sessionFromCookie(cookies[auth.COOKIE]);
     const okOrigin = originOk(req.headers.origin, req.headers.host, req.headers['x-forwarded-host'] as string | undefined);
-    if (!s || !okOrigin || (url.pathname !== '/ws/chat' && url.pathname !== '/ws/terminal')) {
+    if (!s || !okOrigin || !['/ws/chat', '/ws/terminal', '/ws/events'].includes(url.pathname)) {
       socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
       socket.destroy();
       return;
     }
     wss.handleUpgrade(req, socket, head, (ws) => {
       if (url.pathname === '/ws/chat') return handleChatSocket(ws);
+      if (url.pathname === '/ws/events') return handleEventsSocket(ws, s.id);
       terminals.attachTerminal(ws, url.searchParams.get('id') ?? '');
     });
   });

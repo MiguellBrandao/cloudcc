@@ -4,6 +4,7 @@
   "sections": {
     "remote": "Akses jarak jauh",
     "security": "Keamanan",
+    "notifications": "Notifikasi",
     "profiles": "Profil Claude",
     "git": "Akun Git",
     "service": "Selalu aktif",
@@ -12,6 +13,7 @@
   "descriptions": {
     "remote": "Jaringan lokal dan akses dari mana saja",
     "security": "Kata sandi, kunci sandi, dua faktor, perangkat",
+    "notifications": "Saat Claude butuh kamu atau selesai",
     "profiles": "Akun Claude yang ditampilkan",
     "git": "Login GitHub dan GitLab",
     "service": "Mulai saat login, tetap menyala",

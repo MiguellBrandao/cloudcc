@@ -10,3 +10,6 @@ out
 
 # private notes and launch planning (not published)
 planning/
+
+# agent worktrees
+.claude/worktrees/
