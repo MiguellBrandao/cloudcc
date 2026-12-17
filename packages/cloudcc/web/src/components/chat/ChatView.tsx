@@ -89,9 +89,7 @@ export function ChatView(p: {
             </div>
           )}
           <MessageList messages={messages} streamingId={streamingId} />
-          {live.pending.map((r) => (r.toolName === 'AskUserQuestion'
-            ? <QuestionCard key={r.requestId} req={r} onAnswer={(a, n) => live.answer(r.requestId, a, n)} />
-            : <PermissionCard key={r.requestId} req={r} onRespond={(d, msg) => live.respond(r.requestId, d, msg)} />))}
+          {live.pending.filter((r) => r.toolName !== 'AskUserQuestion').map((r) => <PermissionCard key={r.requestId} req={r} onRespond={(d, msg) => live.respond(r.requestId, d, msg)} />)}
           {running && !live.pending.length && (
             <div className="flex items-center gap-2 text-[13px] text-muted"><LoaderCircle size={15} className="animate-spin text-accent" />{live.state === 'starting' ? 'Starting Claude…' : 'Working…'}</div>
           )}
@@ -100,6 +98,12 @@ export function ChatView(p: {
       </div>
       <div className="px-3 min-[900px]:px-6 pb-4 pt-1 shrink-0" style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}>
         <div className="chat-col">
+          {/* Claude's questions sit just above the message box, fixed at the bottom; the chat scrolls behind them */}
+          {live.pending.filter((r) => r.toolName === 'AskUserQuestion').slice(0, 1).map((r) => (
+            <div key={r.requestId} className="relative z-10 -mt-3 mb-2 max-h-[min(60dvh,560px)] overflow-y-auto rounded-xl shadow-[0_-12px_40px_rgba(0,0,0,.45)]">
+              <QuestionCard req={r} onAnswer={(a, n) => live.answer(r.requestId, a, n)} />
+            </div>
+          ))}
           {p.cliTerminal && (
             <div role="status" className="mb-2 flex items-center gap-3 rounded-xl border border-accent-line bg-accent-bg px-3.5 py-2.5 text-[13.5px]">
               <TerminalSquare size={17} className="text-accent shrink-0" />
