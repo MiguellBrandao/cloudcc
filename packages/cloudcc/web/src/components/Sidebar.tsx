@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
-import { Activity, ChevronsUpDown, Folder, FolderKanban, Globe, House, LogOut, MessageSquare, MessagesSquare, Plus, Search, Settings } from 'lucide-react';
+import { Activity, Check, ChevronsUpDown, Copy, Folder, FolderKanban, Globe, House, LogOut, MessageSquare, MessagesSquare, Plus, Search, Settings } from 'lucide-react';
+import { SidebarUsage } from './UsageWidgets';
 import { useApp } from '../lib/appContext';
 import { api } from '../lib/api';
 import { cx, Logo } from './ui';
@@ -112,7 +113,10 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
         )}
       </div>
 
-      <RemoteChip />
+      <div className="shrink-0 flex flex-col gap-1.5">
+        <RemoteChip />
+        <SidebarUsage />
+      </div>
       <div className="shrink-0 flex flex-col gap-1.5 border-t border-line pt-3">
         <NavLinkRow to="/settings" onNavigate={onNavigate} icon={<Settings size={16} />} label="Settings" active={path.startsWith('/settings')} />
         <button type="button" onClick={logout} className="flex items-center gap-2.5 px-2.5 min-h-10 min-[900px]:min-h-9 rounded-lg text-[14px] text-soft hover:bg-hover hover:text-fg text-left bg-transparent border-0">
@@ -123,21 +127,41 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+/** Where this CloudCC can be opened: public link, LAN address or localhost. Click to copy. */
 function RemoteChip() {
-  const [label, setLabel] = useState<string | null>(null);
+  const [info, setInfo] = useState<{ url: string; kind: 'public' | 'lan' | 'local' } | null>(null);
+  const [copied, setCopied] = useState(false);
   useEffect(() => {
     let alive = true;
-    api.get<{ remote: { publicUrl?: string; status: string }; lan: { enabled: boolean; urls: string[] } }>('/api/system')
+    api.get<{ port: number; remote: { publicUrl?: string; status: string }; lan: { enabled: boolean; urls: string[] } }>('/api/system')
       .then((s) => {
         if (!alive) return;
-        if (s.remote.publicUrl && s.remote.status === 'connected') setLabel(s.remote.publicUrl.replace(/^https?:\/\//, ''));
-        else if (s.lan.enabled && s.lan.urls[0]) setLabel(s.lan.urls[0].replace(/^https?:\/\//, ''));
-        else setLabel('localhost only');
+        if (s.remote.publicUrl && s.remote.status === 'connected') setInfo({ url: s.remote.publicUrl, kind: 'public' });
+        else if (s.lan.enabled && s.lan.urls[0]) setInfo({ url: s.lan.urls[0], kind: 'lan' });
+        else setInfo({ url: `http://localhost:${s.port}`, kind: 'local' });
       }).catch(() => undefined);
     return () => { alive = false; };
   }, []);
-  if (!label) return null;
-  return <div className="shrink-0 -mb-1 flex items-center gap-2 px-2.5 font-mono text-[11px] text-muted truncate" title="Address of this CloudCC"><Globe size={13} className="text-ok shrink-0" /><span className="truncate">{label}</span></div>;
+  if (!info) return null;
+  const label = info.url.replace(/^https?:\/\//, '');
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(info.url); } catch {
+      const t = document.createElement('textarea'); t.value = info.url; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove();
+    }
+    setCopied(true); setTimeout(() => setCopied(false), 1400);
+  };
+  return (
+    <div className="shrink-0 flex items-center gap-2 rounded-lg border border-line bg-field pl-2.5 pr-1 py-1">
+      <Globe size={14} className={info.kind === 'local' ? 'text-muted shrink-0' : 'text-ok shrink-0'} />
+      <span className="flex-1 min-w-0">
+        <span className="block font-mono text-[12px] text-fg truncate" title={info.url}>{label}</span>
+        <span className="block text-[10.5px] text-dim">{info.kind === 'public' ? 'Public link' : info.kind === 'lan' ? 'Local network' : 'This computer only'}</span>
+      </span>
+      <button type="button" onClick={copy} aria-label="Copy address" title="Copy address" className="w-8 h-8 rounded-md bg-transparent border-0 text-muted hover:text-fg inline-flex items-center justify-center shrink-0">
+        {copied ? <Check size={14} className="text-ok" /> : <Copy size={14} />}
+      </button>
+    </div>
+  );
 }
 
 export function Sidebar() {

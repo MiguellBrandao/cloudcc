@@ -14,6 +14,7 @@ import { ChatsPage, ProjectsPage, RunningPage } from './pages/Lists';
 import { ProjectPage } from './pages/ProjectPage';
 import { SessionPage } from './pages/SessionPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { UsagePage } from './pages/UsagePage';
 
 export function App() {
   const [status, setStatus] = useState<StatusResponse | null>(null);
@@ -58,6 +59,7 @@ export function App() {
         <Route path="/projects" element={<ProjectsPage />} />
         <Route path="/chats" element={<ChatsPage />} />
         <Route path="/running" element={<RunningPage />} />
+        <Route path="/usage" element={<UsagePage />} />
         <Route path="/p/:projectId" element={<ProjectPage tab="chats" />} />
         <Route path="/p/:projectId/files" element={<ProjectPage tab="files" />} />
         <Route path="/p/:projectId/git" element={<ProjectPage tab="git" />} />

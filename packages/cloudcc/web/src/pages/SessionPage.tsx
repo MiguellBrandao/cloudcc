@@ -19,6 +19,7 @@ export function SessionPage() {
   const [params, setParams] = useSearchParams();
   const { overview, meta, refreshOverview } = useApp();
   const dialog = useDialog();
+  const navigate = useNavigate();
   const isNew = !routeSession;
 
   // ---- resolve target (profile, cwd, project) ----
@@ -62,7 +63,7 @@ export function SessionPage() {
   // ---- live chat ----
   const live = useLiveChat(session?.liveSource === 'app' ? session.liveId : undefined);
   const prefs = getLastModel();
-  const [mode, setModeState] = useState<PermissionMode>((prefs.mode as PermissionMode) || 'default');
+  const [mode, setModeState] = useState<PermissionMode>((prefs.mode as PermissionMode) || 'auto');
   const [model, setModelState] = useState<string>(prefs.model || '');
   const [effort, setEffortState] = useState<EffortLevel>((prefs.effort as EffortLevel) || 'high');
   const effectiveModel = model || session?.model || meta?.models[0]?.value || 'claude-opus-5-5';
@@ -137,7 +138,7 @@ export function SessionPage() {
       {dialog.element}
       <SessionBar title={title} backTo={backTo} project={project?.name ?? (cwd ? shortPath(cwd) : undefined)} branch={session?.gitBranch ?? project?.branch}
         status={statusInfo} tab={tab} onTab={setTab} projectTabs={!!projectId} gitChanges={git?.isRepo ? git.files.length : undefined}
-        contextPct={ctxPct} canStop={!!live.liveId && live.state !== 'stopped'} onStop={() => live.stop()} menu={menu} />
+        contextPct={ctxPct} menu={menu} />
       <div className="flex-1 min-h-0 flex flex-col relative">
         {mounted.has('chat') && (
           <div className={tab === 'chat' ? 'flex-1 min-h-0 flex flex-col' : 'hidden'}>
@@ -146,7 +147,9 @@ export function SessionPage() {
               mode={mode} setMode={setMode} model={effectiveModel} setModel={setModel} effort={effort} setEffort={setEffort} onSend={onSend}
               profiles={isNew ? overview?.profiles.filter((pr) => pr.enabled).map((pr) => ({ id: pr.id, label: pr.label })) : undefined}
               profileId={profileId}
-              onProfile={(id) => { const n = new URLSearchParams(params); n.set('profileId', id); setParams(n, { replace: true }); }} />
+              onProfile={(id) => { const n = new URLSearchParams(params); n.set('profileId', id); setParams(n, { replace: true }); }}
+              cwd={cwd} title={title}
+              onNewSession={() => navigate(projectId ? `/new?projectId=${projectId}${profileId ? `&profileId=${profileId}` : ''}` : cwd ? `/new?cwd=${encodeURIComponent(cwd)}` : '/new')} />
           </div>
         )}
         {mounted.has('shell') && (

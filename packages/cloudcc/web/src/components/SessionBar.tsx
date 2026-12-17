@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowLeft, Brain, Ellipsis, FileCode, GitBranch, MessageSquare, Pencil, Pin, Square, Terminal } from 'lucide-react';
+import { ArrowLeft, Brain, Ellipsis, FileCode, GitBranch, MessageSquare, Pencil, Pin, Terminal } from 'lucide-react';
 import { cx } from './ui';
 
 export type SessionTab = 'chat' | 'shell' | 'files' | 'git';
@@ -16,8 +16,6 @@ export function SessionBar(p: {
   projectTabs: boolean;
   gitChanges?: number;
   contextPct?: number;
-  canStop: boolean;
-  onStop: () => void;
   menu?: { onRename?: () => void; onPin?: () => void; pinned?: boolean };
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -64,7 +62,6 @@ export function SessionBar(p: {
         {p.contextPct !== undefined && (
           <span title="Context used" className="max-[899px]:hidden inline-flex items-center gap-1.5 font-mono text-[12px] text-muted border border-line rounded-[10px] px-2.5 h-10"><Brain size={14} className="text-accent" />{p.contextPct}%</span>
         )}
-        <button type="button" aria-label="Stop session" title="Stop" disabled={!p.canStop} onClick={p.onStop} className={cx('w-10 h-10 rounded-[10px] border border-line bg-transparent text-fg items-center justify-center', p.canStop ? 'inline-flex' : 'max-[899px]:hidden inline-flex')}><Square size={15} /></button>
         {p.menu && (
           <div className="relative">
             <button type="button" aria-label="More: rename, pin" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)} className="w-10 h-10 rounded-[10px] min-[900px]:border border-line bg-transparent text-soft inline-flex items-center justify-center"><Ellipsis size={20} /></button>

@@ -1,7 +1,7 @@
 import { shortPath } from '../../lib/format';
 import { useState } from 'react';
 import {
-  Brain, Check, ChevronDown, ChevronRight, FilePlus, FileText, Globe, ListTodo, Pencil, Search, ShieldCheck, Sparkles, Terminal, TriangleAlert, Wrench,
+  Brain, Check, ChevronDown, ChevronRight, CircleStop, FilePlus, FileText, Globe, ListTodo, Pencil, Search, ShieldAlert, ShieldCheck, Sparkles, Terminal, TriangleAlert, Wrench,
 } from 'lucide-react';
 import type { Block, ChatMessage } from '@shared/api';
 import { Markdown } from '../../lib/markdown';
@@ -75,15 +75,17 @@ function ToolCard({ block, result }: { block: Extract<Block, { type: 'tool_use' 
   const added = isEdit ? (Array.isArray(block.input.edits) ? (block.input.edits as { new_string?: string }[]).reduce((a, e) => a + lineCount(str(e.new_string)), 0) : lineCount(str(block.input.new_string))) : 0;
   const removed = isEdit ? (Array.isArray(block.input.edits) ? (block.input.edits as { old_string?: string }[]).reduce((a, e) => a + lineCount(str(e.old_string)), 0) : lineCount(str(block.input.old_string))) : 0;
   const pending = !result;
+  const blocked = !!result?.isError && DENIED.test(result.content);
   return (
     <div className="border border-line rounded-xl overflow-hidden font-mono text-[12px]">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
         className="w-full flex items-center gap-2.5 px-3.5 min-h-[38px] bg-surface text-soft text-left border-0">
-        <span className={cx('inline-flex shrink-0', result?.isError ? 'text-danger' : pending ? 'text-accent animate-pulse' : 'text-ok')}>
-          {result?.isError ? <TriangleAlert size={14} /> : pending ? toolIcon(block.name) : <Check size={14} />}
+        <span className={cx('inline-flex shrink-0', blocked ? 'text-accent' : result?.isError ? 'text-danger' : pending ? 'text-accent animate-pulse' : 'text-ok')}>
+          {blocked ? <ShieldAlert size={14} /> : result?.isError ? <TriangleAlert size={14} /> : pending ? toolIcon(block.name) : <Check size={14} />}
         </span>
         <span className="text-fg shrink-0">{block.name}</span>
         <span className="text-dim truncate min-w-0 flex-1">{summary}</span>
+        {blocked && <span className="shrink-0 font-sans text-[11px] text-accent border border-accent-line rounded px-1.5">Blocked</span>}
         {isEdit && <span className="shrink-0 whitespace-nowrap"><span className="text-ok">+{added}</span> <span className="text-danger">−{removed}</span></span>}
         {open ? <ChevronDown size={14} className="shrink-0 text-dim" /> : <ChevronRight size={14} className="shrink-0 text-dim" />}
       </button>
@@ -125,6 +127,18 @@ function cleanUserText(t: string): string | null {
   return s.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '').trim() || null;
 }
 
+function NoticeLine({ tone, text }: { tone: 'info' | 'warn' | 'error'; text: string }) {
+  const color = tone === 'error' ? 'text-del' : tone === 'warn' ? 'text-accent' : 'text-muted';
+  const Icon = tone === 'error' ? TriangleAlert : tone === 'warn' ? ShieldAlert : CircleStop;
+  return (
+    <div role="status" className={cx('flex items-start gap-2 text-[13px] leading-snug pl-1', color)}>
+      <span className="text-dim font-mono select-none">⎿</span><Icon size={14} className="mt-0.5 shrink-0" /><span className="whitespace-pre-wrap break-words min-w-0">{text}</span>
+    </div>
+  );
+}
+
+const DENIED = /denied|doesn't want|does not want|rejected|Interrupted by the user|blocked/i;
+
 export function MessageList({ messages, streamingId }: { messages: ChatMessage[]; streamingId?: string }) {
   const results = new Map<string, ToolResult>();
   for (const m of messages) for (const b of m.blocks) if (b.type === 'tool_result') results.set(b.toolUseId, b);
@@ -133,10 +147,14 @@ export function MessageList({ messages, streamingId }: { messages: ChatMessage[]
     <>
       {messages.map((m) => {
         if (m.role === 'system') {
+          const notices = m.blocks.filter((b): b is Extract<Block, { type: 'notice' }> => b.type === 'notice');
+          if (notices.length) return notices.map((n, i) => <NoticeLine key={m.id + i} tone={n.tone} text={n.text} />);
           const t = m.blocks.map((b) => (b.type === 'text' ? b.text : '')).join(' ').trim();
           return t ? <div key={m.id} className="text-center text-[12px] text-dim">{t}</div> : null;
         }
         if (m.role === 'user') {
+          const raw = m.blocks.filter((b): b is Extract<Block, { type: 'text' }> => b.type === 'text').map((b) => b.text.trim()).join(' ');
+          if (/^\[Request interrupted by user/.test(raw)) return <NoticeLine key={m.id} tone="info" text="Interrupted. Tell Claude what to do instead." />;
           const texts = m.blocks.filter((b): b is Extract<Block, { type: 'text' }> => b.type === 'text').map((b) => cleanUserText(b.text)).filter(Boolean) as string[];
           const imgs = m.blocks.filter((b): b is Extract<Block, { type: 'image' }> => b.type === 'image');
           if (!texts.length && !imgs.length) return null;

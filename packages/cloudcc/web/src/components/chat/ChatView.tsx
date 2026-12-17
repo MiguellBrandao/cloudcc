@@ -23,6 +23,9 @@ export function ChatView(p: {
   profiles?: { id: string; label: string }[];
   profileId?: string;
   onProfile?: (id: string) => void;
+  cwd?: string;
+  title: string;
+  onNewSession: () => void;
 }) {
   const { live } = p;
   const scroller = useRef<HTMLDivElement>(null);
@@ -88,9 +91,28 @@ export function ChatView(p: {
         <div className="chat-col">
           <Composer meta={p.meta} running={running} disabled={false}
             mode={p.mode} onMode={p.setMode} model={p.model} onModel={p.setModel} effort={p.effort} onEffort={p.setEffort}
-            usage={live.usage} projectId={p.projectId} onSend={p.onSend} onStop={live.interrupt} />
+            usage={live.usage} projectId={p.projectId} cwd={p.cwd} profileId={p.profileId} title={p.title} messages={messages}
+            onSend={p.onSend} onStop={live.interrupt} onNewSession={p.onNewSession} onExport={() => exportMarkdown(p.title, messages)} />
         </div>
       </div>
     </div>
   );
+}
+
+/** Download the conversation as Markdown (text, tool calls and results in short). */
+function exportMarkdown(title: string, messages: ChatMessage[]) {
+  const out: string[] = [`# ${title}`, ''];
+  for (const m of messages) {
+    for (const b of m.blocks) {
+      if (b.type === 'text' && b.text.trim()) out.push(m.role === 'user' ? `**You:** ${b.text.trim()}` : b.text.trim(), '');
+      else if (b.type === 'tool_use') out.push(`> Tool: ${b.name} ${JSON.stringify(b.input).slice(0, 300)}`, '');
+      else if (b.type === 'notice') out.push(`_${b.text}_`, '');
+    }
+  }
+  const blob = new Blob([out.join('\n')], { type: 'text/markdown' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${title.replace(/[^\w.-]+/g, '-').slice(0, 60) || 'session'}.md`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }

@@ -164,12 +164,25 @@ export class LiveSession {
     this.setState('running');
   }
 
+  /** The SDK query, for read-only control requests (MCP status, commands, usage). */
+  get query(): Query { return this.q; }
+
+  /** A status line in the conversation, like Claude Code shows. */
+  notice(tone: 'info' | 'warn' | 'error', text: string) {
+    this.emit({ kind: 'message', message: { id: `notice-${crypto.randomBytes(6).toString('hex')}`, role: 'system', blocks: [{ type: 'notice', tone, text }], ts: Date.now() } });
+  }
+
+  private interruptedAt = 0;
+
   async interrupt() {
+    const wasWorking = this.state === 'running' || this.pending.size > 0;
+    this.interruptedAt = Date.now();
     for (const [id, p] of this.pending) {
       p.resolve({ behavior: 'deny', message: 'Interrupted by the user.', interrupt: true });
       this.pending.delete(id);
     }
     await this.q.interrupt().catch(() => {});
+    if (wasWorking) this.notice('info', 'Interrupted. Tell Claude what to do instead.');
   }
 
   async setMode(mode: PermissionMode) {
@@ -186,7 +199,10 @@ export class LiveSession {
     const p = this.pending.get(requestId);
     if (!p) return;
     this.pending.delete(requestId);
-    if (decision === 'deny') p.resolve({ behavior: 'deny', message: message || 'The user denied this action.' });
+    if (decision === 'deny') {
+      p.resolve({ behavior: 'deny', message: message || 'The user denied this action.' });
+      this.notice('warn', `Blocked: you denied ${p.event.toolName === 'Bash' ? 'the command' : p.event.toolName}.${message ? ` Your note: ${message}` : ''}`);
+    }
     else p.resolve({ behavior: 'allow', updatedInput: p.input, updatedPermissions: decision === 'allow_always' ? p.suggestions : undefined });
     this.emit({ kind: 'permission_resolved', requestId, decision });
     this.register();
@@ -252,6 +268,17 @@ export class LiveSession {
           }
           case 'assistant': {
             if (m.parent_tool_use_id) break; // sub-agent chatter stays inside its Task card
+            if ((m as any).error) {
+              const code = String((m as any).error);
+              const text: Record<string, string> = {
+                authentication_failed: 'Claude Code is not signed in for this profile. Run claude in a terminal and sign in.',
+                rate_limit: 'You reached a usage limit. Wait for it to reset or switch profile.',
+                billing_error: 'There is a billing problem with this account.',
+                overloaded: 'Claude is overloaded right now. Try again in a moment.',
+                max_output_tokens: 'The reply hit the maximum length and was cut off.',
+              };
+              this.notice(code === 'max_output_tokens' ? 'warn' : 'error', text[code] ?? `Claude returned an error (${code}).`);
+            }
             const apiId = (m.message as any).id ?? m.uuid;
             let msg = assistantBlocks.get(apiId);
             if (!msg) {
@@ -272,8 +299,23 @@ export class LiveSession {
             const usage = await this.q.getContextUsage().catch(() => undefined);
             this.lastUsage = { kind: 'usage', contextTokens: usage?.totalTokens ?? 0, contextWindow: usage?.maxTokens ?? 0, costUsd: (m as any).total_cost_usd };
             this.emit(this.lastUsage);
-            if (m.subtype !== 'success' && (m as any).is_error) this.setState('idle', (m as any).errors?.join?.('\n'));
-            else this.setState('idle');
+            // Internal diagnostics and the error result an interrupt produces are not news to the user.
+            const errs: string[] = ((m as any).errors ?? []).filter((x: string) => !/^\[\w+_diagnostic\]/.test(String(x)));
+            const justInterrupted = Date.now() - this.interruptedAt < 15_000;
+            if (m.subtype === 'error_max_turns') this.notice('warn', 'Stopped: the maximum number of turns was reached.');
+            else if (!justInterrupted && m.subtype !== 'success' && (m as any).is_error && errs.length && !/interrupt|abort/i.test(errs.join(' '))) this.notice('error', errs.join('\n'));
+            this.setState('idle');
+            break;
+          }
+          case 'rate_limit_event': {
+            const info = (m as any).rate_limit_info ?? {};
+            if (info.status === 'rejected' || info.status === 'allowed_warning') {
+              const when = info.resetsAt ? new Date(info.resetsAt * (info.resetsAt < 1e12 ? 1000 : 1)).toLocaleString() : '';
+              const which = info.rateLimitType === 'five_hour' ? '5-hour' : info.rateLimitType ? 'weekly' : 'usage';
+              this.notice(info.status === 'rejected' ? 'error' : 'warn', info.status === 'rejected'
+                ? `You reached your ${which} limit.${when ? ` It resets ${when}.` : ''}`
+                : `You have used ${Math.round(info.utilization ?? 0)}% of your ${which} limit.${when ? ` It resets ${when}.` : ''}`);
+            }
             break;
           }
         }
@@ -343,6 +385,12 @@ export function handleChatSocket(ws: WebSocket) {
       fail((e as Error).message, 'liveId' in msg ? (msg as { liveId?: string }).liveId : undefined);
     }
   });
+}
+
+/** A running live session in this folder for this profile, if any. */
+export function liveForCwd(profileId: string, cwd: string): Query | undefined {
+  for (const s of sessions.values()) if (s.profileId === profileId && s.cwd === cwd && s.state !== 'stopped') return s.query;
+  return undefined;
 }
 
 export function stopAllLive() {

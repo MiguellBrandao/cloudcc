@@ -38,6 +38,7 @@ import * as git from './git.js';
 import * as sys from './system.js';
 import { handleChatSocket, liveForSession } from './live.js';
 import { attachShell } from './shell.js';
+import * as insight from './insight.js';
 import { VERSION } from './version.js';
 
 const HttpError = files.HttpError;
@@ -384,6 +385,28 @@ export function createApp() {
     });
     invalidateOverview();
     return c.json({ ok: true });
+  });
+
+  // ---- Claude Code facts: plan usage, MCP servers, slash commands ----
+  const insightTarget = (c: Context) => {
+    const cfg = getConfig();
+    const enabled = cfg.profiles.filter((p) => p.enabled);
+    const fallback = enabled.find((p) => p.isDefault) ?? enabled[0];
+    const profileId = c.req.query('profileId') || (fallback ? profileIdFor(fallback.dir) : undefined);
+    if (!profileId || !enabled.some((p) => profileIdFor(p.dir) === profileId)) throw new HttpError(400, 'Unknown profile');
+    const projectId = c.req.query('projectId');
+    const cwd = projectId ? findProject(projectId)?.path : c.req.query('cwd') || os.homedir();
+    if (!cwd || !fs.existsSync(cwd)) throw new HttpError(404, 'Folder not found');
+    return { profileId, cwd };
+  };
+  app.get('/api/usage', async (c) => c.json(await insight.allUsage(c.req.query('fresh') === '1')));
+  app.get('/api/mcp', async (c) => {
+    const t = insightTarget(c);
+    try { return c.json(await insight.mcpServers(t.profileId, t.cwd)); } catch (e) { throw new HttpError(502, (e as Error).message); }
+  });
+  app.get('/api/commands', async (c) => {
+    const t = insightTarget(c);
+    try { return c.json(await insight.commands(t.profileId, t.cwd)); } catch (e) { throw new HttpError(502, (e as Error).message); }
   });
 
   app.get('/api/meta', (c) => {

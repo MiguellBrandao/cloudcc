@@ -35,6 +35,7 @@ async function start(opts: { port?: string; host?: string; open: boolean; dev?: 
   const { createServer, hooks } = await import('./server/app.js');
   const sys = await import('./server/system.js');
   const { stopAllLive } = await import('./server/live.js');
+  const { closeProbes } = await import('./server/insight.js');
 
   if (opts.port) updateConfig({ port: Number(opts.port) });
   const port = getConfig().port;
@@ -104,6 +105,7 @@ async function start(opts: { port?: string; host?: string; open: boolean; dev?: 
     if (closing) return;
     closing = true;
     stopAllLive();
+    closeProbes();
     killAllPtys();
     sys.stopRemoteProcesses();
     server.close();

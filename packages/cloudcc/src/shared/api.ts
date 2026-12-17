@@ -145,7 +145,9 @@ export type Block =
   | { type: 'thinking'; text: string }
   | { type: 'tool_use'; id: string; name: string; input: Record<string, unknown> }
   | { type: 'tool_result'; toolUseId: string; content: string; isError: boolean }
-  | { type: 'image'; mediaType: string; data?: string };
+  | { type: 'image'; mediaType: string; data?: string }
+  /** a status line in the conversation: interrupted, blocked, error, usage limit */
+  | { type: 'notice'; tone: 'info' | 'warn' | 'error'; text: string };
 
 export interface ChatMessage {
   id: string;
@@ -293,3 +295,29 @@ export interface SystemResponse {
  *  POST /api/remote/manual { publicUrl } -> SystemResponse (advanced: user runs their own proxy)
  *  POST /api/remote/disable -> SystemResponse
  */
+
+// ---- Usage, MCP servers, commands (read from Claude Code through the Agent SDK) ----
+
+export interface UsageWindow { percent: number; blocked: boolean; resetsAt?: number }
+/** GET /api/usage[?fresh=1] -> ProfileUsage[] (one per enabled profile) */
+export interface ProfileUsage {
+  profileId: string;
+  label: string;
+  plan?: string;            // pro, max, team, enterprise
+  email?: string;
+  /** false for API keys and cloud providers, where plan limits do not apply */
+  available: boolean;
+  fiveHour?: UsageWindow;
+  sevenDay?: UsageWindow;
+  sevenDayOpus?: UsageWindow;
+  sevenDaySonnet?: UsageWindow;
+  sessionCostUsd?: number;
+  error?: string;
+  checkedAt: number;
+}
+
+/** GET /api/mcp?profileId=&projectId=|cwd= -> McpServerInfo[] */
+export interface McpServerInfo { name: string; status: 'connected' | 'failed' | 'needs-auth' | 'pending' | 'disabled'; scope: string; error?: string; version?: string; tools?: number }
+
+/** GET /api/commands?profileId=&projectId=|cwd= -> CommandInfo[] */
+export interface CommandInfo { name: string; description: string; argumentHint?: string }
