@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Terminal as XTerm } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { WebLinksAddon } from '@xterm/addon-web-links';
@@ -57,6 +58,7 @@ export function TerminalView({ scope, profileId, sessionId, initialTerm, resumeR
   const [seen, setSeen] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [listOpen, setListOpen] = useState(false);
   const senders = useRef<Record<string, (d: string) => void>>({});
@@ -184,13 +186,17 @@ export function TerminalView({ scope, profileId, sessionId, initialTerm, resumeR
     <div className="relative shrink-0 flex items-center">
       <button type="button" aria-label="New terminal" title="New terminal" onClick={() => void create({ kind: 'shell' })}
         className="w-9 h-9 bg-transparent border-0 text-muted hover:text-fg inline-flex items-center justify-center rounded-md hover:bg-hover"><Plus size={16} /></button>
-      <button type="button" aria-label="More kinds of terminal" aria-expanded={menuOpen} title="More" onClick={() => setMenuOpen((v) => !v)}
+      <button type="button" aria-label="More kinds of terminal" aria-expanded={menuOpen} title="More"
+        onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenuAt({ x: r.left, y: r.bottom }); setMenuOpen((v) => !v); }}
         className="w-6 h-9 bg-transparent border-0 text-muted hover:text-fg inline-flex items-center justify-center rounded-md hover:bg-hover"><ChevronDown size={14} /></button>
-      {menuOpen && !mobile && (
+      {/* drawn over the page: the tab strip scrolls sideways and would clip it */}
+      {menuOpen && !mobile && menuAt && createPortal(
         <>
-          <div className="fixed inset-0 z-30" onMouseDown={() => setMenuOpen(false)} />
-          <div className="absolute left-0 top-full mt-1 z-40 w-72 bg-surface border border-line2 rounded-xl shadow-2xl">{menuItems}</div>
-        </>
+          <div className="fixed inset-0 z-[70]" onMouseDown={() => setMenuOpen(false)} />
+          <div className="fixed z-[71] w-72 bg-surface border border-line2 rounded-xl shadow-2xl"
+            style={{ left: Math.min(menuAt.x, window.innerWidth - 300), top: menuAt.y + 4 }}>{menuItems}</div>
+        </>,
+        document.body,
       )}
     </div>
   );
