@@ -113,8 +113,19 @@
       "step3": "如果沒看到，請在 Chrome (Android) 或 Safari (iPhone) 中開啟 CloudCC。"
     },
     "notifyTip": "安裝後，從主畫面開啟 CloudCC，並在設定中開啟通知。",
-    "httpsTitle": "需要先有安全位址",
-    "httpsText": "你是用一般的 http:// 位址開啟 CloudCC。安裝 App 和接收通知都需要 HTTPS。請在電腦上設定 Tailscale 或 Cloudflare Tunnel，然後在手機上開啟 https:// 位址。",
-    "httpsAction": "開啟遠端存取"
+    "httpsAction": "開啟遠端存取",
+    "cardTextHttp": "從主畫面像 App 一樣全螢幕開啟。",
+    "androidHttp": {
+      "step2": "點選<b>加到主畫面</b>。",
+      "step3": "點選<b>新增</b>。捷徑會在 Chrome 中開啟 CloudCC。"
+    },
+    "http": {
+      "iosTitle": "可透過 http:// 安裝，但沒有通知",
+      "iosText": "使用這個 http:// 位址也能加入主畫面，CloudCC 會像 App 一樣開啟。通知需要 HTTPS：請設定 Tailscale 或 Cloudflare Tunnel，改加入 https:// 位址。",
+      "androidTitle": "透過 http:// Chrome 只能加入捷徑",
+      "androidText": "使用一般的 http:// 位址時，Chrome 只能加入在瀏覽器中開啟 CloudCC 的捷徑，不是完整的 App，也沒有通知。若兩者都要，請設定 Tailscale 或 Cloudflare Tunnel 並開啟 https:// 位址。",
+      "otherTitle": "通知需要 HTTPS",
+      "otherText": "你可以用這個 http:// 位址把 CloudCC 加入主畫面。若要接收通知，請設定 Tailscale 或 Cloudflare Tunnel 並開啟 https:// 位址。"
+    }
   }
 }

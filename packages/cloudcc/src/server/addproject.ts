@@ -140,6 +140,41 @@ export function projectsDir() {
   return getConfig().projectsDir || path.join(os.homedir(), 'Projects');
 }
 
+/** Folders that hold projects but are too broad to suggest as the place for a new one. */
+function tooBroad(dir: string) {
+  if (path.parse(dir).root === dir || isBlocked(dir)) return true;
+  const n = norm(dir);
+  return [os.homedir(), '/Volumes', '/Users', '/home', '/mnt', '/media', '/private', '/tmp', '/private/tmp'].some((x) => norm(x) === n);
+}
+
+/** The folder most of the person's projects live in (the most recent one wins a tie). */
+function commonParent(): string | undefined {
+  const counts = new Map<string, { dir: string; n: number; last: number }>();
+  for (const p of buildOverview().projects) {
+    const dir = path.dirname(p.path);
+    const k = norm(dir);
+    const c = counts.get(k) ?? { dir, n: 0, last: 0 };
+    c.n += 1;
+    c.last = Math.max(c.last, p.lastActivity || 0);
+    counts.set(k, c);
+  }
+  const ranked = [...counts.values()].sort((a, b) => b.n - a.n || b.last - a.last);
+  for (const c of ranked) {
+    if (tooBroad(c.dir)) continue;
+    try { if (fs.statSync(c.dir).isDirectory()) return c.dir; } catch { /* gone */ }
+  }
+  return undefined;
+}
+
+/** Where clones and new projects go by default: the Projects folder from Settings, else where most projects live, else ~/Projects. */
+export function defaultParent(): { path: string; from: PlacesResponse['defaultParentFrom'] } {
+  const set = getConfig().projectsDir;
+  if (set) return { path: set, from: 'setting' };
+  const common = commonParent();
+  if (common) return { path: common, from: 'common' };
+  return { path: path.join(os.homedir(), 'Projects'), from: 'default' };
+}
+
 function saveProject(real: string): AddProjectResult {
   updateConfig((c) => {
     const list = (c.savedProjects ??= []);
@@ -167,8 +202,20 @@ function crumbsFor(real: string) {
   return out;
 }
 
-export function browse(input: string | undefined, showHidden: boolean): BrowseResponse {
-  const real = checkFolder(input || os.homedir());
+export function browse(input: string | undefined, showHidden: boolean, allowMissing = false): BrowseResponse {
+  let real: string;
+  let missing: string[] | undefined;
+  try {
+    real = checkFolder(input || os.homedir());
+  } catch (e) {
+    // A folder that does not exist yet (a parent for a clone): open its nearest existing ancestor instead.
+    if (!allowMissing || !input || !(e instanceof HttpError) || e.code !== 'folderNotFound') throw e;
+    let up = path.resolve(expand(input));
+    const parts: string[] = [];
+    while (!fs.existsSync(up) && path.dirname(up) !== up) { parts.unshift(path.basename(up)); up = path.dirname(up); }
+    real = checkFolder(up);
+    missing = parts.length ? parts : undefined;
+  }
   const ids = projectIdsByPath();
   const entries: BrowseEntry[] = [];
   let truncated = false;
@@ -201,6 +248,8 @@ export function browse(input: string | undefined, showHidden: boolean): BrowseRe
     projectId: ids.get(real),
     refused: notAddable(real) ? 'systemFolder' : undefined,
     truncated: truncated || undefined,
+    missing,
+    target: missing ? path.join(real, ...missing) : undefined,
   };
 }
 
@@ -248,7 +297,11 @@ export function places(): PlacesResponse {
     recent.push({ kind: 'recent', name: path.basename(dir) || dir, path: dir });
     if (recent.length >= 6) break;
   }
-  return { home, projectsDir: pd, projectsDirDefault: !getConfig().projectsDir, sep: path.sep, places: out, recent };
+  const def = defaultParent();
+  return {
+    home, projectsDir: pd, projectsDirDefault: !getConfig().projectsDir, defaultParent: def.path, defaultParentFrom: def.from,
+    defaultParentExists: fs.existsSync(def.path), sep: path.sep, places: out, recent,
+  };
 }
 
 // ---------------- add, create, remove ----------------
@@ -262,7 +315,7 @@ export function addFolder(input: string): AddProjectResult {
 export async function createProject(body: { name?: string; parent?: string; gitInit?: boolean; readme?: boolean }): Promise<AddProjectResult> {
   const name = checkName(body.name);
   if (body.gitInit && !(await commandExists('git'))) throw new HttpError(400, 'Git is not installed on this computer', 'gitMissing');
-  const parent = ensureParent(body.parent || projectsDir());
+  const parent = ensureParent(body.parent || defaultParent().path);
   const target = checkTarget(parent, name);
   fs.mkdirSync(target, { recursive: true });
   const real = fs.realpathSync(target);
@@ -392,7 +445,7 @@ export async function startClone(body: { url?: string; parent?: string; name?: s
   if (!(await commandExists('git'))) throw new HttpError(400, 'Git is not installed on this computer', 'gitMissing');
   const { url, host, https } = checkUrl(body.url);
   const name = checkName(body.name?.trim() || nameFromUrl(url));
-  const parent = ensureParent(body.parent || projectsDir());
+  const parent = ensureParent(body.parent || defaultParent().path);
   const target = checkTarget(parent, name);
   for (const j of jobs.values()) {
     if (j.state === 'running' && j.target === target) throw new HttpError(409, `The folder ${name} already exists and is not empty`, 'targetNotEmpty', { name });
@@ -498,7 +551,7 @@ export function cancelClone(id: string): CloneJob {
 
 export function addProjectRoutes(app: Hono) {
   app.get('/api/add-project/places', (c) => c.json(places()));
-  app.get('/api/add-project/browse', (c) => c.json(browse(c.req.query('path') || undefined, c.req.query('hidden') === '1')));
+  app.get('/api/add-project/browse', (c) => c.json(browse(c.req.query('path') || undefined, c.req.query('hidden') === '1', c.req.query('create') === '1')));
   app.post('/api/add-project/folder', async (c) => {
     const { path: p } = await c.req.json<{ path: string }>();
     return c.json(addFolder(p ?? ''));

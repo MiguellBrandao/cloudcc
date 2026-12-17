@@ -113,8 +113,19 @@
       "step3": "If you do not see it, open CloudCC in Chrome (Android) or Safari (iPhone)."
     },
     "notifyTip": "After installing, open CloudCC from the Home Screen and turn on notifications in Settings.",
-    "httpsTitle": "A secure address is needed first",
-    "httpsText": "You opened CloudCC with a plain http:// address. Installing the app and getting notifications needs HTTPS. Set up Tailscale or a Cloudflare Tunnel on your computer, then open the https:// address on your phone.",
-    "httpsAction": "Open Remote access"
+    "httpsAction": "Open Remote access",
+    "cardTextHttp": "Open it from your Home Screen like an app, full screen.",
+    "androidHttp": {
+      "step2": "Tap <b>Add to Home screen</b>.",
+      "step3": "Tap <b>Add</b>. The shortcut opens CloudCC in Chrome."
+    },
+    "http": {
+      "iosTitle": "Installs over http://, without notifications",
+      "iosText": "Add to Home Screen works with this http:// address and CloudCC opens like an app. Notifications need HTTPS: set up Tailscale or a Cloudflare Tunnel, then add the https:// address instead.",
+      "androidTitle": "Over http:// Chrome only adds a shortcut",
+      "androidText": "With a plain http:// address Chrome can add a shortcut that opens CloudCC in the browser, but not the full app, and there are no notifications. For both, set up Tailscale or a Cloudflare Tunnel and open the https:// address.",
+      "otherTitle": "Notifications need HTTPS",
+      "otherText": "You can add CloudCC to your Home Screen with this http:// address. To get notifications, set up Tailscale or a Cloudflare Tunnel and open the https:// address."
+    }
   }
 }

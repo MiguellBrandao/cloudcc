@@ -30,7 +30,10 @@
     "alreadyProject": "이미 CloudCC 프로젝트예요",
     "isRepo": "Git 저장소",
     "notRepo": "git이 없는 폴더",
-    "refused": "이 폴더는 프로젝트가 될 수 없어요. 안에 있는 폴더를 열어 주세요."
+    "refused": "이 폴더는 프로젝트가 될 수 없어요. 안에 있는 폴더를 열어 주세요.",
+    "willBeCreated": "생성됩니다",
+    "missingNote": "<b>{{name}}</b>은(는) 아직 {{parent}}에 없어요. 프로젝트를 클론하거나 만들 때 생성돼요.",
+    "startFallback": "{{path}}을(를) 열 수 없어서 홈 폴더를 보여 드려요."
   },
   "clone": {
     "title": "저장소 클론",
@@ -71,7 +74,13 @@
     "failed": "클론에 실패했어요",
     "tryAgain": "다시 시도",
     "done": "클론했어요. 프로젝트를 여는 중…",
-    "details": "자세히"
+    "details": "자세히",
+    "parentFrom": {
+      "setting": "설정에 지정한 프로젝트 폴더예요.",
+      "common": "추천: 대부분의 프로젝트가 있는 곳이에요.",
+      "default": "기본 프로젝트 폴더예요."
+    },
+    "parentCreated": "없으면 생성돼요."
   },
   "create": {
     "title": "새 프로젝트",
@@ -95,7 +104,7 @@
   },
   "settings": {
     "title": "프로젝트 폴더",
-    "desc": "클론과 새 프로젝트가 저장되는 곳이에요. 비워 두면 ~/Projects를 사용해요.",
+    "desc": "클론과 새 프로젝트가 저장되는 곳이에요. 비워 두면 대부분의 프로젝트가 있는 폴더나 ~/Projects를 사용해요.",
     "save": "저장",
     "saved": "프로젝트 폴더를 저장했어요"
   },

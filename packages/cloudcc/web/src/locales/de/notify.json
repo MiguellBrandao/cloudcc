@@ -113,8 +113,19 @@
       "step3": "Wenn du das nicht siehst, öffne CloudCC in Chrome (Android) oder Safari (iPhone)."
     },
     "notifyTip": "Öffne CloudCC nach der Installation vom Home-Bildschirm und schalte die Benachrichtigungen in den Einstellungen ein.",
-    "httpsTitle": "Zuerst braucht es eine sichere Adresse",
-    "httpsText": "Du hast CloudCC über eine einfache http://-Adresse geöffnet. Für die App-Installation und Benachrichtigungen ist HTTPS nötig. Richte Tailscale oder einen Cloudflare Tunnel auf deinem Computer ein und öffne dann die https://-Adresse auf deinem Handy.",
-    "httpsAction": "Fernzugriff öffnen"
+    "httpsAction": "Fernzugriff öffnen",
+    "cardTextHttp": "Öffne es vom Home-Bildschirm wie eine App, im Vollbild.",
+    "androidHttp": {
+      "step2": "Tippe auf <b>Zum Startbildschirm hinzufügen</b>.",
+      "step3": "Tippe auf <b>Hinzufügen</b>. Die Verknüpfung öffnet CloudCC in Chrome."
+    },
+    "http": {
+      "iosTitle": "Installiert über http://, ohne Mitteilungen",
+      "iosText": "„Zum Home-Bildschirm“ funktioniert mit dieser http://-Adresse und CloudCC öffnet sich wie eine App. Mitteilungen brauchen HTTPS: richte Tailscale oder einen Cloudflare Tunnel ein und füge stattdessen die https://-Adresse hinzu.",
+      "androidTitle": "Über http:// legt Chrome nur eine Verknüpfung an",
+      "androidText": "Mit einer einfachen http://-Adresse kann Chrome eine Verknüpfung anlegen, die CloudCC im Browser öffnet, aber nicht die volle App, und es gibt keine Mitteilungen. Für beides richte Tailscale oder einen Cloudflare Tunnel ein und öffne die https://-Adresse.",
+      "otherTitle": "Mitteilungen brauchen HTTPS",
+      "otherText": "Du kannst CloudCC mit dieser http://-Adresse zum Startbildschirm hinzufügen. Für Mitteilungen richte Tailscale oder einen Cloudflare Tunnel ein und öffne die https://-Adresse."
+    }
   }
 }

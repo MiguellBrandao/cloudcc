@@ -113,8 +113,19 @@
       "step3": "Jika tidak terlihat, buka CloudCC di Chrome (Android) atau Safari (iPhone)."
     },
     "notifyTip": "Setelah menginstal, buka CloudCC dari Layar Utama dan aktifkan notifikasi di Pengaturan.",
-    "httpsTitle": "Perlu alamat aman terlebih dahulu",
-    "httpsText": "Kamu membuka CloudCC dengan alamat http:// biasa. Menginstal aplikasi dan menerima notifikasi butuh HTTPS. Atur Tailscale atau Cloudflare Tunnel di komputermu, lalu buka alamat https:// di ponselmu.",
-    "httpsAction": "Buka Akses jarak jauh"
+    "httpsAction": "Buka Akses jarak jauh",
+    "cardTextHttp": "Buka dari Layar Utama seperti aplikasi, layar penuh.",
+    "androidHttp": {
+      "step2": "Ketuk <b>Tambahkan ke Layar utama</b>.",
+      "step3": "Ketuk <b>Tambahkan</b>. Pintasan ini membuka CloudCC di Chrome."
+    },
+    "http": {
+      "iosTitle": "Bisa dipasang lewat http://, tanpa notifikasi",
+      "iosText": "Tambahkan ke Layar Utama bisa dengan alamat http:// ini dan CloudCC terbuka seperti aplikasi. Notifikasi butuh HTTPS: siapkan Tailscale atau Cloudflare Tunnel, lalu tambahkan alamat https:// sebagai gantinya.",
+      "androidTitle": "Lewat http://, Chrome hanya menambahkan pintasan",
+      "androidText": "Dengan alamat http:// biasa, Chrome bisa menambahkan pintasan yang membuka CloudCC di browser, tapi bukan aplikasi penuh, dan tidak ada notifikasi. Untuk keduanya, siapkan Tailscale atau Cloudflare Tunnel dan buka alamat https://.",
+      "otherTitle": "Notifikasi butuh HTTPS",
+      "otherText": "Kamu bisa menambahkan CloudCC ke Layar Utama dengan alamat http:// ini. Untuk menerima notifikasi, siapkan Tailscale atau Cloudflare Tunnel dan buka alamat https://."
+    }
   }
 }

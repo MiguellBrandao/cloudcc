@@ -30,7 +30,10 @@
     "alreadyProject": "Schon ein Projekt in CloudCC",
     "isRepo": "Git-Repository",
     "notRepo": "Ordner ohne Git",
-    "refused": "Dieser Ordner kann kein Projekt sein. Öffne einen der Ordner darin."
+    "refused": "Dieser Ordner kann kein Projekt sein. Öffne einen der Ordner darin.",
+    "willBeCreated": "Wird erstellt",
+    "missingNote": "<b>{{name}}</b> gibt es in {{parent}} noch nicht. Der Ordner wird erstellt, wenn du das Projekt klonst oder anlegst.",
+    "startFallback": "{{path}} ließ sich nicht öffnen, deshalb siehst du deinen Benutzerordner."
   },
   "clone": {
     "title": "Repository klonen",
@@ -71,7 +74,13 @@
     "failed": "Das Klonen ist fehlgeschlagen",
     "tryAgain": "Erneut versuchen",
     "done": "Geklont. Das Projekt wird geöffnet…",
-    "details": "Details"
+    "details": "Details",
+    "parentFrom": {
+      "setting": "Dein Projektordner aus den Einstellungen.",
+      "common": "Vorschlag: wo die meisten deiner Projekte liegen.",
+      "default": "Der Standard-Projektordner."
+    },
+    "parentCreated": "Er wird erstellt, falls er fehlt."
   },
   "create": {
     "title": "Neues Projekt",
@@ -95,7 +104,7 @@
   },
   "settings": {
     "title": "Projektordner",
-    "desc": "Hier landen Klone und neue Projekte. Leer lassen, um ~/Projects zu verwenden.",
+    "desc": "Wohin Klone und neue Projekte kommen. Leer lassen, um den Ordner zu nutzen, in dem die meisten deiner Projekte liegen, oder ~/Projects.",
     "save": "Speichern",
     "saved": "Projektordner gespeichert"
   },

@@ -30,7 +30,10 @@
     "alreadyProject": "Já é um projeto no CloudCC",
     "isRepo": "Repositório Git",
     "notRepo": "Pasta sem git",
-    "refused": "Esta pasta não pode ser um projeto. Abre uma das pastas que estão dentro dela."
+    "refused": "Esta pasta não pode ser um projeto. Abre uma das pastas que estão dentro dela.",
+    "willBeCreated": "Vai ser criada",
+    "missingNote": "<b>{{name}}</b> ainda não existe em {{parent}}. É criada quando clonares ou criares o projeto.",
+    "startFallback": "Não foi possível abrir {{path}}, por isso mostramos a tua pasta pessoal."
   },
   "clone": {
     "title": "Clonar um repositório",
@@ -71,7 +74,13 @@
     "failed": "A clonagem falhou",
     "tryAgain": "Tentar de novo",
     "done": "Clonado. A abrir o projeto…",
-    "details": "Detalhes"
+    "details": "Detalhes",
+    "parentFrom": {
+      "setting": "A tua pasta de projetos das Definições.",
+      "common": "Sugestão: onde está a maioria dos teus projetos.",
+      "default": "A pasta de projetos predefinida."
+    },
+    "parentCreated": "É criada se não existir."
   },
   "create": {
     "title": "Novo projeto",
@@ -95,7 +104,7 @@
   },
   "settings": {
     "title": "Pasta de projetos",
-    "desc": "Onde ficam os clones e os projetos novos. Deixa vazio para usar ~/Projects.",
+    "desc": "Onde ficam os clones e os projetos novos. Deixa vazio para usar a pasta onde está a maioria dos teus projetos, ou ~/Projects.",
     "save": "Guardar",
     "saved": "Pasta de projetos guardada"
   },

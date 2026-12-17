@@ -2,7 +2,8 @@ import { setToolBaseDir } from '../components/chat/Transcript';
 import { AddProjectButton } from '../components/AddProject';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { ArrowLeft, Folder, House, Search } from 'lucide-react';
+import { ArrowLeft, ChevronRight, GitBranch, House, MessageSquare, MessageSquarePlus, Pin } from 'lucide-react';
+import { Page, ProjectGrid, SearchBox, SectionTitle } from '../components/lists';
 import type { TerminalInfo, Attachment, EffortLevel, GitStatusResponse, PermissionMode, ProjectDetailResponse, TranscriptResponse } from '@shared/api';
 import { api, errMsg, qs } from '../lib/api';
 import { useApp } from '../lib/appContext';
@@ -211,36 +212,59 @@ function NewSessionPicker() {
   const ql = q.trim().toLowerCase();
   const projects = (overview?.projects ?? [])
     .filter((p) => (profileFilter === 'all' || p.profileIds.includes(profileFilter)) && (!ql || p.name.toLowerCase().includes(ql) || p.path.toLowerCase().includes(ql)))
-    .sort((a, b) => b.lastActivity - a.lastActivity);
+    .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.lastActivity - a.lastActivity);
   return (
-    <div className="flex-1 flex flex-col min-h-0">
-      <header className="flex items-center gap-3 px-3 min-[900px]:px-8 pb-3 pt-[max(10px,env(safe-area-inset-top))] min-[900px]:pt-6 border-b border-line shrink-0">
-        <Link to="/" aria-label={t('common:actions.back')} className="w-10 h-10 rounded-[10px] min-[900px]:border border-line text-fg inline-flex items-center justify-center shrink-0"><ArrowLeft size={20} /></Link>
-        <div className="min-w-0"><h1 className="m-0 font-display text-[20px] min-[900px]:text-[24px] font-bold">{t('session.newTitle')}</h1><div className="text-[13px] text-muted">{t('picker.where')}</div></div>
+    <div className="flex flex-col">
+      {/* phone: a compact header with a way back (there is no tab bar on this screen) */}
+      <header className="min-[900px]:hidden flex items-center gap-3 px-3 pb-1 pt-[max(10px,env(safe-area-inset-top))] shrink-0">
+        <Link to="/" aria-label={t('common:actions.back')} className="w-10 h-10 rounded-[10px] text-fg inline-flex items-center justify-center shrink-0"><ArrowLeft size={20} /></Link>
+        <div className="min-w-0"><h1 className="m-0 font-display text-[20px] font-bold">{t('session.newTitle')}</h1><div className="text-[13px] text-muted truncate">{t('picker.where')}</div></div>
       </header>
-      <div className="flex-1 overflow-y-auto px-4 min-[900px]:px-8 py-4 flex flex-col gap-3 max-w-[900px] w-full box-border">
-        <label className="flex items-center gap-2.5 bg-surface border border-line rounded-[12px] px-3.5 min-h-12 text-muted focus-within:border-accent">
-          <Search size={17} /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('picker.findPlaceholder')} aria-label={t('picker.find')} className="flex-1 min-w-0 bg-transparent border-0 outline-none focus-visible:outline-none text-fg text-[15px]" />
-        </label>
-        {status.homeDir && !ql && (
-          <button type="button" onClick={() => navigate(`/new?cwd=${encodeURIComponent(status.homeDir!)}`, { replace: true })}
-            className="text-left flex items-center gap-3.5 bg-surface border border-line hover:border-line3 rounded-2xl px-4 py-3 text-fg">
-            <span className="w-10 h-10 rounded-xl bg-chip inline-flex items-center justify-center text-soft shrink-0"><House size={18} /></span>
-            <span className="flex-1 min-w-0"><span className="block font-semibold">{t('picker.home')}</span><span className="block text-[13px] text-muted truncate">{t('picker.homeHint', { path: shortPath(status.homeDir) })}</span></span>
-          </button>
+      <Page>
+        <div className="flex flex-wrap gap-x-6 gap-y-3 items-center">
+          <div className="max-[899px]:hidden flex-[1_1_260px] min-w-0">
+            <h1 className="m-0 flex items-center gap-2.5 font-display text-[clamp(24px,2.4vw,32px)] tracking-tight"><MessageSquarePlus size={26} className="text-muted" />{t('session.newTitle')}</h1>
+            <div className="text-[14px] text-muted mt-1">{t('picker.where')}</div>
+          </div>
+          <SearchBox value={q} onChange={setQ} placeholder={t('picker.findPlaceholder')} className="max-[899px]:flex-[1_1_100%]" />
+        </div>
+        {!ql && (
+          <div className="grid gap-3.5 min-[700px]:grid-cols-2">
+            {status.homeDir && (
+              <button type="button" onClick={() => navigate(`/new?cwd=${encodeURIComponent(status.homeDir!)}`, { replace: true })}
+                className="text-left flex items-center gap-4 bg-surface border border-line hover:border-line3 rounded-[14px] p-4 min-[900px]:p-5 text-fg transition-colors min-w-0">
+                <span className="w-11 h-11 min-[900px]:w-12 min-[900px]:h-12 rounded-xl bg-chip inline-flex items-center justify-center text-soft shrink-0"><House size={20} /></span>
+                <span className="flex-1 min-w-0"><span className="block font-semibold text-[15.5px]">{t('picker.home')}</span><span className="block text-[13px] text-muted">{t('picker.homeHint', { path: shortPath(status.homeDir) })}</span></span>
+                <ChevronRight size={18} className="text-dim shrink-0" />
+              </button>
+            )}
+            <AddProjectButton variant="card" />
+          </div>
         )}
-        <div className="text-[12px] uppercase tracking-[.1em] text-dim mt-1">{t('picker.projects')}</div>
-        {!ql && <AddProjectButton variant="row" />}
-        {projects.map((p) => (
-          <button key={p.id} type="button" onClick={() => navigate(`/new?projectId=${p.id}`, { replace: true })}
-            className="text-left flex items-center gap-3.5 bg-surface border border-line hover:border-line3 rounded-2xl px-4 py-3 text-fg">
-            <span className="w-10 h-10 rounded-xl bg-chip inline-flex items-center justify-center font-display font-bold text-[17px] shrink-0" style={{ color: tintFor(p.name) }}>{p.name[0]?.toUpperCase()}</span>
-            <span className="flex-1 min-w-0"><span className="block font-semibold truncate">{p.name}</span><span className="block text-[13px] text-muted truncate">{shortPath(p.path)} · {timeAgo(p.lastActivity)}</span></span>
-            <Folder size={16} className="text-dim shrink-0" />
-          </button>
-        ))}
-        {projects.length === 0 && <div className="text-[14px] text-muted py-6 text-center">{t('picker.none')}</div>}
-      </div>
+        <SectionTitle right={<span className="text-[13px] text-dim">{projects.length}</span>}>{t('picker.projects')}</SectionTitle>
+        {projects.length ? (
+          <ProjectGrid>
+            {projects.map((p) => (
+              <button key={p.id} type="button" onClick={() => navigate(`/new?projectId=${p.id}`, { replace: true })}
+                className="text-left text-fg bg-surface border border-line rounded-[14px] p-4 flex flex-col gap-3 hover:border-line3 transition-colors min-w-0">
+                <span className="flex items-center gap-2.5 min-w-0 w-full">
+                  <span className="w-[34px] h-[34px] rounded-[9px] bg-chip inline-flex items-center justify-center font-display font-bold shrink-0" style={{ color: tintFor(p.name) }}>{p.name[0]?.toUpperCase()}</span>
+                  <span className="flex-1 min-w-0 font-semibold text-[16px] truncate">{p.name}</span>
+                  {p.pinned && <Pin size={14} className="text-muted shrink-0" />}
+                </span>
+                <span className="block w-full font-mono text-[12px] text-dim truncate">{shortPath(p.path)}</span>
+                <span className="flex items-center gap-3.5 text-[13px] text-muted min-w-0 w-full">
+                  <span className="inline-flex items-center gap-1.5"><MessageSquare size={13} />{p.sessionCount}</span>
+                  {p.branch && <span className="inline-flex items-center gap-1.5 min-w-0"><GitBranch size={13} className="shrink-0" /><span className="truncate">{p.branch}</span></span>}
+                  <span className="ml-auto whitespace-nowrap">{timeAgo(p.lastActivity)}</span>
+                </span>
+              </button>
+            ))}
+          </ProjectGrid>
+        ) : (
+          <div className="text-[14px] text-muted py-10 text-center border border-dashed border-line rounded-[14px]">{t('picker.none')}</div>
+        )}
+      </Page>
     </div>
   );
 }

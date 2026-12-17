@@ -17,7 +17,7 @@ import { Badge, Button, Card, cx, ErrorNote, Notice, Spinner, TextInput } from '
 type View = 'choose' | 'folder' | 'clone' | 'new';
 
 /** The "Add project" button and its dialog. */
-export function AddProjectButton({ variant = 'header', onOpen }: { variant?: 'header' | 'row'; onOpen?: () => void }) {
+export function AddProjectButton({ variant = 'header', onOpen }: { variant?: 'header' | 'row' | 'card'; onOpen?: () => void }) {
   const { t } = useTranslation('addProject');
   const [open, setOpen] = useState(false);
   const show = () => { onOpen?.(); setOpen(true); };
@@ -27,6 +27,13 @@ export function AddProjectButton({ variant = 'header', onOpen }: { variant?: 'he
         <button type="button" onClick={show}
           className="shrink-0 inline-flex items-center justify-center gap-2 bg-surface text-fg border border-line hover:bg-raised rounded-[10px] px-4 min-h-11 text-[14px] font-semibold max-[699px]:flex-1">
           <FolderPlus size={16} />{t('button')}
+        </button>
+      ) : variant === 'card' ? (
+        <button type="button" onClick={show}
+          className="text-left flex items-center gap-4 bg-transparent border border-dashed border-line3 hover:border-accent hover:bg-surface rounded-[14px] p-4 min-[900px]:p-5 text-fg transition-colors min-w-0">
+          <span className="w-11 h-11 min-[900px]:w-12 min-[900px]:h-12 rounded-xl bg-accent-bg border border-accent-line inline-flex items-center justify-center text-accent shrink-0"><FolderPlus size={20} /></span>
+          <span className="flex-1 min-w-0"><span className="block font-semibold text-[15.5px]">{t('picker.add')}</span><span className="block text-[13px] text-muted">{t('picker.addDesc')}</span></span>
+          <ChevronRight size={18} className="text-dim shrink-0" />
         </button>
       ) : (
         <button type="button" onClick={show}
@@ -70,10 +77,11 @@ export function AddProjectDialog({ onClose }: { onClose: () => void }) {
   );
 
   return (
-    <FloatBox place="center" width={view === 'choose' && !picking ? 520 : 720} tall title={title} onClose={close} bodyClass="min-h-0">
-      {picking ? (
-        <FolderBrowser places={places} start={picking.start} mode="pick" onPick={(p) => { picking.onPick(p); setPicking(null); }} />
-      ) : view === 'choose' ? (
+    <FloatBox place="center" width={view === 'choose' ? 520 : 720} tall title={title} onClose={close} bodyClass="min-h-0">
+      {/* The clone and new forms stay mounted (hidden) under the picker, so what was typed and the picked folder survive. */}
+      {picking && <FolderBrowser places={places} start={picking.start} mode="pick" onPick={(p) => { picking.onPick(p); setPicking(null); }} />}
+      <div className={cx('flex flex-col min-h-0 flex-1', picking && 'hidden')}>
+      {view === 'choose' ? (
         <div className="flex flex-col gap-2.5 px-4 pb-4 pt-1 overflow-y-auto">
           {([
             ['folder', <FolderOpen size={20} />, t('choose.folder'), t('choose.folderDesc')],
@@ -95,6 +103,7 @@ export function AddProjectDialog({ onClose }: { onClose: () => void }) {
       ) : (
         <NewForm places={places} onPickParent={(start, onPick) => setPicking({ start, onPick })} onDone={opened} />
       )}
+      </div>
     </FloatBox>
   );
 }
@@ -122,22 +131,34 @@ function FolderBrowser({ places, start, mode, onPick, onAdded }:
   // keep the current folder in view at the end of long breadcrumbs
   useEffect(() => { const n = crumbsRef.current; if (n) n.scrollLeft = n.scrollWidth; }, [dir?.path]);
 
-  const go = useCallback(async (p?: string, showHidden = hidden) => {
+  const [startNote, setStartNote] = useState<string | null>(null);
+  const go = useCallback(async (p?: string, showHidden = hidden): Promise<boolean> => {
     setLoading(true);
     setError(null);
+    setStartNote(null);
     try {
-      const d = await api.get<BrowseResponse>('/api/add-project/browse' + qs({ path: p, hidden: showHidden ? 1 : undefined }));
+      // when picking a parent, a folder that does not exist yet opens at its nearest existing folder
+      const d = await api.get<BrowseResponse>('/api/add-project/browse' + qs({ path: p, hidden: showHidden ? 1 : undefined, create: mode === 'pick' ? 1 : undefined }));
       setDir(d);
-      setTyped(d.path);
+      setTyped(d.target ?? d.path);
       listRef.current?.scrollTo({ top: 0 });
+      return true;
     } catch (e) {
       setError(errMsg(e));
+      return false;
     } finally {
       setLoading(false);
     }
-  }, [hidden]);
+  }, [hidden, mode]);
 
-  useEffect(() => { void go(start); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // The first view is never an empty error: a start folder that cannot be opened falls back to the home folder.
+  useEffect(() => {
+    void go(start).then(async (ok) => {
+      if (ok || !start) return;
+      const msg = t('browse.startFallback', { path: shortPath(start) });
+      if (await go(undefined)) setStartNote(msg);
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const add = async () => {
     if (!dir) return;
@@ -190,7 +211,13 @@ function FolderBrowser({ places, start, mode, onPick, onAdded }:
                 <span key={c.path} className="inline-flex items-center">
                   {i > 0 && <ChevronRight size={13} className="text-dim" />}
                   <button type="button" onClick={() => void go(c.path)}
-                    className={cx('bg-transparent border-0 px-1.5 min-h-8 rounded-md hover:bg-hover', i === dir.crumbs.length - 1 ? 'text-fg font-medium' : 'text-muted')}>{c.name}</button>
+                    className={cx('bg-transparent border-0 px-1.5 min-h-8 rounded-md hover:bg-hover', i === dir.crumbs.length - 1 && !dir.missing ? 'text-fg font-medium' : 'text-muted')}>{c.name}</button>
+                </span>
+              ))}
+              {dir.missing?.map((m, i) => (
+                <span key={i} className="inline-flex items-center" title={t('browse.willBeCreated')}>
+                  <ChevronRight size={13} className="text-dim" />
+                  <span className="inline-flex items-center gap-1 px-1.5 min-h-7 rounded-md border border-dashed border-accent text-accent font-medium"><FolderPlus size={12} />{m}</span>
                 </span>
               ))}
             </nav>
@@ -203,6 +230,12 @@ function FolderBrowser({ places, start, mode, onPick, onAdded }:
       </div>
       <div ref={listRef} className="h-[min(340px,38dvh)] shrink-0 overflow-y-auto border-y border-line bg-sunken">
         {!dir && loading && <div className="p-6 flex justify-center"><Spinner /></div>}
+        {dir?.missing && mode === 'pick' && (
+          <div className="flex items-start gap-2.5 px-4 py-3 border-b border-line bg-accent-bg text-[13px] text-soft">
+            <FolderPlus size={15} className="text-accent shrink-0 mt-0.5" />
+            <span className="min-w-0"><Trans t={t} i18nKey="browse.missingNote" values={{ name: dir.missing.join(places?.sep ?? '/'), parent: shortPath(dir.path) }} components={{ b: <b className="font-semibold text-fg" /> }} /></span>
+          </div>
+        )}
         {dir && dir.entries.length === 0 && <div className="p-6 text-center text-[14px] text-muted">{t('browse.empty')}</div>}
         {dir?.entries.map((e) => (
           <button key={e.path} type="button" onClick={() => void go(e.path)}
@@ -217,19 +250,21 @@ function FolderBrowser({ places, start, mode, onPick, onAdded }:
         {dir?.truncated && <div className="p-3 text-center text-[12px] text-dim">{t('browse.truncated')}</div>}
       </div>
       <div className="px-4 pt-3 pb-4 flex flex-col gap-2.5 shrink-0">
+        {startNote && <Notice>{startNote}</Notice>}
         {error && <ErrorNote>{error}</ErrorNote>}
         {dir && (
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex-[1_1_240px] min-w-0">
-              <div className="font-mono text-[13px] text-fg truncate [direction:rtl] text-left" title={dir.path}><bdi>{shortPath(dir.path)}</bdi></div>
+              <div className="font-mono text-[13px] text-fg truncate [direction:rtl] text-left" title={dir.target ?? dir.path}><bdi>{shortPath(dir.target ?? dir.path)}</bdi></div>
               <div className="text-[12px] text-muted flex items-center gap-1.5 mt-0.5">
-                {dir.refused && mode === 'add' ? t('browse.refused')
+                {dir.missing && mode === 'pick' ? <span className="text-accent inline-flex items-center gap-1.5"><FolderPlus size={13} />{t('browse.willBeCreated')}</span>
+                  : dir.refused && mode === 'add' ? t('browse.refused')
                   : dir.projectId ? <span className="text-ok">{t('browse.alreadyProject')}</span>
                     : dir.hasGit ? <><FolderGit2 size={13} className="text-accent" />{t('browse.isRepo')}</> : t('browse.notRepo')}
               </div>
             </div>
             {mode === 'pick' ? (
-              <Button variant="primary" onClick={() => onPick?.(dir.path)} className="max-[499px]:w-full">{t('browse.use')}</Button>
+              <Button variant="primary" onClick={() => onPick?.(dir.target ?? dir.path)} className="max-[499px]:w-full">{t('browse.use')}</Button>
             ) : (
               <Button variant="primary" loading={adding} disabled={!!dir.refused && !dir.projectId} onClick={() => void add()} className="max-[499px]:w-full">
                 {dir.projectId ? t('browse.open') : t('browse.add')}
@@ -244,15 +279,19 @@ function FolderBrowser({ places, start, mode, onPick, onAdded }:
 
 // ---------------- destination (parent + name) ----------------
 
-function Destination({ parent, setParent, name, setName, nameLabel, namePlaceholder, onPickParent, sep, preview }:
+function Destination({ parent, setParent, name, setName, nameLabel, namePlaceholder, onPickParent, sep, preview, places }:
   { parent: string; setParent: (v: string) => void; name: string; setName: (v: string) => void; nameLabel: string; namePlaceholder?: string;
-    onPickParent: () => void; sep: string; preview: (path: string) => string }) {
+    onPickParent: () => void; sep: string; preview: (path: string) => string; places: PlacesResponse | null }) {
   const { t } = useTranslation('addProject');
+  // where the suggested parent comes from, while it is still the suggestion
+  const hint = places && parent === places.defaultParent
+    ? t(`clone.parentFrom.${places.defaultParentFrom}`) + (places.defaultParentExists ? '' : ` ${t('clone.parentCreated')}`)
+    : undefined;
   const full = parent && name ? `${parent.replace(/[/\\]+$/, '')}${sep}${name}` : '';
   return (
     <div className="flex flex-col gap-3">
       <div className="grid gap-3 min-[600px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <TextInput label={t('clone.parent')} value={parent} onChange={(e) => setParent(e.target.value)} spellCheck={false} autoCapitalize="off" inputClassName="font-mono text-[13px]"
+        <TextInput label={t('clone.parent')} hint={hint} value={parent} onChange={(e) => setParent(e.target.value)} spellCheck={false} autoCapitalize="off" inputClassName="font-mono text-[13px]"
           right={<button type="button" onClick={onPickParent} className="shrink-0 mr-1.5 px-2.5 min-h-8 rounded-md bg-chip border-0 text-[13px] text-soft hover:text-fg">{t('clone.choose')}</button>} />
         <TextInput label={nameLabel} value={name} placeholder={namePlaceholder} onChange={(e) => setName(e.target.value)} spellCheck={false} autoCapitalize="off" inputClassName="font-mono text-[13px]" />
       </div>
@@ -288,7 +327,7 @@ function CloneForm({ places, onPickParent, onDone, busyRef }:
   const [note, setNote] = useState<string | null>(null);
   const [showLog, setShowLog] = useState(false);
 
-  useEffect(() => { if (places && !parent) setParent(places.projectsDir); }, [places]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (places && !parent) setParent(places.defaultParent); }, [places]); // eslint-disable-line react-hooks/exhaustive-deps
   const loadGh = useCallback((fresh = false) => {
     setGhLoading(true);
     setGhError(null);
@@ -435,7 +474,7 @@ function CloneForm({ places, onPickParent, onDone, busyRef }:
             onChange={(e) => setUrlAndName(e.target.value)} inputClassName="font-mono text-[13px]" />
         )}
         <Destination parent={parent} setParent={setParent} name={name} setName={(v) => { setName(v); setNameEdited(true); }} nameLabel={t('clone.name')}
-          sep={places?.sep ?? '/'} preview={(p) => t('clone.willCreate', { path: p })} onPickParent={() => onPickParent(parent || places?.home || '', setParent)} />
+          sep={places?.sep ?? '/'} preview={(p) => t('clone.willCreate', { path: p })} onPickParent={() => onPickParent(parent || places?.home || '', setParent)} places={places} />
         {note && <Notice>{note}</Notice>}
         {error && <ErrorNote>{error}</ErrorNote>}
         <div className="flex justify-end">
@@ -457,7 +496,7 @@ function NewForm({ places, onPickParent, onDone }:
   const [readme, setReadme] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { if (places && !parent) setParent(places.projectsDir); }, [places]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (places && !parent) setParent(places.defaultParent); }, [places]); // eslint-disable-line react-hooks/exhaustive-deps
   const create = async () => {
     setBusy(true);
     setError(null);
@@ -479,7 +518,7 @@ function NewForm({ places, onPickParent, onDone }:
   return (
     <form className="flex flex-col gap-4 px-4 pb-4 pt-1 overflow-y-auto" onSubmit={(e) => { e.preventDefault(); void create(); }}>
       <Destination parent={parent} setParent={setParent} name={name} setName={setName} nameLabel={t('create.name')} namePlaceholder={t('create.namePlaceholder')}
-        sep={places?.sep ?? '/'} preview={(p) => t('create.willCreate', { path: p })} onPickParent={() => onPickParent(parent || places?.home || '', setParent)} />
+        sep={places?.sep ?? '/'} preview={(p) => t('create.willCreate', { path: p })} onPickParent={() => onPickParent(parent || places?.home || '', setParent)} places={places} />
       <div className="grid gap-2.5 min-[600px]:grid-cols-2">
         <Check v={gitInit} set={setGitInit} title={t('create.gitInit')} desc={t('create.gitInitDesc')} />
         <Check v={readme} set={setReadme} title={t('create.readme')} desc={t('create.readmeDesc')} />

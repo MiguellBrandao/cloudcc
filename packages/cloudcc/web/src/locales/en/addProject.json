@@ -30,7 +30,10 @@
     "alreadyProject": "Already a project in CloudCC",
     "isRepo": "Git repository",
     "notRepo": "Folder without git",
-    "refused": "This folder cannot be a project. Open one of the folders inside it."
+    "refused": "This folder cannot be a project. Open one of the folders inside it.",
+    "willBeCreated": "Will be created",
+    "missingNote": "<b>{{name}}</b> does not exist yet in {{parent}}. It is created when you clone or create the project.",
+    "startFallback": "{{path}} could not be opened, so this shows your home folder."
   },
   "clone": {
     "title": "Clone a repository",
@@ -71,7 +74,13 @@
     "failed": "The clone failed",
     "tryAgain": "Try again",
     "done": "Cloned. Opening the project…",
-    "details": "Details"
+    "details": "Details",
+    "parentFrom": {
+      "setting": "Your Projects folder from Settings.",
+      "common": "Suggested: where most of your projects are.",
+      "default": "The default Projects folder."
+    },
+    "parentCreated": "It is created if it does not exist."
   },
   "create": {
     "title": "New project",
@@ -95,7 +104,7 @@
   },
   "settings": {
     "title": "Projects folder",
-    "desc": "Where clones and new projects go. Leave it empty to use ~/Projects.",
+    "desc": "Where clones and new projects go. Leave it empty to use the folder where most of your projects are, or ~/Projects.",
     "save": "Save",
     "saved": "Projects folder saved"
   },

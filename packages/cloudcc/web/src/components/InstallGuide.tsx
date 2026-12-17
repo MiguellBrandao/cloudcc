@@ -118,19 +118,17 @@ export function InstallGuide({ onNavigate }: { onNavigate?: () => void }) {
 
   if (install.installed) return <Notice tone="ok" icon={<Check size={16} className="text-ok" />}>{t('install.installed')}</Notice>;
 
-  if (!secureContext()) {
-    return (
-      <div className="flex flex-col gap-3">
-        <Notice tone="accent" icon={<Lock size={16} className="text-accent" />}>
-          <div className="font-semibold text-fg mb-1">{t('install.httpsTitle')}</div>
-          {t('install.httpsText')}
-        </Notice>
-        <Link to="/settings/remote" onClick={onNavigate} className="no-underline self-start"><Button variant="accent">{t('install.httpsAction')}</Button></Link>
-      </div>
-    );
-  }
-
-  const tip = <p className="m-0 text-[13px] text-muted">{t('install.notifyTip')}</p>;
+  // Over plain http:// the app still installs; only notifications (and Android's full app) need HTTPS.
+  const insecure = !secureContext();
+  const android = platform === 'android-chrome' || platform === 'android-other';
+  const httpKey = platform.startsWith('ios') ? 'ios' : android ? 'android' : 'other';
+  const tip = insecure ? (
+    <Notice tone="accent" icon={<Lock size={16} className="text-accent" />}>
+      <div className="font-semibold text-fg mb-1">{t(`install.http.${httpKey}Title`)}</div>
+      <div>{t(`install.http.${httpKey}Text`)}</div>
+      <Link to="/settings/remote" onClick={onNavigate} className="no-underline inline-block mt-2.5"><Button size="sm" variant="secondary">{t('install.httpsAction')}</Button></Link>
+    </Notice>
+  ) : <p className="m-0 text-[13px] text-muted">{t('install.notifyTip')}</p>;
 
   if (platform === 'ios-safari') {
     return (
@@ -167,11 +165,15 @@ export function InstallGuide({ onNavigate }: { onNavigate?: () => void }) {
   }
 
   const manual = platform === 'android-chrome'
-    ? [{ k: 'install.android.step1', art: <DrawAndroidMenu /> }, { k: 'install.android.step2' }, { k: 'install.android.step3', art: <DrawHome /> }]
+    ? insecure
+      // without HTTPS Chrome offers no "Install app", only a shortcut
+      ? [{ k: 'install.android.step1', art: <DrawAndroidMenu /> }, { k: 'install.androidHttp.step2' }, { k: 'install.androidHttp.step3', art: <DrawHome /> }]
+      : [{ k: 'install.android.step1', art: <DrawAndroidMenu /> }, { k: 'install.android.step2' }, { k: 'install.android.step3', art: <DrawHome /> }]
     : [{ k: 'install.other.step1' }, { k: 'install.other.step2', art: <DrawAndroidMenu /> }, { k: 'install.other.step3' }];
 
   return (
     <div className="flex flex-col gap-3">
+      {insecure && android && tip}
       {install.canPrompt && (
         <div className="flex items-center gap-3 rounded-xl border border-accent bg-accent-bg px-3.5 py-3">
           <span className="flex-1 min-w-0 text-[14px] text-fg">{t('install.oneTap')}</span>
@@ -180,7 +182,7 @@ export function InstallGuide({ onNavigate }: { onNavigate?: () => void }) {
       )}
       {install.canPrompt && <p className="m-0 text-[13px] text-muted">{t('install.orManually')}</p>}
       <Steps steps={manual} />
-      {tip}
+      {!(insecure && android) && tip}
     </div>
   );
 }
@@ -206,7 +208,7 @@ export function InstallCard() {
         <span className="w-10 h-10 rounded-xl bg-accent-bg border border-accent-line inline-flex items-center justify-center text-accent shrink-0"><Smartphone size={19} /></span>
         <span className="flex-1 min-w-0 flex flex-col gap-1 pr-6">
           <span className="text-[15.5px] font-semibold text-fg">{t('install.cardTitle')}</span>
-          <span className="text-[13px] text-muted leading-snug">{t('install.cardText')}</span>
+          <span className="text-[13px] text-muted leading-snug">{secureContext() ? t('install.cardText') : t('install.cardTextHttp')}</span>
           <span className="flex gap-2 mt-1.5">
             <Button size="sm" variant="accent" onClick={() => setOpen(true)}>{t('install.cardAction')}</Button>
             <Button size="sm" variant="ghost" onClick={() => { localStorage.setItem(DISMISS_KEY, '1'); setHidden(true); }}>{t('install.dismiss')}</Button>

@@ -704,6 +704,10 @@ export interface BrowseResponse {
   /** why this folder cannot be added (system folder, the home folder…) */
   refused?: ErrorCode;
   truncated?: boolean;
+  /** the folder asked for does not exist yet: these parts below `path` would be created (`create=1` only) */
+  missing?: string[];
+  /** the full folder asked for, when parts of it are missing */
+  target?: string;
 }
 
 export interface Place { kind: 'home' | 'projects' | 'folder' | 'volume' | 'drive' | 'recent'; name: string; path: string }
@@ -714,6 +718,11 @@ export interface PlacesResponse {
   projectsDir: string;
   /** the Projects folder is not set in Settings (the default ~/Projects is used) */
   projectsDirDefault: boolean;
+  /** where clones and new projects go unless the person picks another folder */
+  defaultParent: string;
+  /** setting: the Projects folder from Settings; common: where most projects live; default: ~/Projects */
+  defaultParentFrom: 'setting' | 'common' | 'default';
+  defaultParentExists: boolean;
   sep: string;
   places: Place[];
   recent: Place[];

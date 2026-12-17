@@ -30,7 +30,10 @@
     "alreadyProject": "Déjà un projet dans CloudCC",
     "isRepo": "Dépôt Git",
     "notRepo": "Dossier sans git",
-    "refused": "Ce dossier ne peut pas être un projet. Ouvrez un des dossiers qu'il contient."
+    "refused": "Ce dossier ne peut pas être un projet. Ouvrez un des dossiers qu'il contient.",
+    "willBeCreated": "Sera créé",
+    "missingNote": "<b>{{name}}</b> n'existe pas encore dans {{parent}}. Il est créé quand vous clonez ou créez le projet.",
+    "startFallback": "Impossible d'ouvrir {{path}}, votre dossier personnel est donc affiché."
   },
   "clone": {
     "title": "Cloner un dépôt",
@@ -71,7 +74,13 @@
     "failed": "Le clonage a échoué",
     "tryAgain": "Réessayer",
     "done": "Cloné. Ouverture du projet…",
-    "details": "Détails"
+    "details": "Détails",
+    "parentFrom": {
+      "setting": "Votre dossier de projets défini dans les Réglages.",
+      "common": "Suggestion : là où se trouvent la plupart de vos projets.",
+      "default": "Le dossier de projets par défaut."
+    },
+    "parentCreated": "Il est créé s'il n'existe pas."
   },
   "create": {
     "title": "Nouveau projet",
@@ -95,7 +104,7 @@
   },
   "settings": {
     "title": "Dossier des projets",
-    "desc": "Où vont les clones et les nouveaux projets. Laissez vide pour utiliser ~/Projects.",
+    "desc": "Où vont les clones et les nouveaux projets. Laissez vide pour utiliser le dossier où se trouvent la plupart de vos projets, ou ~/Projects.",
     "save": "Enregistrer",
     "saved": "Dossier des projets enregistré"
   },

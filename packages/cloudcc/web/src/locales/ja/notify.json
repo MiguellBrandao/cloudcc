@@ -113,8 +113,19 @@
       "step3": "見つからない場合は、Chrome (Android) または Safari (iPhone) で CloudCC を開いてください。"
     },
     "notifyTip": "インストール後、ホーム画面から CloudCC を開き、設定で通知をオンにしてください。",
-    "httpsTitle": "まず安全なアドレスが必要です",
-    "httpsText": "CloudCC を通常の http:// アドレスで開いています。アプリのインストールと通知には HTTPS が必要です。コンピュータで Tailscale または Cloudflare Tunnel を設定し、スマートフォンで https:// のアドレスを開いてください。",
-    "httpsAction": "リモートアクセスを開く"
+    "httpsAction": "リモートアクセスを開く",
+    "cardTextHttp": "ホーム画面からアプリのように全画面で開けます。",
+    "androidHttp": {
+      "step2": "<b>ホーム画面に追加</b>をタップします。",
+      "step3": "<b>追加</b>をタップします。ショートカットは Chrome で CloudCC を開きます。"
+    },
+    "http": {
+      "iosTitle": "http:// でもインストールできます (通知なし)",
+      "iosText": "この http:// アドレスでもホーム画面に追加でき、CloudCC はアプリのように開きます。通知には HTTPS が必要です。Tailscale または Cloudflare Tunnel を設定し、https:// アドレスを追加してください。",
+      "androidTitle": "http:// では Chrome はショートカットのみ追加します",
+      "androidText": "http:// アドレスでは、Chrome はブラウザで CloudCC を開くショートカットを追加できますが、完全なアプリにはならず、通知も届きません。両方を使うには Tailscale または Cloudflare Tunnel を設定し、https:// アドレスを開いてください。",
+      "otherTitle": "通知には HTTPS が必要です",
+      "otherText": "この http:// アドレスで CloudCC をホーム画面に追加できます。通知を受け取るには Tailscale または Cloudflare Tunnel を設定し、https:// アドレスを開いてください。"
+    }
   }
 }
