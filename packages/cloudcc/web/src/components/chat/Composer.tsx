@@ -76,7 +76,7 @@ export function Composer(p: ComposerProps) {
   const taRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
-  const activity = useAgentActivity(p.messages, p.running);
+  const activity = useAgentActivity(p.messages);
 
   const typedSlash = /^\/(\S*)$/.exec(text)?.[1];
   const slashQuery = menuQ ?? typedSlash;
@@ -376,7 +376,7 @@ export function Composer(p: ComposerProps) {
       )}
       {panel === 'agents' && (
         <FloatBox title="Agent map" onClose={close} place="center" width={560} tall>
-          <div className="overflow-y-auto px-2 pb-3"><AgentMapPanel title={p.title} model={modelLabel} contextTokens={p.usage?.contextTokens} activity={activity} /></div>
+          <div className="overflow-y-auto px-2 pb-3"><AgentMapPanel model={activity.main?.model ? modelLabelFor(activity.main.model, p.meta) : modelLabel} contextTokens={p.usage?.contextTokens || activity.main?.contextTokens} activity={activity} /></div>
         </FloatBox>
       )}
       {panel === 'mcp' && <McpBox target={target} onClose={close} />}

@@ -146,6 +146,8 @@ export type Block =
   | { type: 'tool_use'; id: string; name: string; input: Record<string, unknown> }
   | { type: 'tool_result'; toolUseId: string; content: string; isError: boolean }
   | { type: 'image'; mediaType: string; data?: string }
+  /** a non-image attachment on a user message (a PDF, or a text file sent inline) */
+  | { type: 'file'; name: string; mediaType?: string }
   /** a status line in the conversation: interrupted, blocked, error, usage limit */
   | { type: 'notice'; tone: 'info' | 'warn' | 'error'; text: string };
 
@@ -159,6 +161,40 @@ export interface ChatMessage {
 
 /** GET /api/sessions/:profileId/:sessionId/messages -> { session: SessionSummary, messages: ChatMessage[] } */
 export interface TranscriptResponse { session: SessionSummary; messages: ChatMessage[] }
+
+export type SubAgentState = 'running' | 'finished' | 'failed' | 'stopped';
+
+/** One sub-agent (an Agent / Task tool call) of a session. */
+export interface SubAgentInfo {
+  /** the Agent tool_use id in the main transcript */
+  id: string;
+  /** Claude Code's agent id (names its transcript file) */
+  agentId?: string;
+  description: string;
+  subagentType?: string;
+  /** launched with run_in_background: its tool_result comes back at once, the real end later */
+  background: boolean;
+  state: SubAgentState;
+  /** launched after the last compaction (or still running): what the agent map shows */
+  current: boolean;
+  startedAt: number;
+  endedAt?: number;
+  durationMs?: number;
+  /** tokens in the sub-agent's context */
+  tokens?: number;
+  toolUses?: number;
+  /** its current (or last) step: "Writing …/LocalFile.tsx", "Bash · npm test", a tool name */
+  activity?: string;
+  lastActivityAt?: number;
+  /** the agent's final report, once it handed back */
+  report?: string;
+}
+
+/** GET /api/sessions/:profileId/:sessionId/agents */
+export interface SessionAgentsResponse {
+  main: { model?: string; contextTokens?: number };
+  agents: SubAgentInfo[];
+}
 
 /** GET /api/meta -> models and slash commands available */
 export interface MetaResponse {
@@ -348,3 +384,161 @@ export interface InstructionFile {
 
 /** GET /api/commands?profileId=&projectId=|cwd= -> CommandInfo[] */
 export interface CommandInfo { name: string; description: string; argumentHint?: string }
+
+// ---------- plugins, skills and connectors (/api/plugins/*) ----------
+// Every route takes profileId (default profile when left out) and an optional projectId. With a projectId the
+// view is "This project": project and local scopes are read from that folder and toggles apply there only.
+
+/** What a plugin adds to Claude Code. Names, so the UI can list them. */
+export interface PluginComponents { skills: string[]; agents: string[]; commands: string[]; mcpServers: string[]; hooks: number; lspServers: number }
+
+export interface InstalledPlugin {
+  /** name@marketplace, e.g. figma@claude-plugins-official, demo@skills-dir */
+  id: string;
+  name: string;
+  marketplace: string;
+  displayName?: string;
+  description?: string;
+  version?: string;
+  /** user | project | local | managed | synced (from claude.ai) | builtin */
+  scope: string;
+  enabled: boolean;
+  /** cannot be turned on or off here (managed by an organization) */
+  locked?: boolean;
+  builtin: boolean;
+  /** made on this computer in the profile's skills folder: files can be edited here */
+  editable: boolean;
+  /** folder, with the home folder shortened to ~ */
+  displayPath?: string;
+  components: PluginComponents;
+  installedAt?: string;
+  lastUpdated?: string;
+  category?: string;
+}
+
+export interface SkillInfo {
+  name: string;
+  description?: string;
+  /** personal: ~/.claude/skills; project: <project>/.claude/skills; plugin: inside a plugin; claude.ai: synced from claude.ai */
+  source: 'personal' | 'project' | 'plugin' | 'claude.ai';
+  /** plugin id when source is plugin */
+  plugin?: string;
+  displayPath: string;
+  editable: boolean;
+}
+
+/** GET /api/plugins/skill?profileId=&projectId=&source=personal|project&name= */
+export interface SkillContent { name: string; description: string; body: string; source: 'personal' | 'project'; displayPath: string }
+/** POST /api/plugins/skills (create) and PUT /api/plugins/skills (edit) */
+export interface SkillWriteRequest { profileId?: string; projectId?: string; source: 'personal' | 'project'; name: string; description: string; body: string }
+
+export type ConnectorType = 'stdio' | 'http' | 'sse' | 'ws' | 'claude.ai' | 'sdk' | 'other';
+
+export interface ConnectorInfo {
+  /** full name as Claude Code knows it, e.g. "claude.ai Gmail" */
+  name: string;
+  displayName: string;
+  /** user | local | project | claudeai | plugin | managed | dynamic | ... */
+  scope: string;
+  /** plugin id when a plugin ships it */
+  plugin?: string;
+  type: ConnectorType;
+  /** URL (query values masked) or command line */
+  target?: string;
+  /** env and header names only; values never leave the server */
+  envKeys?: string[];
+  headerKeys?: string[];
+  status?: McpServerInfo['status'];
+  error?: string;
+  tools?: string[];
+  enabled: boolean;
+  /** user, local and project servers can be removed here */
+  removable: boolean;
+  /** turning it off and on needs a project, because Claude Code saves that per folder */
+  toggleable: boolean;
+}
+
+export interface MarketplaceInfo { name: string; source: string; repo?: string; url?: string; displayPath?: string; pluginCount?: number }
+
+/** GET /api/plugins?profileId=&projectId= */
+export interface PluginsOverview {
+  profileId: string;
+  projectId?: string;
+  /** folder the view reads: the project, or the home folder */
+  cwd: string;
+  plugins: InstalledPlugin[];
+  skills: SkillInfo[];
+  connectors: ConnectorInfo[];
+  /** set when the live status of connectors could not be read (the list then comes from the config files) */
+  connectorsError?: string;
+  marketplaces: MarketplaceInfo[];
+  cliVersion?: string;
+}
+
+export interface AvailablePlugin {
+  id: string;
+  name: string;
+  description?: string;
+  marketplace: string;
+  installCount?: number;
+  version?: string;
+  /** where it is downloaded from: a repository URL, or "Included in the marketplace" */
+  sourceLabel: string;
+  installed: boolean;
+}
+/** GET /api/plugins/available?profileId=&q=&marketplace=&page=&pageSize= (sorted by install count) */
+export interface AvailablePluginsResponse { total: number; page: number; pageSize: number; items: AvailablePlugin[]; marketplaces: string[]; cachedAt: number }
+
+/** GET /api/plugins/details?profileId=&projectId=&id= */
+export interface PluginDetails {
+  id: string;
+  name: string;
+  marketplace: string;
+  description?: string;
+  version?: string;
+  installCount?: number;
+  sourceLabel?: string;
+  installed?: InstalledPlugin;
+  /** null when the plugin is not on this computer yet and its contents are unknown */
+  components: PluginComponents | null;
+  /** "~2,577 tok added to every session", from `claude plugin details` */
+  alwaysOnTokens?: string;
+}
+
+/** Result of anything that changes plugins, skills or connectors. */
+export interface PluginActionResult {
+  ok: true;
+  message?: string;
+  /** idle chats of this profile that picked the change up now; busy ones get it in their next chat */
+  reloaded: number;
+  pending: number;
+}
+
+/** POST /api/plugins/install { profileId, projectId?, id, scope, confirm: true, acceptCommand? } answers this instead of a result when the plugin installs by running a command */
+export interface PluginCommandApproval { needsApproval: true; command: string; sha256: string; message: string }
+
+/** POST /api/plugins/connectors */
+export interface ConnectorAddRequest {
+  profileId?: string;
+  projectId?: string;
+  name: string;
+  scope: 'user' | 'local' | 'project';
+  type: 'stdio' | 'http' | 'sse';
+  url?: string;
+  command?: string;
+  args?: string[];
+  env?: Record<string, string>;
+  headers?: Record<string, string>;
+  /** a stdio server runs a program on this computer: the client must confirm */
+  confirm?: boolean;
+}
+
+/** Files of a plugin made on this computer: GET /api/plugins/files?profileId=&plugin= */
+export interface PluginFileEntry { path: string; type: 'file' | 'dir'; size: number }
+export interface PluginFilesResponse { plugin: string; displayPath: string; entries: PluginFileEntry[] }
+export interface PluginFileContent { path: string; content: string; binary: boolean; size: number }
+/** PUT /api/plugins/file -> saves, then validates the plugin */
+export interface PluginValidation { ok: boolean; errors: string[]; warnings: string[]; provides?: { skills: string[]; agents: string[]; commands: string[]; mcpServers: string[] } }
+
+/** POST /api/plugins/upload (multipart "file") -> a preview; POST /api/plugins/upload/confirm { token, confirm: true } installs it */
+export interface PluginUploadPreview { token: string; name: string; description?: string; version?: string; files: number; bytes: number; validation: PluginValidation; exists: boolean }

@@ -9,11 +9,20 @@ export function setLastView(v: string) {
   if (v === 'chat' || v === 'shell') localStorage.setItem('cloudcc.lastView', v);
 }
 
-/** model '' = Claude Code's default model; a missing key = never chosen */
-export function getLastModel(): { model?: string; effort?: string; mode?: string; ultracode?: boolean } {
-  try { return JSON.parse(localStorage.getItem('cloudcc.chatPrefs') || '{}'); } catch { return {}; }
+interface ChatPrefs { model?: string; effort?: string; effortChosen?: boolean; mode?: string; ultracode?: boolean }
+export const DEFAULT_EFFORT = 'medium';
+
+/**
+ * model '' = Claude Code's default model; a missing key = never chosen.
+ * Effort counts only once the user picked it (effortChosen); older saved prefs without that mark fall back to Medium.
+ */
+export function getLastModel(): ChatPrefs {
+  let p: ChatPrefs;
+  try { p = JSON.parse(localStorage.getItem('cloudcc.chatPrefs') || '{}'); } catch { p = {}; }
+  if (!p.effortChosen || !p.effort) p.effort = DEFAULT_EFFORT;
+  return p;
 }
-export function setLastModel(p: { model?: string; effort?: string; mode?: string; ultracode?: boolean }) {
+export function setLastModel(p: ChatPrefs) {
   localStorage.setItem('cloudcc.chatPrefs', JSON.stringify({ ...getLastModel(), ...p }));
 }
 

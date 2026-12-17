@@ -18,7 +18,7 @@ const never: AsyncIterable<SDKUserMessage> = { [Symbol.asyncIterator]: () => ({ 
 interface Probe { q: Query; timer?: NodeJS.Timeout; started: number }
 const probes = new Map<string, Probe>();
 
-function envFor(profileId: string) {
+export function envFor(profileId: string) {
   const prof = profileById(profileId);
   const env: Record<string, string | undefined> = { ...process.env };
   if (prof && path.resolve(prof.dir) !== path.join(os.homedir(), '.claude')) env.CLAUDE_CONFIG_DIR = prof.dir;
@@ -27,7 +27,7 @@ function envFor(profileId: string) {
   return env;
 }
 
-function probe(profileId: string, cwd: string): Query {
+export function probe(profileId: string, cwd: string): Query {
   const live = liveForCwd(profileId, cwd);
   if (live) return live;
   const key = `${profileId}\u0000${cwd}`;
@@ -46,8 +46,19 @@ function probe(profileId: string, cwd: string): Query {
   return p.q;
 }
 
-function withTimeout<T>(pr: Promise<T>, ms: number, what: string): Promise<T> {
+export function withTimeout<T>(pr: Promise<T>, ms: number, what: string): Promise<T> {
   return Promise.race([pr, new Promise<T>((_, rej) => setTimeout(() => rej(new Error(`${what} took too long`)), ms))]);
+}
+
+/** Closes the idle probes of one profile, so the next read sees plugins and servers changed on disk. */
+export function closeProbesFor(profileId: string) {
+  for (const [key, p] of probes) {
+    if (!key.startsWith(`${profileId}\u0000`)) continue;
+    clearTimeout(p.timer);
+    probes.delete(key);
+    try { p.q.close(); } catch { /* gone */ }
+  }
+  for (const key of commandCache.keys()) if (key.startsWith(`${profileId}\u0000`)) commandCache.delete(key);
 }
 
 export function closeProbes() {

@@ -391,7 +391,7 @@ export function handleChatSocket(ws: WebSocket) {
       if (msg.type === 'start') {
         if (!profileById(msg.profileId)) return fail('Unknown profile');
         const existing = msg.resume ? liveForSession(msg.profileId, msg.resume) : undefined;
-        const live = existing ?? new LiveSession(msg.profileId, msg.cwd, msg.model ?? '', msg.effort, msg.permissionMode, msg.resume, !!msg.ultracode);
+        const live = existing ?? new LiveSession(msg.profileId, msg.cwd, msg.model ?? '', msg.effort ?? 'medium', msg.permissionMode, msg.resume, !!msg.ultracode);
         if (!existing) sessions.set(live.liveId, live);
         ws.send(JSON.stringify({ type: 'started', clientRef: msg.clientRef, liveId: live.liveId } satisfies ChatServerMessage));
         live.subscribe(ws);
@@ -420,7 +420,7 @@ export function handleChatSocket(ws: WebSocket) {
           await live.setModel(msg.model);
           break;
         case 'set_flags':
-          await live.setFlags(msg.effort, !!msg.ultracode);
+          await live.setFlags(msg.effort ?? 'medium', !!msg.ultracode);
           break;
         case 'permission':
           live.resolvePermission(msg.requestId, msg.decision, msg.message);

@@ -7,12 +7,14 @@ import { Hono, type Context } from 'hono';
 import { getRequestListener } from '@hono/node-server';
 import { WebSocketServer } from 'ws';
 import type {
+  ConnectorAddRequest,
   Device,
   LoginRequest,
   MetaResponse,
   ProjectDetailResponse,
   SetupAccountRequest,
   SetupCompleteRequest,
+  SkillWriteRequest,
   StatusResponse,
   TranscriptResponse,
 } from '../shared/api.js';
@@ -33,12 +35,14 @@ import {
   syncProfiles,
 } from './indexer.js';
 import { readTranscript } from './transcript.js';
+import { sessionAgents } from './agents.js';
 import * as files from './files.js';
 import * as git from './git.js';
 import * as sys from './system.js';
 import { handleChatSocket, liveForSession } from './live.js';
 import { attachShell } from './shell.js';
 import * as insight from './insight.js';
+import * as plugins from './plugins.js';
 import { VERSION } from './version.js';
 
 const HttpError = files.HttpError;
@@ -375,6 +379,17 @@ export function createApp() {
     return c.json(res);
   });
 
+  app.get('/api/sessions/:profileId/:sessionId/agents', (c) => {
+    const { profileId, sessionId } = c.req.param();
+    const prof = profileById(profileId);
+    if (!prof) throw new HttpError(404, 'Unknown profile');
+    const file = sessionFile(prof.dir, sessionId);
+    if (!file) throw new HttpError(404, 'Session not found');
+    const s = findSession(profileId, sessionId);
+    const active = !!liveForSession(profileId, sessionId) || s?.status === 'running' || s?.status === 'waiting';
+    return c.json(sessionAgents(file, { active, cwd: s?.cwd }));
+  });
+
   app.put('/api/sessions/:profileId/:sessionId', async (c) => {
     const { profileId, sessionId } = c.req.param();
     const patch = await c.req.json<{ title?: string; pinned?: boolean }>();
@@ -421,6 +436,74 @@ export function createApp() {
     const t = insightTarget(c);
     try { return c.json(await insight.commands(t.profileId, t.cwd)); } catch (e) { throw new HttpError(502, (e as Error).message); }
   });
+
+  // ---- plugins, skills and connectors ----
+  const pluginTarget = (c: Context, body?: { profileId?: string; projectId?: string }): plugins.Target => {
+    const cfg = getConfig();
+    const enabled = cfg.profiles.filter((p) => p.enabled);
+    const fallback = enabled.find((p) => p.isDefault) ?? enabled[0];
+    const profileId = body?.profileId || c.req.query('profileId') || (fallback ? profileIdFor(fallback.dir) : undefined);
+    const prof = enabled.find((p) => profileIdFor(p.dir) === profileId);
+    if (!profileId || !prof) throw new HttpError(400, 'Unknown profile');
+    const projectId = body?.projectId || c.req.query('projectId') || undefined;
+    if (projectId) {
+      const project = findProject(projectId);
+      if (!project || !fs.existsSync(project.path)) throw new HttpError(404, 'Unknown project');
+      return { profileId, dir: prof.dir, cwd: project.path, projectId };
+    }
+    return { profileId, dir: prof.dir, cwd: os.homedir() };
+  };
+  const pbody = async <T extends object>(c: Context) => (await c.req.json<T & { profileId?: string; projectId?: string }>().catch(() => ({} as T & { profileId?: string; projectId?: string })));
+  const srcOf = (v: unknown) => { if (v !== 'personal' && v !== 'project') throw new HttpError(400, 'Pick personal or project'); return v; };
+
+  app.get('/api/plugins', async (c) => c.json(await plugins.overview(pluginTarget(c))));
+  app.get('/api/plugins/available', async (c) => c.json(await plugins.available(pluginTarget(c), c.req.query('q') ?? '', c.req.query('marketplace') ?? '',
+    Number(c.req.query('page') ?? 0), Number(c.req.query('pageSize') ?? 30), c.req.query('fresh') === '1')));
+  app.get('/api/plugins/details', async (c) => c.json(await plugins.details(pluginTarget(c), c.req.query('id') ?? '')));
+  app.post('/api/plugins/install', async (c) => {
+    const b = await pbody<{ id: string; scope: string; confirm?: boolean; acceptCommand?: string }>(c);
+    // answers PluginCommandApproval when the plugin installs by running a command the person must see first
+    return c.json(await plugins.install(pluginTarget(c, b), b.id, b.scope, b.confirm, b.acceptCommand));
+  });
+  app.post('/api/plugins/uninstall', async (c) => { const b = await pbody<{ id: string }>(c); return c.json(await plugins.uninstall(pluginTarget(c, b), b.id)); });
+  app.post('/api/plugins/enable', async (c) => { const b = await pbody<{ id: string; enabled: boolean }>(c); return c.json(await plugins.setEnabled(pluginTarget(c, b), b.id, b.enabled !== false)); });
+  app.post('/api/plugins/update', async (c) => { const b = await pbody<{ id: string }>(c); return c.json(await plugins.update(pluginTarget(c, b), b.id)); });
+
+  app.post('/api/plugins/marketplaces', async (c) => { const b = await pbody<{ source: string; scope?: string }>(c); return c.json(await plugins.marketplaceAdd(pluginTarget(c, b), b.source, b.scope)); });
+  app.post('/api/plugins/marketplaces/remove', async (c) => { const b = await pbody<{ name: string }>(c); return c.json(await plugins.marketplaceRemove(pluginTarget(c, b), b.name)); });
+  app.post('/api/plugins/marketplaces/update', async (c) => { const b = await pbody<{ name?: string }>(c); return c.json(await plugins.marketplaceUpdate(pluginTarget(c, b), b.name)); });
+
+  app.post('/api/plugins/connectors', async (c) => { const b = await pbody<ConnectorAddRequest>(c); return c.json(await plugins.addConnector(pluginTarget(c, b), b)); });
+  app.post('/api/plugins/connectors/remove', async (c) => { const b = await pbody<{ name: string; scope: string }>(c); return c.json(await plugins.removeConnector(pluginTarget(c, b), b.name, b.scope)); });
+  app.post('/api/plugins/connectors/toggle', async (c) => { const b = await pbody<{ name: string; enabled: boolean }>(c); return c.json(await plugins.toggleConnector(pluginTarget(c, b), b.name, b.enabled !== false)); });
+
+  app.get('/api/plugins/skill', (c) => c.json(plugins.readSkill(pluginTarget(c), srcOf(c.req.query('source')), c.req.query('name') ?? '')));
+  app.post('/api/plugins/skills', async (c) => { const b = await pbody<SkillWriteRequest>(c); return c.json(await plugins.writeSkill(pluginTarget(c, b), srcOf(b.source), b.name, b.description, b.body, true)); });
+  app.put('/api/plugins/skills', async (c) => { const b = await pbody<SkillWriteRequest>(c); return c.json(await plugins.writeSkill(pluginTarget(c, b), srcOf(b.source), b.name, b.description, b.body, false)); });
+  app.post('/api/plugins/skills/delete', async (c) => { const b = await pbody<{ source: string; name: string }>(c); return c.json(await plugins.deleteSkill(pluginTarget(c, b), srcOf(b.source), b.name)); });
+
+  app.post('/api/plugins/create', async (c) => {
+    const b = await pbody<{ name: string; description?: string; with?: string[] }>(c);
+    return c.json(await plugins.createPlugin(pluginTarget(c, b), b.name, b.description ?? '', b.with ?? []));
+  });
+  app.get('/api/plugins/files', (c) => c.json(plugins.listPluginFiles(pluginTarget(c), c.req.query('plugin') ?? '')));
+  app.get('/api/plugins/file', (c) => c.json(plugins.readPluginFile(pluginTarget(c), c.req.query('plugin') ?? '', c.req.query('path') ?? '')));
+  app.put('/api/plugins/file', async (c) => {
+    const b = await pbody<{ plugin: string; path: string; content: string; create?: boolean }>(c);
+    return c.json(await plugins.writePluginFile(pluginTarget(c, b), b.plugin, b.path, b.content, !!b.create));
+  });
+  app.post('/api/plugins/file/delete', async (c) => { const b = await pbody<{ plugin: string; path: string }>(c); return c.json(await plugins.deletePluginFile(pluginTarget(c, b), b.plugin, b.path)); });
+  app.get('/api/plugins/validate', async (c) => c.json(await plugins.validatePlugin(pluginTarget(c), c.req.query('plugin') ?? '')));
+
+  app.post('/api/plugins/upload', async (c) => {
+    const form = await c.req.formData();
+    const f = form.get('file');
+    if (!f || typeof f === 'string') throw new HttpError(400, 'Choose a file');
+    if (f.size > 25 * 1024 * 1024) throw new HttpError(413, 'The file is larger than 25 MB');
+    const t = pluginTarget(c, { profileId: String(form.get('profileId') ?? '') || undefined });
+    return c.json(await plugins.uploadPreview(t, f.name, Buffer.from(await f.arrayBuffer())));
+  });
+  app.post('/api/plugins/upload/confirm', async (c) => { const b = await pbody<{ token: string; confirm?: boolean }>(c); return c.json(await plugins.uploadConfirm(pluginTarget(c, b), b.token, b.confirm)); });
 
   app.get('/api/meta', (c) => {
     const res: MetaResponse = {

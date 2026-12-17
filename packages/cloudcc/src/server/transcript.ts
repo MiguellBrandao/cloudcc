@@ -1,6 +1,33 @@
 import fs from 'node:fs';
 import type { Block, ChatMessage } from '../shared/api.js';
 import { cleanUserText } from './indexer.js';
+import { parseTaskNotifications } from './agents.js';
+
+function fmtDuration(ms: number) {
+  const s = Math.round(ms / 1000);
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m ${s % 60}s`;
+  return `${Math.floor(m / 60)}h ${m % 60}m`;
+}
+
+/** Text the harness injects as a user turn (background task results, messages from sub-agents): not typed by the user. */
+function harnessText(t: string): 'notification' | 'hidden' | undefined {
+  const s = t.trim();
+  if (/^<task-notification>[\s\S]*<\/task-notification>$/.test(s)) return 'notification';
+  if (/^(Another Claude session sent a message:\s*)?<agent-message[\s>]/.test(s)) return 'hidden';
+  if (/^(<system-reminder>[\s\S]*?<\/system-reminder>\s*)+$/.test(s)) return 'hidden';
+  return undefined;
+}
+
+/** One quiet line per finished background task: Agent “X” finished · 1m 47s */
+function notificationLines(text: string): string[] {
+  return parseTaskNotifications(text).map((n) => {
+    let line = (n.summary ?? (n.status ? `Background task ${n.status}` : 'Background task finished')).replace(/^Agent "(.+)"/, 'Agent “$1”').replace(/^Background command "(.+?)"/, 'Background command “$1”');
+    if (n.durationMs) line += ` · ${fmtDuration(n.durationMs)}`;
+    return line;
+  });
+}
 
 function toolResultText(content: unknown): string {
   if (typeof content === 'string') return content;
@@ -32,9 +59,15 @@ export function blocksFrom(content: unknown, role: 'user' | 'assistant'): Block[
     switch (b.type) {
       case 'text': {
         const t = role === 'user' ? cleanUserText(b.text ?? '') : (b.text ?? '');
-        if (t) out.push({ type: 'text', text: t });
+        // a text file the app attached inline (see contentFor in live.ts)
+        const att = role === 'user' ? /^Attached file: (.+)\n\n```/.exec(t) : null;
+        if (att) out.push({ type: 'file', name: att[1] });
+        else if (t) out.push({ type: 'text', text: t });
         break;
       }
+      case 'document':
+        if (role === 'user') out.push({ type: 'file', name: String(b.title ?? 'Document'), mediaType: b.source?.media_type });
+        break;
       case 'thinking':
         if (b.thinking) out.push({ type: 'thinking', text: b.thinking });
         break;
@@ -77,6 +110,15 @@ export function readTranscript(file: string): ChatMessage[] {
     const ts = d.timestamp ? Date.parse(d.timestamp) : 0;
     if (d.type === 'user') {
       if (d.isMeta) continue;
+      const raw = typeof d.message?.content === 'string' ? d.message.content
+        : Array.isArray(d.message?.content) && d.message.content.every((b: any) => b?.type === 'text') ? d.message.content.map((b: any) => b.text ?? '').join('\n') : '';
+      const kind = d.origin?.kind === 'task-notification' ? 'notification' : raw ? harnessText(raw) : undefined;
+      if (kind === 'hidden') continue;
+      if (kind === 'notification') {
+        const lines = notificationLines(raw);
+        if (lines.length) out.push({ id: d.uuid ?? `n${out.length}`, role: 'system', blocks: lines.map((text) => ({ type: 'text' as const, text })), ts });
+        continue;
+      }
       const blocks = blocksFrom(d.message?.content, 'user');
       if (!blocks.length) continue;
       out.push({ id: d.uuid ?? `u${out.length}`, role: 'user', blocks, ts });

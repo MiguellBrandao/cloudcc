@@ -16,7 +16,7 @@ function safeHref(href: string): string | undefined {
 const BARE_PATH = /^~?\/(?:[\w.@+-]+\/)+[\w.@+-]+\.[A-Za-z0-9]{1,8}(?::\d+(?::\d+)?)?$/;
 
 /** Images already shown in this message: a second mention of the same file is a link. */
-type Ctx = { shown: Set<string> };
+type Ctx = { shown: Set<string>; images: string[] };
 
 let keySeq = 0;
 const k = () => `md${keySeq++}`;
@@ -24,10 +24,12 @@ const k = () => `md${keySeq++}`;
 function localImage(path: string, alt: string, ctx: Ctx): ReactNode {
   if (ctx.shown.has(path)) return <LocalFileLink key={k()} path={path}>{alt || path}</LocalFileLink>;
   ctx.shown.add(path);
-  return <LocalImage key={k()} path={path} alt={alt} />;
+  // every image chip of the message shares the same list, so the lightbox can step through them
+  ctx.images.push(path);
+  return <LocalImage key={k()} path={path} alt={alt} group={ctx.images} />;
 }
 
-export function renderInline(text: string, ctx: Ctx = { shown: new Set() }): ReactNode[] {
+export function renderInline(text: string, ctx: Ctx = { shown: new Set(), images: [] }): ReactNode[] {
   const out: ReactNode[] = [];
   // tokens: ![alt](src), `code`, **bold**, *italic*/_italic_, [text](url), bare urls, bare absolute file paths
   const re = /(!\[[^\]\n]*\]\([^)\s]+\))|(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(__[^_\n]+__)|(\[[^\]\n]+\]\([^)\s]+\))|(\*[^*\n]+\*)|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])|((?<![\w/.:~])~?\/(?:[\w.@+-]+\/)+[\w.@+-]+\.[A-Za-z0-9]{1,8}(?::\d+(?::\d+)?)?(?![\w/]))/g;
@@ -68,7 +70,7 @@ export function renderInline(text: string, ctx: Ctx = { shown: new Set() }): Rea
 }
 
 export function Markdown({ text, ctx: outer }: { text: string; ctx?: Ctx }) {
-  const ctx: Ctx = outer ?? { shown: new Set() };
+  const ctx: Ctx = outer ?? { shown: new Set(), images: [] };
   const lines = text.replace(/\r\n/g, '\n').split('\n');
   const blocks: ReactNode[] = [];
   let i = 0;

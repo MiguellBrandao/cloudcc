@@ -7,3 +7,6 @@ out
 .env
 .env.*
 !.env.example
+
+# private notes and launch planning (not published)
+planning/

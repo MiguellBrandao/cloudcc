@@ -13,6 +13,7 @@ const TITLES: [RegExp, string][] = [
   [/^\/running/, 'Running'],
   [/^\/settings/, 'Settings'],
   [/^\/usage/, 'Usage'],
+  [/^\/plugins/, 'Plugins'],
 ];
 
 export function MobileTopBar() {
@@ -40,7 +41,7 @@ export function BottomNav() {
     { to: '/running', label: 'Running', icon: <Activity size={21} />, active: pathname.startsWith('/running'), badge: running.length },
     { to: '/projects', label: 'Projects', icon: <FolderKanban size={21} />, active: pathname.startsWith('/projects') || pathname.startsWith('/p/') },
     { to: '/chats', label: 'Chats', icon: <MessagesSquare size={21} />, active: pathname.startsWith('/chats') },
-    { to: '/settings', label: 'Settings', icon: <Settings size={21} />, active: pathname.startsWith('/settings') || pathname.startsWith('/usage') },
+    { to: '/settings', label: 'Settings', icon: <Settings size={21} />, active: pathname.startsWith('/settings') || pathname.startsWith('/usage') || pathname.startsWith('/plugins') },
   ];
   return (
     <nav aria-label="Main navigation" className="min-[900px]:hidden shrink-0 grid grid-cols-5 bg-panel border-t border-line" style={{ paddingBottom: 'max(6px, env(safe-area-inset-bottom))' }}>

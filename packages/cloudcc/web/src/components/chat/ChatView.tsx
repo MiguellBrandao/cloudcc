@@ -4,6 +4,7 @@ import type { Attachment, ChatMessage, EffortLevel, MetaResponse, PermissionMode
 import type { useLiveChat } from '../../lib/useChatSocket';
 import { Composer } from './Composer';
 import { MessageList, PermissionCard } from './Transcript';
+import { AgentsProvider, useSessionAgents } from './AgentMap';
 import { ErrorNote, Notice } from '../ui';
 
 type Live = ReturnType<typeof useLiveChat>;
@@ -41,6 +42,7 @@ export function ChatView(p: {
   const running = live.state === 'running' || live.state === 'starting';
   const lastAssistant = [...live.messages].reverse().find((m) => m.role === 'assistant');
   const streamingId = running ? lastAssistant?.id : undefined;
+  const agents = useSessionAgents(p.profileId, live.sessionId ?? p.sessionId, { working: running || !!p.externalPid, changeKey: messages.length });
 
   useEffect(() => {
     const el = scroller.current;
@@ -56,6 +58,7 @@ export function ChatView(p: {
   useLayoutEffect(() => { const el = scroller.current; if (el) el.scrollTop = el.scrollHeight; }, [p.history.length]);
 
   return (
+    <AgentsProvider value={agents}>
     <div className="flex-1 min-h-0 flex flex-col">
       <div ref={scroller} className="flex-1 min-h-0 overflow-y-auto px-4 min-[900px]:px-6 pt-7 pb-4">
         <div className="chat-col flex flex-col gap-[18px]">
@@ -98,6 +101,7 @@ export function ChatView(p: {
         </div>
       </div>
     </div>
+    </AgentsProvider>
   );
 }
 

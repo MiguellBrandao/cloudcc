@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { ArrowLeft, FileCode, GitBranch, MessageSquare, Plus, Terminal } from 'lucide-react';
+import { ArrowLeft, FileCode, GitBranch, MessageSquare, Plus, Puzzle, Terminal } from 'lucide-react';
 import type { Project } from '@shared/api';
 import { shortPath, tintFor } from '../lib/format';
 import { Badge, cx } from './ui';
@@ -38,6 +38,11 @@ export function ProjectHeader({ project, tab, profileLabels, changes }:
             {t.icon}{t.label}{t.extra}
           </Link>
         ))}
+        <span className="flex-1" />
+        <Link to={`/plugins?projectId=${project.id}`} title="Plugins, skills and connectors for this project"
+          className="shrink-0 no-underline inline-flex items-center gap-2 border-b-2 border-transparent px-3.5 min-h-[42px] text-[14px] text-muted hover:text-fg">
+          <Puzzle size={15} /><span className="max-[699px]:hidden">Plugins for this project</span><span className="min-[700px]:hidden">Plugins</span>
+        </Link>
       </nav>
     </header>
   );

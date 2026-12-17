@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
-import { Activity, Check, ChevronsUpDown, Copy, Folder, FolderKanban, Globe, House, LogOut, MessageSquare, MessagesSquare, Plus, Search, Settings } from 'lucide-react';
+import { Activity, Check, ChevronsUpDown, Copy, Folder, FolderKanban, Globe, House, LogOut, MessageSquare, MessagesSquare, Plus, Puzzle, Search, Settings } from 'lucide-react';
 import { SidebarUsage } from './UsageWidgets';
 import { useApp } from '../lib/appContext';
 import { api } from '../lib/api';
@@ -85,6 +85,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
           right={<Count n={running.length} tone="ok" />} />
         <NavLinkRow to="/projects" onNavigate={onNavigate} icon={<FolderKanban size={16} />} label="Projects" active={path === '/projects'} right={<Count n={projects.length} />} />
         <NavLinkRow to="/chats" onNavigate={onNavigate} icon={<MessagesSquare size={16} />} label="Chats" active={path === '/chats'} right={<Count n={allChats.length} />} />
+        <NavLinkRow to="/plugins" onNavigate={onNavigate} icon={<Puzzle size={16} />} label="Plugins" active={path === '/plugins'} />
       </div>
 
       {/* Recent projects and chats scroll together, so long lists never overlap. */}

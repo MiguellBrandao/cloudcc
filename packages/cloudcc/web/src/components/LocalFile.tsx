@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { FileText, Image as ImageIcon } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ChevronLeft, ChevronRight, FileText, Image as ImageIcon, Maximize2, X } from 'lucide-react';
 import type { LocalFileResponse } from '@shared/api';
 import { api, errMsg, qs } from '../lib/api';
 import { formatBytes } from '../lib/format';
@@ -21,30 +22,50 @@ export const isImagePath = (p: string) => IMAGE_EXT.test(p);
 const rawUrl = (p: string) => '/api/local-file' + qs({ path: p, raw: '1' });
 const baseName = (p: string) => p.split('/').filter(Boolean).pop() ?? p;
 
+/** One image in the lightbox: a local file (path) or an image sent with a message (data URL). */
+export interface LightboxImage { src: string; name: string; path?: string }
+
+type Viewer = { kind: 'file'; path: string } | { kind: 'images'; items: LightboxImage[]; index: number };
+
 // One viewer for the whole app. Messages re-render (and remount their markdown) while Claude
 // streams, so the open file lives here rather than in the link that opened it.
-let openPath: string | null = null;
-const listeners = new Set<(p: string | null) => void>();
-export function openLocalFile(p: string | null) { openPath = p; for (const l of listeners) l(p); }
+let current: Viewer | null = null;
+const listeners = new Set<(v: Viewer | null) => void>();
+function setViewer(v: Viewer | null) { current = v; for (const l of listeners) l(v); }
+
+/** Opens a local file: images in the lightbox, anything else in the text viewer. `group` = the other images of the same message. */
+export function openLocalFile(p: string | null, group?: string[]) {
+  if (!p) return setViewer(null);
+  if (isImagePath(p) && !/\.svg$/i.test(p)) {
+    const paths = group?.length && group.includes(p) ? [...new Set(group)].filter((x) => !/\.svg$/i.test(x)) : [p];
+    return setViewer({ kind: 'images', items: paths.map((x) => ({ src: rawUrl(x), name: baseName(x), path: x })), index: Math.max(0, paths.indexOf(p)) });
+  }
+  setViewer({ kind: 'file', path: p });
+}
+/** Opens images in the lightbox, starting at `index`. */
+export function openImages(items: LightboxImage[], index = 0) { if (items.length) setViewer({ kind: 'images', items, index }); }
 
 /** Mount once: shows the viewer for the file a message link opened. */
 export function LocalFileHost() {
-  const [p, setP] = useState(openPath);
-  useEffect(() => { listeners.add(setP); return () => { listeners.delete(setP); }; }, []);
-  return p ? <LocalFileViewer key={p} path={p} onClose={() => openLocalFile(null)} /> : null;
+  const [v, setV] = useState(current);
+  useEffect(() => { listeners.add(setV); return () => { listeners.delete(setV); }; }, []);
+  if (!v) return null;
+  if (v.kind === 'images') return <Lightbox items={v.items} start={v.index} onClose={() => setViewer(null)} />;
+  return <LocalFileViewer key={v.path} path={v.path} onClose={() => setViewer(null)} />;
 }
 
 // images that failed to load, so a re-render does not try (and flash) them again
 const broken = new Set<string>();
 
-/** A local image shown inline as a thumbnail; a click opens it large. */
-export function LocalImage({ path, alt }: { path: string; alt?: string }) {
+/** A local image named in a message: a small chip with a thumbnail; a click opens the lightbox. */
+export function LocalImage({ path, alt, group }: { path: string; alt?: string; group?: string[] }) {
   const [bad, setBad] = useState(() => broken.has(path));
   if (bad) return <LocalFileLink path={path}>{alt || path}</LocalFileLink>;
   return (
-    <button type="button" onClick={() => openLocalFile(path)} title={path}
-      className="inline-block align-top my-1 p-0 border border-line2 rounded-lg overflow-hidden bg-deep hover:border-line3 cursor-zoom-in max-w-full">
-      <img src={rawUrl(path)} alt={alt || baseName(path)} loading="lazy" onError={() => { broken.add(path); setBad(true); }} className="block max-h-[200px] max-w-full object-contain" />
+    <button type="button" onClick={() => openLocalFile(path, group)} title={path}
+      className="inline-flex items-center gap-2 align-middle my-0.5 mx-0.5 pl-1 pr-2.5 h-8 max-w-[280px] rounded-lg border border-line2 bg-surface hover:border-line3 hover:bg-hover text-soft text-[12.5px] font-sans cursor-zoom-in">
+      <img src={rawUrl(path)} alt={alt || baseName(path)} loading="lazy" onError={() => { broken.add(path); setBad(true); }} className="w-6 h-6 rounded-[5px] object-cover bg-deep shrink-0" />
+      <span className="truncate">{alt || baseName(path)}</span>
     </button>
   );
 }
@@ -56,6 +77,61 @@ export function LocalFileLink({ path, children, code }: { path: string; children
       className={cx('inline p-0 m-0 border-0 bg-transparent text-accent hover:underline cursor-pointer text-left [font:inherit] break-all', code && 'font-mono text-[.88em]')}>
       {children}
     </button>
+  );
+}
+
+/** Opens an image in a new tab at full size. Data URLs become blob URLs, since browsers block top-level data: navigation. */
+async function openFullSize(src: string) {
+  if (!src.startsWith('data:')) { window.open(src, '_blank', 'noopener'); return; }
+  const blob = await (await fetch(src)).blob();
+  const url = URL.createObjectURL(blob);
+  window.open(url, '_blank', 'noopener');
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/** Full-screen image viewer: dark backdrop, the image alone in the middle, name and path on top. */
+export function Lightbox({ items, start, onClose }: { items: LightboxImage[]; start: number; onClose: () => void }) {
+  const [i, setI] = useState(Math.min(Math.max(0, start), items.length - 1));
+  const [bad, setBad] = useState<Set<number>>(new Set());
+  const many = items.length > 1;
+  const go = (d: number) => setI((x) => (x + d + items.length) % items.length);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.stopPropagation(); onClose(); }
+      else if (many && e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+      else if (many && e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }); // eslint-disable-line react-hooks/exhaustive-deps
+  const it = items[i];
+  const iconBtn = 'w-10 h-10 rounded-full inline-flex items-center justify-center border-0 bg-white/10 text-white/85 hover:bg-white/20 hover:text-white';
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label={it.name} className="fixed inset-0 z-[90] bg-black/90 flex flex-col select-none"
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="relative shrink-0 flex items-start justify-center px-28 pt-4 pb-3 pointer-events-none max-[600px]:px-4 max-[600px]:pt-16">
+        <div className="text-center min-w-0 pointer-events-auto">
+          <div className="text-[14px] font-medium text-white truncate">{it.name}{many && <span className="text-white/50 font-normal"> · {i + 1} of {items.length}</span>}</div>
+          <div className={cx('text-[12px] text-white/55 truncate mt-0.5', it.path && 'font-mono')} title={it.path}>{it.path ?? 'Attached to the message'}</div>
+        </div>
+        <div className="absolute right-3 top-3 flex gap-2 pointer-events-auto">
+          <button type="button" aria-label="Open full size" title="Open full size in a new tab" onClick={() => void openFullSize(it.src)} className={iconBtn}><Maximize2 size={17} /></button>
+          <button type="button" aria-label="Close" title="Close (Esc)" onClick={onClose} className={iconBtn}><X size={19} /></button>
+        </div>
+      </div>
+      <div className="flex-1 min-h-0 flex items-center justify-center px-4 pb-6 min-[700px]:px-20" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+        {bad.has(i)
+          ? <div className="text-[14px] text-white/70">This image could not be loaded. It may not exist, or it is too large.</div>
+          : <img key={it.src} src={it.src} alt={it.name} onError={() => setBad((b) => new Set(b).add(i))} className="max-w-full max-h-full object-contain rounded-md shadow-[0_10px_40px_rgba(0,0,0,.6)]" />}
+      </div>
+      {many && (
+        <>
+          <button type="button" aria-label="Previous image" onClick={() => go(-1)} className={cx(iconBtn, 'absolute left-4 top-1/2 -translate-y-1/2')}><ChevronLeft size={20} /></button>
+          <button type="button" aria-label="Next image" onClick={() => go(1)} className={cx(iconBtn, 'absolute right-4 top-1/2 -translate-y-1/2')}><ChevronRight size={20} /></button>
+        </>
+      )}
+    </div>,
+    document.body,
   );
 }
 

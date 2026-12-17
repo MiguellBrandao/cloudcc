@@ -66,7 +66,7 @@ export function SessionPage() {
   const [mode, setModeState] = useState<PermissionMode>((prefs.mode as PermissionMode) || 'auto');
   // undefined: never chosen, so a resumed session keeps its model; '' = Claude Code's default model
   const [model, setModelState] = useState<string | undefined>(prefs.model);
-  const [effort, setEffortState] = useState<EffortLevel>((prefs.effort as EffortLevel) || 'high');
+  const [effort, setEffortState] = useState<EffortLevel>((prefs.effort as EffortLevel) || 'medium');
   const [ultracode, setUltracodeState] = useState<boolean>(!!prefs.ultracode);
   const effectiveModel = model ?? session?.model ?? '';
 
@@ -84,7 +84,7 @@ export function SessionPage() {
 
   const setMode = (m: PermissionMode) => { setModeState(m); setLastModel({ mode: m }); live.setMode(m); };
   const setModel = (m: string) => { setModelState(m); setLastModel({ model: m }); live.setModel(m); };
-  const setEffort = (e: EffortLevel) => { setEffortState(e); setLastModel({ effort: e }); live.setFlags(e, ultracode); };
+  const setEffort = (e: EffortLevel) => { setEffortState(e); setLastModel({ effort: e, effortChosen: true }); live.setFlags(e, ultracode); };
   const setUltracode = (u: boolean) => { setUltracodeState(u); setLastModel({ ultracode: u }); live.setFlags(effort, u); };
 
   const onSend = (text: string, attachments: Attachment[]) => {

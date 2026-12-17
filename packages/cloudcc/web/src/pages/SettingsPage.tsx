@@ -3,7 +3,7 @@ import { useIsMobile } from '../lib/useMedia';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
-  ArrowLeft, Check, ChevronRight, Copy, ExternalLink, Gauge, Fingerprint, FolderPlus, GitBranch, GitPullRequest, Globe, KeyRound, Laptop, LogOut, Monitor, Power, RefreshCw, Server,
+  ArrowLeft, Check, ChevronRight, Puzzle, Copy, ExternalLink, Gauge, Fingerprint, FolderPlus, GitBranch, GitPullRequest, Globe, KeyRound, Laptop, LogOut, Monitor, Power, RefreshCw, Server,
   Settings, ShieldCheck, Smartphone, Terminal, Users, Wifi,
 } from 'lucide-react';
 import type {
@@ -55,6 +55,11 @@ export function SettingsPage() {
         <Link to="/usage" className="no-underline text-fg flex items-center gap-3.5 bg-surface border border-line rounded-2xl px-4 py-3.5 mt-2">
           <span className="w-9 h-9 rounded-xl bg-chip inline-flex items-center justify-center text-soft shrink-0"><Gauge size={16} /></span>
           <span className="flex-1 min-w-0"><span className="block text-[15.5px] font-medium">Usage</span><span className="block text-[13px] text-muted truncate">Plan limits for each Claude account</span></span>
+          <ChevronRight size={18} className="text-dim shrink-0" />
+        </Link>
+        <Link to="/plugins" className="no-underline text-fg flex items-center gap-3.5 bg-surface border border-line rounded-2xl px-4 py-3.5">
+          <span className="w-9 h-9 rounded-xl bg-chip inline-flex items-center justify-center text-soft shrink-0"><Puzzle size={16} /></span>
+          <span className="flex-1 min-w-0"><span className="block text-[15.5px] font-medium">Plugins</span><span className="block text-[13px] text-muted truncate">Plugins, skills and connectors for Claude</span></span>
           <ChevronRight size={18} className="text-dim shrink-0" />
         </Link>
       </main>

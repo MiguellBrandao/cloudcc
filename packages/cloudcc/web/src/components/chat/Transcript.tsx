@@ -1,10 +1,12 @@
 import { shortPath } from '../../lib/format';
 import { useState } from 'react';
 import {
-  Brain, Check, ChevronDown, ChevronRight, CircleStop, FilePlus, FileText, Globe, ListTodo, Pencil, Search, ShieldAlert, ShieldCheck, Sparkles, Terminal, TriangleAlert, Wrench,
+  Brain, Check, ChevronDown, ChevronRight, CircleStop, File as FileIcon, FilePlus, FileText, Globe, Image as ImageIcon, ListTodo, Pencil, Search, ShieldAlert, ShieldCheck, Sparkles, Terminal, TriangleAlert, Wrench,
 } from 'lucide-react';
 import type { Block, ChatMessage } from '@shared/api';
 import { Markdown } from '../../lib/markdown';
+import { openImages, type LightboxImage } from '../LocalFile';
+import { AgentDot, agentElapsed, fmtDuration, useAgents, useNow } from './AgentMap';
 import type { PendingPermission } from '../../lib/useChatSocket';
 import { cx } from '../ui';
 
@@ -68,6 +70,68 @@ function EditDiff({ input }: { input: Record<string, unknown> }) {
 }
 
 function ToolCard({ block, result }: { block: Extract<Block, { type: 'tool_use' }>; result?: ToolResult }) {
+  if (block.name === 'Agent' || block.name === 'Task') return <AgentCard block={block} result={result} />;
+  return <PlainToolCard block={block} result={result} />;
+}
+
+const PROMPT_LINES = 6;
+
+/** An Agent / Task call, like the VS Code extension: state dot, "Agent" and the description, live activity or duration. */
+function AgentCard({ block, result }: { block: Extract<Block, { type: 'tool_use' }>; result?: ToolResult }) {
+  const [open, setOpen] = useState(false);
+  const [fullPrompt, setFullPrompt] = useState(false);
+  const info = useAgents().byId.get(block.id);
+  const async = !!result && /^Async agent launched/.test(result.content.trim());
+  // before the server answers: a result that is not a background launch means it is done
+  const state = info?.state ?? (result && !async ? (result.isError ? 'failed' : 'finished') : 'running');
+  const now = useNow(state === 'running' && !!info);
+  const description = str(block.input.description) || str(block.input.prompt).split('\n')[0].slice(0, 80) || 'Sub-agent';
+  const prompt = str(block.input.prompt);
+  const lines = prompt ? prompt.split('\n') : [];
+  const shownPrompt = fullPrompt || lines.length <= PROMPT_LINES ? prompt : lines.slice(0, PROMPT_LINES).join('\n');
+  const report = info?.report ?? (result && !async ? result.content : '');
+  const right = state === 'running' ? (info?.activity ?? (async ? 'Working in the background' : 'Starting…')) : info ? fmtDuration(agentElapsed(info, now)) : '';
+  return (
+    <div className="border border-line rounded-xl overflow-hidden text-[13px]">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
+        className="w-full flex items-center gap-2.5 px-3.5 min-h-[38px] bg-surface text-soft text-left border-0">
+        <AgentDot state={state} />
+        <span className="shrink-0 text-muted">Agent</span>
+        <span className="font-semibold text-fg truncate min-w-0">{description}</span>
+        <span className={cx('flex-1 min-w-0 truncate text-right text-[12px]', state === 'running' ? 'text-muted font-mono' : state === 'finished' ? 'text-dim tabular-nums' : 'text-del')} title={right}>
+          {state === 'failed' ? 'Failed' : state === 'stopped' ? `Stopped${right ? ` · ${right}` : ''}` : right}
+        </span>
+        {open ? <ChevronDown size={14} className="shrink-0 text-dim" /> : <ChevronRight size={14} className="shrink-0 text-dim" />}
+      </button>
+      {open && (
+        <div className="border-t border-line bg-sunken">
+          {prompt && (
+            <div className="px-3.5 py-2.5">
+              <div className="text-[11px] uppercase tracking-[.08em] text-dim mb-1">Prompt</div>
+              <div className="whitespace-pre-wrap break-words text-soft text-[13px] leading-relaxed max-h-[360px] overflow-y-auto">{shownPrompt}</div>
+              {lines.length > PROMPT_LINES && (
+                <button type="button" onClick={() => setFullPrompt((v) => !v)} className="mt-1 p-0 border-0 bg-transparent text-[12px] text-accent hover:underline">
+                  {fullPrompt ? 'Show less' : `${lines.length - PROMPT_LINES} more lines`}
+                </button>
+              )}
+            </div>
+          )}
+          <div className="px-3.5 py-2.5 border-t border-line">
+            <div className="text-[11px] uppercase tracking-[.08em] text-dim mb-1">{info?.report ? 'Report' : 'Result'}</div>
+            {report
+              ? <div className="max-h-[420px] overflow-y-auto text-[13.5px]"><Markdown text={report.length > 20000 ? report.slice(0, 20000) + '\n\n… (truncated)' : report} /></div>
+              : <div className="text-[13px] text-dim">{state === 'running' ? 'The agent is still working. Its report shows here when it finishes.' : 'No report.'}</div>}
+            {info && (info.tokens || info.toolUses !== undefined) && (
+              <div className="mt-2 text-[12px] text-dim">{[info.subagentType, info.toolUses !== undefined ? `${info.toolUses} tool uses` : '', info.tokens ? `${(info.tokens / 1000).toFixed(1)}k tokens` : ''].filter(Boolean).join(' · ')}</div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PlainToolCard({ block, result }: { block: Extract<Block, { type: 'tool_use' }>; result?: ToolResult }) {
   const isEdit = /edit/i.test(block.name) && (block.input.old_string !== undefined || Array.isArray(block.input.edits));
   const isTodo = block.name === 'TodoWrite' && Array.isArray(block.input.todos);
   const [open, setOpen] = useState(isEdit || isTodo);
@@ -118,7 +182,8 @@ function ToolCard({ block, result }: { block: Extract<Block, { type: 'tool_use' 
 function cleanUserText(t: string): string | null {
   const s = t.trim();
   if (!s) return null;
-  if (/^<(system-reminder|local-command-stdout|local-command-caveat)>/.test(s)) return null;
+  if (/^<(system-reminder|local-command-stdout|local-command-caveat|task-notification)>/.test(s)) return null;
+  if (/^(Another Claude session sent a message:\s*)?<agent-message[\s>]/.test(s)) return null;
   const cmd = /<command-name>([^<]+)<\/command-name>/.exec(s);
   if (cmd) {
     const args = /<command-args>([^<]*)<\/command-args>/.exec(s)?.[1] ?? '';
@@ -149,21 +214,24 @@ export function MessageList({ messages, streamingId }: { messages: ChatMessage[]
         if (m.role === 'system') {
           const notices = m.blocks.filter((b): b is Extract<Block, { type: 'notice' }> => b.type === 'notice');
           if (notices.length) return notices.map((n, i) => <NoticeLine key={m.id + i} tone={n.tone} text={n.text} />);
-          const t = m.blocks.map((b) => (b.type === 'text' ? b.text : '')).join(' ').trim();
-          return t ? <div key={m.id} className="text-center text-[12px] text-dim">{t}</div> : null;
+          const lines = m.blocks.map((b) => (b.type === 'text' ? b.text.trim() : '')).filter(Boolean);
+          return lines.length ? (
+            <div key={m.id} className="flex flex-col gap-0.5">
+              {lines.map((t, i) => <div key={i} className="flex items-center gap-2 text-[12.5px] text-dim pl-1"><span className="font-mono select-none">⎿</span><span className="truncate min-w-0">{t}</span></div>)}
+            </div>
+          ) : null;
         }
         if (m.role === 'user') {
           const raw = m.blocks.filter((b): b is Extract<Block, { type: 'text' }> => b.type === 'text').map((b) => b.text.trim()).join(' ');
           if (/^\[Request interrupted by user/.test(raw)) return <NoticeLine key={m.id} tone="info" text="Interrupted. Tell Claude what to do instead." />;
           const texts = m.blocks.filter((b): b is Extract<Block, { type: 'text' }> => b.type === 'text').map((b) => cleanUserText(b.text)).filter(Boolean) as string[];
           const imgs = m.blocks.filter((b): b is Extract<Block, { type: 'image' }> => b.type === 'image');
-          if (!texts.length && !imgs.length) return null;
+          const files = m.blocks.filter((b): b is Extract<Block, { type: 'file' }> => b.type === 'file');
+          if (!texts.length && !imgs.length && !files.length) return null;
           return (
             <div key={m.id} className="self-end max-w-[85%] bg-raised rounded-[14px] px-4 py-3 text-[15px] leading-relaxed whitespace-pre-wrap break-words">
-              {imgs.length > 0 && <div className="flex flex-wrap gap-2 mb-2">{imgs.map((im, i) => im.data
-                ? <img key={i} src={`data:${im.mediaType};base64,${im.data}`} alt="Attached image" className="max-h-40 rounded-lg" />
-                : <span key={i} className="text-[12px] text-muted font-mono">[image]</span>)}</div>}
               {texts.join('\n')}
+              {(imgs.length > 0 || files.length > 0) && <AttachmentChips imgs={imgs} files={files} spaced={texts.length > 0} />}
             </div>
           );
         }
@@ -179,6 +247,28 @@ export function MessageList({ messages, streamingId }: { messages: ChatMessage[]
         );
       })}
     </>
+  );
+}
+
+/** Attachments of a user message as small chips, like VS Code: "Image 1", "Image 2", then the files. */
+function AttachmentChips({ imgs, files, spaced }: { imgs: Extract<Block, { type: 'image' }>[]; files: Extract<Block, { type: 'file' }>[]; spaced: boolean }) {
+  const viewable: LightboxImage[] = [];
+  const idx = imgs.map((im, i) => (im.data ? viewable.push({ src: `data:${im.mediaType};base64,${im.data}`, name: `Image ${i + 1}` }) - 1 : -1));
+  const chip = 'inline-flex items-center gap-1.5 h-7 max-w-[240px] rounded-lg border border-line2 bg-surface text-soft text-[12.5px] whitespace-nowrap';
+  return (
+    <div className={cx('flex flex-wrap gap-1.5', spaced && 'mt-2.5')}>
+      {imgs.map((im, i) => (idx[i] >= 0 ? (
+        <button key={'i' + i} type="button" onClick={() => openImages(viewable, idx[i])} title={`Image ${i + 1}`}
+          className={cx(chip, 'pl-[3px] pr-2.5 hover:border-line3 hover:bg-hover cursor-zoom-in')}>
+          <img src={viewable[idx[i]].src} alt="" className="w-5 h-5 rounded-[5px] object-cover bg-deep" />Image {i + 1}
+        </button>
+      ) : (
+        <span key={'i' + i} className={cx(chip, 'px-2.5 text-muted')} title="This image is too large to show here"><ImageIcon size={14} />Image {i + 1}</span>
+      )))}
+      {files.map((f, i) => (
+        <span key={'f' + i} className={cx(chip, 'px-2.5')} title={f.name}><FileIcon size={14} className="shrink-0 text-muted" /><span className="truncate">{f.name}</span></span>
+      ))}
+    </div>
   );
 }
 
