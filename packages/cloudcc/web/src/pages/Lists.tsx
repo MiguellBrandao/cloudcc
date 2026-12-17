@@ -1,8 +1,17 @@
 import { useMemo, useState } from 'react';
-import { Activity, FolderKanban, MessagesSquare } from 'lucide-react';
+import { Link } from 'react-router';
+import { Activity, FolderKanban, MessagesSquare, Plus } from 'lucide-react';
 import { useApp } from '../lib/appContext';
 import { cx, EmptyState, Loading } from '../components/ui';
 import { Page, PageHeader, ProjectCard, ProjectGrid, RunningCard, RunningGrid, SearchBox, SessionRows } from '../components/lists';
+
+function CreateButton({ to, children }: { to: string; children: React.ReactNode }) {
+  return (
+    <Link to={to} className="max-[899px]:hidden shrink-0 no-underline inline-flex items-center gap-2 bg-fg text-bg rounded-[10px] px-4 min-h-11 text-[14px] font-semibold">
+      <Plus size={16} />{children}
+    </Link>
+  );
+}
 
 function useFilter() {
   const { profileFilter } = useApp();
@@ -37,6 +46,7 @@ export function ProjectsPage() {
         right={<div className="flex flex-wrap gap-2.5 flex-[1_1_420px] justify-end max-[699px]:justify-stretch">
           <SearchBox value={q} onChange={setQ} placeholder="Search projects…" />
           <Segmented value={sort} onChange={setSort} options={[['recent', 'Recent'], ['name', 'Name']]} />
+          <CreateButton to="/new">New session</CreateButton>
         </div>} />
       {list.length ? (
         <ProjectGrid>{list.map((p) => <ProjectCard key={p.id} p={p} badges={multiProfile ? p.profileIds.map(profileLabel) : undefined} />)}</ProjectGrid>
@@ -50,7 +60,7 @@ export function ProjectsPage() {
 }
 
 export function ChatsPage() {
-  const { overview, multiProfile, profileLabel } = useApp();
+  const { overview, multiProfile, profileLabel, status } = useApp();
   const inFilter = useFilter();
   const [q, setQ] = useState('');
   const list = useMemo(() => {
@@ -62,7 +72,10 @@ export function ChatsPage() {
   return (
     <Page>
       <PageHeader icon={<MessagesSquare size={26} className="text-muted" />} title="Chats" subtitle={`${list.length} chat${list.length === 1 ? '' : 's'} · sessions started outside a project folder`}
-        right={<SearchBox value={q} onChange={setQ} placeholder="Search chats…" />} />
+        right={<div className="flex flex-wrap gap-2.5 flex-[1_1_420px] justify-end max-[699px]:justify-stretch">
+          <SearchBox value={q} onChange={setQ} placeholder="Search chats…" />
+          {status.homeDir && <CreateButton to={`/new?cwd=${encodeURIComponent(status.homeDir)}`}>New chat</CreateButton>}
+        </div>} />
       {list.length ? (
         <SessionRows list={list} badge={(s) => (multiProfile ? profileLabel(s.profileId) : undefined)} />
       ) : (
@@ -86,7 +99,8 @@ export function RunningPage() {
   return (
     <Page>
       <PageHeader icon={<Activity size={26} className={list.length ? 'text-ok' : 'text-muted'} />} title="Running"
-        subtitle={list.length ? `${list.length} session${list.length === 1 ? '' : 's'} working${waiting.length ? ` · ${waiting.length} waiting for you` : ''} · updates on its own` : 'Sessions that are working right now, here or in another app'} />
+        subtitle={list.length ? `${list.length} session${list.length === 1 ? '' : 's'} working${waiting.length ? ` · ${waiting.length} waiting for you` : ''} · updates on its own` : 'Sessions that are working right now, here or in another app'}
+        right={<CreateButton to="/new">New session</CreateButton>} />
       {waiting.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="m-0 text-[13px] font-medium text-accent uppercase tracking-[.08em]">Waiting for your approval</h2>

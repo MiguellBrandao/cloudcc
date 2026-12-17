@@ -143,7 +143,10 @@ export function SessionPage() {
           <div className={tab === 'chat' ? 'flex-1 min-h-0 flex flex-col' : 'hidden'}>
             <ChatView history={transcript?.messages ?? []} live={live} meta={meta} projectId={projectId} isNew={isNew}
               externalPid={external ? session?.pid : undefined}
-              mode={mode} setMode={setMode} model={effectiveModel} setModel={setModel} effort={effort} setEffort={setEffort} onSend={onSend} />
+              mode={mode} setMode={setMode} model={effectiveModel} setModel={setModel} effort={effort} setEffort={setEffort} onSend={onSend}
+              profiles={isNew ? overview?.profiles.filter((pr) => pr.enabled).map((pr) => ({ id: pr.id, label: pr.label })) : undefined}
+              profileId={profileId}
+              onProfile={(id) => { const n = new URLSearchParams(params); n.set('profileId', id); setParams(n, { replace: true }); }} />
           </div>
         )}
         {mounted.has('shell') && (

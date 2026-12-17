@@ -7,7 +7,7 @@ import { Badge, cx } from './ui';
 
 /** Page wrapper for list pages: fills the width on any screen. */
 export function Page({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <main className={cx('px-4 pt-2 pb-6 min-[900px]:pt-8 min-[900px]:px-8 min-[1400px]:px-10 min-[900px]:pb-8 flex flex-col gap-5 min-[900px]:gap-6 w-full box-border', className)}>{children}</main>;
+  return <main className={cx('px-4 pt-2 pb-24 min-[900px]:pt-8 min-[900px]:px-8 min-[1400px]:px-10 min-[900px]:pb-8 flex flex-col gap-5 min-[900px]:gap-6 w-full box-border', className)}>{children}</main>;
 }
 
 export function PageHeader({ title, subtitle, icon, right }: { title: React.ReactNode; subtitle?: React.ReactNode; icon?: React.ReactNode; right?: React.ReactNode }) {

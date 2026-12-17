@@ -38,6 +38,7 @@
 }
 
 html, body, #root { height: 100%; }
+html, body { overscroll-behavior: none; }
 :root { color-scheme: dark; }
 :root[data-theme='light'] { color-scheme: light; }
 body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }

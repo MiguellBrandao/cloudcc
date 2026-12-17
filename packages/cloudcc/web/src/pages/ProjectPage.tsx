@@ -1,30 +1,27 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
-import { FileText, MessageSquare, Terminal } from 'lucide-react';
+import { Link, useParams } from 'react-router';
+import { Activity, Clock, Eye, FileText, Folder, GitBranch, MessageSquare, Pencil, Users } from 'lucide-react';
 import type { GitStatusResponse, ProjectDetailResponse, SessionSummary } from '@shared/api';
 import { api, qs } from '../lib/api';
 import { useApp } from '../lib/appContext';
 import { useAsync } from '../lib/useAsync';
-import { timeAgo } from '../lib/format';
+import { shortPath, timeAgo } from '../lib/format';
 import { Markdown } from '../lib/markdown';
 import { ProjectHeader } from '../components/ProjectHeader';
 import { FilesView } from '../components/lazy';
 import { GitView } from '../components/GitView';
-import { Badge, cx, EmptyState, ErrorNote, Loading } from '../components/ui';
+import { Badge, cx, EmptyState, ErrorNote, Loading, Modal } from '../components/ui';
 import { StatusDot } from '../components/lists';
 
 type Filter = 'all' | 'running' | 'idle';
 
 export function ProjectPage({ tab }: { tab: 'chats' | 'files' | 'git' }) {
   const { projectId = '' } = useParams();
-  const { multiProfile, profileLabel, overview } = useApp();
-  const navigate = useNavigate();
+  const { multiProfile, profileLabel } = useApp();
   const detail = useAsync(() => api.get<ProjectDetailResponse>(`/api/projects/${encodeURIComponent(projectId)}`), [projectId], { intervalMs: 8000 });
   const git = useAsync(() => api.get<GitStatusResponse>('/api/git/status' + qs({ root: projectId })), [projectId, tab], { intervalMs: 15000 });
   const [filter, setFilter] = useState<Filter>('all');
-  const defaultProfile = overview?.profiles.find((p) => p.isDefault && p.enabled)?.id ?? overview?.profiles.find((p) => p.enabled)?.id;
-  const [profile, setProfile] = useState<string | undefined>(undefined);
-  const chosenProfile = profile ?? defaultProfile;
+  const [mdOpen, setMdOpen] = useState(false);
 
   if (detail.error && !detail.data) return <div className="p-6"><ErrorNote>{detail.error}</ErrorNote></div>;
   if (!detail.data) return <Loading />;
@@ -41,8 +38,12 @@ export function ProjectPage({ tab }: { tab: 'chats' | 'files' | 'git' }) {
 
   return (
     <div className="flex flex-col min-h-full">
-      <ProjectHeader project={project} tab={tab} changes={changes} newSessionProfile={chosenProfile}
+      <ProjectHeader project={project} tab={tab} changes={changes}
         profileLabels={multiProfile ? project.profileIds.map(profileLabel) : undefined} />
+      <Modal open={mdOpen} onClose={() => setMdOpen(false)} title="CLAUDE.md" width={860}
+        footer={<Link to={`/p/${project.id}/files?open=CLAUDE.md`} onClick={() => setMdOpen(false)} className="no-underline inline-flex items-center gap-2 bg-fg text-bg rounded-[10px] px-4 min-h-10 text-[14px] font-semibold"><Pencil size={14} />Edit</Link>}>
+        <div className="md text-[15px] text-fg leading-relaxed max-h-[70dvh] overflow-y-auto pr-1">{claudeMd ? <Markdown text={claudeMd} /> : <span className="text-dim">Empty</span>}</div>
+      </Modal>
       {tab === 'files' && <div className="flex-1 min-h-[520px] flex"><FilesView root={projectId} /></div>}
       {tab === 'git' && <div className="flex-1 min-h-[520px] flex"><GitView root={projectId} onChange={() => void git.reload()} /></div>}
       {tab === 'chats' && (
@@ -58,38 +59,36 @@ export function ProjectPage({ tab }: { tab: 'chats' | 'files' | 'git' }) {
               <div className="flex flex-col border border-line rounded-[14px] overflow-hidden">
                 {rows.map((r) => <SessionRow key={r.profileId + r.id} s={r} badge={multiProfile ? profileLabel(r.profileId) : undefined} />)}
               </div>
-            ) : <EmptyState icon={<MessageSquare size={26} />} title="No sessions here">Start a new chat or a terminal in this project.</EmptyState>}
+            ) : <EmptyState icon={<MessageSquare size={26} />} title="No sessions here">Use New session or Terminal at the top to start one.</EmptyState>}
           </section>
 
           <aside className="min-w-0 flex flex-col gap-3.5">
-            <div className="bg-surface border border-line rounded-[14px] p-4.5 flex flex-col gap-3" style={{ padding: 18 }}>
-              <div className="font-semibold text-[15px]">New session</div>
-              {multiProfile && (
-                <label className="flex flex-col gap-1.5 text-[13px] text-muted">Profile
-                  <select value={chosenProfile} onChange={(e) => setProfile(e.target.value)} className="w-full min-w-0 bg-bg border border-line2 text-fg rounded-lg px-2.5 min-h-[42px] text-[14px]">
-                    {overview?.profiles.filter((p) => p.enabled).map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-                  </select>
-                </label>
-              )}
-              <div className="flex gap-2">
-                <button type="button" onClick={() => navigate(`/new?projectId=${project.id}${chosenProfile ? `&profileId=${chosenProfile}` : ''}`)}
-                  className="flex-1 inline-flex items-center justify-center gap-2 bg-fg text-bg rounded-lg min-h-[42px] text-[14px] font-semibold border-0"><MessageSquare size={15} /> Chat</button>
-                <button type="button" onClick={() => navigate(`/new?projectId=${project.id}${chosenProfile ? `&profileId=${chosenProfile}` : ''}&view=shell`)}
-                  className="flex-1 inline-flex items-center justify-center gap-2 bg-transparent text-fg border border-line2 rounded-lg min-h-[42px] text-[14px]"><Terminal size={15} /> Shell</button>
-              </div>
-            </div>
             {project.hasClaudeMd && (
-              <div className="bg-surface border border-line rounded-[14px] flex flex-col gap-2.5" style={{ padding: 18 }}>
-                <div className="flex justify-between items-center text-[15px]"><span className="inline-flex items-center gap-2 font-semibold"><FileText size={15} /> CLAUDE.md</span>
-                  <Link to={`/p/${project.id}/files?open=CLAUDE.md`} className="text-[13px] text-accent no-underline">Edit</Link></div>
-                <div className="text-[13px] text-soft max-h-[260px] overflow-auto">{claudeMd ? <Markdown text={claudeMd} /> : <span className="text-dim">Empty</span>}</div>
+              <div className="bg-surface border border-line rounded-[14px] flex flex-col gap-2.5 p-4">
+                <div className="flex items-center gap-2 text-[15px]">
+                  <FileText size={15} className="text-muted" /><span className="flex-1 font-semibold">CLAUDE.md</span>
+                  <button type="button" onClick={() => setMdOpen(true)} className="inline-flex items-center gap-1.5 text-[13px] text-soft hover:text-fg bg-transparent border border-line2 rounded-lg px-2.5 min-h-8"><Eye size={14} />View</button>
+                  <Link to={`/p/${project.id}/files?open=CLAUDE.md`} className="inline-flex items-center gap-1.5 text-[13px] text-soft hover:text-fg no-underline border border-line2 rounded-lg px-2.5 min-h-8"><Pencil size={13} />Edit</Link>
+                </div>
+                <button type="button" onClick={() => setMdOpen(true)} className="relative text-left text-[13px] text-soft max-h-[200px] overflow-hidden bg-transparent border-0 p-0 cursor-pointer">
+                  {claudeMd ? <Markdown text={claudeMd} /> : <span className="text-dim">Empty</span>}
+                  {claudeMd && claudeMd.length > 400 && <span className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-surface to-transparent" />}
+                </button>
               </div>
             )}
-            <div className="bg-surface border border-line rounded-[14px] grid grid-cols-2 gap-3.5" style={{ padding: 18 }}>
-              <Stat label="Chats" value={String(project.sessionCount)} />
-              <Stat label="Running" value={String(project.runningCount)} color={project.runningCount ? '#3FB97A' : undefined} />
-              <Stat label="Last activity" value={timeAgo(project.lastActivity) || 'never'} small />
-              <Stat label="Git" value={project.hasGit ? (project.branch ?? 'repo') : 'none'} small />
+            <div className="bg-surface border border-line rounded-[14px] p-2">
+              <div className="px-2.5 pt-1.5 pb-2 text-[12px] uppercase tracking-[.1em] text-dim">Overview</div>
+              <InfoRow icon={<MessageSquare size={15} />} label="Sessions" value={String(project.sessionCount)} />
+              <InfoRow icon={<Activity size={15} className={project.runningCount ? 'text-ok' : undefined} />} label="Running now"
+                value={project.runningCount ? <span className="text-ok">{project.runningCount} working</span> : 'none'} />
+              <InfoRow icon={<Clock size={15} />} label="Last activity" value={timeAgo(project.lastActivity) || 'never'} />
+              {project.hasGit ? (
+                <Link to={`/p/${project.id}/git`} className="no-underline text-inherit block rounded-lg hover:bg-hover">
+                  <InfoRow icon={<GitBranch size={15} />} label="Branch" value={<>{project.branch ?? 'detached'}{changes ? <span className="text-accent"> · {changes} change{changes === 1 ? '' : 's'}</span> : <span className="text-dim"> · clean</span>}</>} />
+                </Link>
+              ) : <InfoRow icon={<GitBranch size={15} />} label="Git" value={<span className="text-dim">not a repository</span>} />}
+              {multiProfile && <InfoRow icon={<Users size={15} />} label="Profiles" value={project.profileIds.map(profileLabel).join(', ')} />}
+              <InfoRow icon={<Folder size={15} />} label="Folder" value={<span className="font-mono text-[12px]" title={project.path}>{shortPath(project.path)}</span>} />
             </div>
           </aside>
         </div>
@@ -98,8 +97,14 @@ export function ProjectPage({ tab }: { tab: 'chats' | 'files' | 'git' }) {
   );
 }
 
-function Stat({ label, value, color, small }: { label: string; value: string; color?: string; small?: boolean }) {
-  return <div className="min-w-0"><div className="text-[12px] text-muted">{label}</div><div className={cx('font-display font-semibold truncate', small ? 'text-[16px] mt-1' : 'text-[24px]')} style={{ color }}>{value}</div></div>;
+function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-3 px-2.5 min-h-10 text-[14px] min-w-0">
+      <span className="text-muted shrink-0 inline-flex">{icon}</span>
+      <span className="text-muted shrink-0">{label}</span>
+      <span className="flex-1 min-w-0 text-right text-fg truncate">{value}</span>
+    </div>
+  );
 }
 
 export function SessionRow({ s, badge }: { s: SessionSummary; badge?: string }) {

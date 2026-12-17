@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Activity, Bell, FolderOpen, MessagesSquare, Plus } from 'lucide-react';
+import { Activity, Bell, FolderOpen, MessagesSquare } from 'lucide-react';
 import type { Project, SessionSummary } from '@shared/api';
 import { useApp } from '../lib/appContext';
 import { greeting, timeAgo, tintFor } from '../lib/format';
@@ -94,14 +94,22 @@ export function HomePage() {
 
 // ---------------- phone ----------------
 
-type MobileTab = 'projects' | 'chats' | 'running';
-
 function MobileHome({ projects, chats, running, projectName }: { projects: Project[]; chats: SessionSummary[]; running: SessionSummary[]; projectName: (id: string | null) => string | undefined }) {
-  const [tab, setTab] = useState<MobileTab>(() => (sessionStorage.getItem('cloudcc.homeTab') as MobileTab) || 'projects');
-  const pick = (t: MobileTab) => { setTab(t); sessionStorage.setItem('cloudcc.homeTab', t); };
+  const { status } = useApp();
   const waiting = running.filter((s) => s.status === 'waiting');
+  const working = running.filter((s) => s.status !== 'waiting');
+  const line = running.length
+    ? `${running.length} session${running.length === 1 ? '' : 's'} running${waiting.length ? ` · ${waiting.length} waiting for you` : ''}`
+    : 'All quiet. Nothing is running.';
   return (
-    <div className="min-[900px]:hidden flex flex-col gap-3 px-4 pt-2 pb-24 relative">
+    <div className="min-[900px]:hidden flex flex-col gap-5 px-4 pt-1 pb-24">
+      <div>
+        <h2 className="m-0 font-display text-[26px] font-bold tracking-tight leading-tight">{greeting()}{status.user ? `, ${status.user.username}` : ''}</h2>
+        <div className={cx('text-[14px] mt-1 inline-flex items-center gap-2', running.length ? 'text-ok' : 'text-muted')}>
+          {running.length > 0 && <span className="w-2 h-2 rounded-full bg-ok animate-pulse" />}{line}
+        </div>
+      </div>
+
       {waiting.map((s) => (
         <Link key={s.profileId + s.id} to={`/s/${s.profileId}/${s.id}`} className="no-underline flex gap-3 items-start rounded-2xl border border-accent bg-accent-bg px-4 py-3.5">
           <Bell size={20} className="text-accent shrink-0 mt-0.5" />
@@ -113,35 +121,43 @@ function MobileHome({ projects, chats, running, projectName }: { projects: Proje
         </Link>
       ))}
 
-      <div role="tablist" aria-label="Home" className="grid grid-cols-3 gap-1 bg-surface border border-line rounded-2xl p-1">
-        {([['projects', 'Projects'], ['chats', 'Chats'], ['running', running.length ? `Running · ${running.length}` : 'Running']] as const).map(([k, l]) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => pick(k)}
-            className={cx('min-h-10 rounded-xl text-[14px] border-0', tab === k ? 'bg-raised text-fg' : 'bg-transparent text-muted')}>{l}</button>
-        ))}
-      </div>
+      {working.length > 0 && (
+        <MobileSection title="Running now" to="/running" more={working.length > 3}>
+          {working.slice(0, 3).map((s) => <MobileSessionRow key={s.profileId + s.id} s={s} sub={projectName(s.projectId)} />)}
+        </MobileSection>
+      )}
 
-      {tab === 'projects' && (projects.length ? projects.slice(0, 40).map((p) => (
-        <Link key={p.id} to={`/p/${p.id}`} className="no-underline text-fg flex items-center gap-3.5 bg-surface border border-line rounded-2xl px-3.5 py-3">
-          <span className="w-10 h-10 rounded-xl bg-chip inline-flex items-center justify-center font-display font-bold text-[17px] shrink-0" style={{ color: tintFor(p.name) }}>{p.name[0]?.toUpperCase()}</span>
-          <span className="flex-1 min-w-0">
-            <span className="block text-[16px] font-semibold truncate">{p.name}</span>
-            <span className="block text-[13px] text-muted truncate">{p.sessionCount} chat{p.sessionCount === 1 ? '' : 's'} · {timeAgo(p.lastActivity)}</span>
-          </span>
-          {p.runningCount > 0 && <span className="w-2.5 h-2.5 rounded-full bg-ok shrink-0" />}
-        </Link>
-      )) : <EmptyState icon={<FolderOpen size={26} />} title="No projects yet">Use Claude Code inside a code folder and it shows up here.</EmptyState>)}
+      <MobileSection title="Recent projects" to="/projects" more={projects.length > 4}>
+        {projects.length ? projects.slice(0, 4).map((p) => (
+          <Link key={p.id} to={`/p/${p.id}`} className="no-underline text-fg flex items-center gap-3.5 bg-surface border border-line rounded-2xl px-3.5 py-3">
+            <span className="w-10 h-10 rounded-xl bg-chip inline-flex items-center justify-center font-display font-bold text-[17px] shrink-0" style={{ color: tintFor(p.name) }}>{p.name[0]?.toUpperCase()}</span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-[16px] font-semibold truncate">{p.name}</span>
+              <span className="block text-[13px] text-muted truncate">{p.sessionCount} session{p.sessionCount === 1 ? '' : 's'} · {timeAgo(p.lastActivity)}</span>
+            </span>
+            {p.runningCount > 0 && <span className="w-2.5 h-2.5 rounded-full bg-ok shrink-0" />}
+          </Link>
+        )) : <EmptyState icon={<FolderOpen size={26} />} title="No projects yet">Use Claude Code inside a code folder and it shows up here.</EmptyState>}
+      </MobileSection>
 
-      {tab === 'chats' && (chats.length ? chats.slice(0, 40).map((s) => <MobileSessionRow key={s.profileId + s.id} s={s} />)
-        : <EmptyState icon={<MessagesSquare size={26} />} title="No chats yet">Chats are sessions started outside a project folder.</EmptyState>)}
-
-      {tab === 'running' && (running.length ? running.map((s) => <MobileSessionRow key={s.profileId + s.id} s={s} sub={projectName(s.projectId)} />)
-        : <EmptyState icon={<Activity size={26} />} title="Nothing is running">Sessions that are working show up here.</EmptyState>)}
-
-      <Link to="/new" className="fixed z-30 right-4 no-underline inline-flex items-center gap-2 bg-fg text-bg rounded-2xl px-5 min-h-[52px] text-[16px] font-semibold shadow-[0_10px_30px_rgba(0,0,0,.45)]"
-        style={{ bottom: 'calc(76px + env(safe-area-inset-bottom))' }}>
-        <Plus size={19} />New session
-      </Link>
+      {chats.length > 0 && (
+        <MobileSection title="Recent chats" to="/chats" more={chats.length > 4}>
+          {chats.slice(0, 4).map((s) => <MobileSessionRow key={s.profileId + s.id} s={s} />)}
+        </MobileSection>
+      )}
     </div>
+  );
+}
+
+function MobileSection({ title, to, more, children }: { title: string; to: string; more?: boolean; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <div className="flex items-center justify-between">
+        <h3 className="m-0 text-[13px] font-medium uppercase tracking-[.08em] text-soft">{title}</h3>
+        <Link to={to} className="text-[13px] text-muted no-underline">{more ? 'See all' : 'Open'}</Link>
+      </div>
+      {children}
+    </section>
   );
 }
 

@@ -4,7 +4,7 @@ import type { MetaResponse, OverviewResponse, StatusResponse } from '@shared/api
 import { api, setUnauthorizedHandler } from './lib/api';
 import { AppContext } from './lib/appContext';
 import { Sidebar } from './components/Sidebar';
-import { BottomNav, MobileTopBar } from './components/MobileNav';
+import { BottomNav, MobileFab, MobileTopBar } from './components/MobileNav';
 import { CommandPalette } from './components/CommandPalette';
 import { ErrorNote, Loading, LogoMark } from './components/ui';
 import { SetupPage } from './pages/Setup';
@@ -116,8 +116,12 @@ function Shell({ status }: { status: StatusResponse }) {
       <div className="ui-zoom flex flex-col min-[900px]:flex-row bg-bg overflow-hidden">
         <Sidebar />
         <MobileTopBar />
-        <div className="flex-1 min-w-0 min-h-0 overflow-y-auto flex flex-col">
-          <Outlet />
+        {/* The scroll area sits inside a fixed frame, so the phone's create button stays put while the page scrolls. */}
+        <div className="flex-1 min-w-0 min-h-0 relative flex flex-col">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col">
+            <Outlet />
+          </div>
+          <MobileFab />
         </div>
         <BottomNav />
       </div>

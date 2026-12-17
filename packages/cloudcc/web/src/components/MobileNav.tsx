@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router';
-import { Activity, House, MessagesSquare, Search, Settings } from 'lucide-react';
+import { Activity, FolderKanban, House, MessagesSquare, Plus, Search, Settings } from 'lucide-react';
 import { useApp } from '../lib/appContext';
 import { cx, LogoMark } from './ui';
 
@@ -7,7 +7,7 @@ import { cx, LogoMark } from './ui';
 // Sessions and new sessions use the whole screen, so neither bar shows there.
 
 const TITLES: [RegExp, string][] = [
-  [/^\/$/, 'Home'],
+  [/^\/$/, 'CloudCC'],
   [/^\/projects/, 'Projects'],
   [/^\/chats/, 'Chats'],
   [/^\/running/, 'Running'],
@@ -35,13 +35,14 @@ export function BottomNav() {
   const running = (overview?.running ?? []).filter((s) => profileFilter === 'all' || s.profileId === profileFilter);
   const waiting = running.some((s) => s.status === 'waiting');
   const tabs = [
-    { to: '/', label: 'Home', icon: <House size={21} />, active: pathname === '/' || pathname.startsWith('/projects') || pathname.startsWith('/p/') },
+    { to: '/', label: 'Home', icon: <House size={21} />, active: pathname === '/' },
     { to: '/running', label: 'Running', icon: <Activity size={21} />, active: pathname.startsWith('/running'), badge: running.length },
+    { to: '/projects', label: 'Projects', icon: <FolderKanban size={21} />, active: pathname.startsWith('/projects') || pathname.startsWith('/p/') },
     { to: '/chats', label: 'Chats', icon: <MessagesSquare size={21} />, active: pathname.startsWith('/chats') },
     { to: '/settings', label: 'Settings', icon: <Settings size={21} />, active: pathname.startsWith('/settings') },
   ];
   return (
-    <nav aria-label="Main navigation" className="min-[900px]:hidden shrink-0 grid grid-cols-4 bg-panel border-t border-line" style={{ paddingBottom: 'max(6px, env(safe-area-inset-bottom))' }}>
+    <nav aria-label="Main navigation" className="min-[900px]:hidden shrink-0 grid grid-cols-5 bg-panel border-t border-line" style={{ paddingBottom: 'max(6px, env(safe-area-inset-bottom))' }}>
       {tabs.map((t) => (
         <Link key={t.to} to={t.to} aria-current={t.active ? 'page' : undefined}
           className={cx('relative no-underline flex flex-col items-center justify-center gap-1 pt-2.5 pb-1.5 text-[11.5px]', t.active ? 'text-fg' : 'text-muted')}>
@@ -55,5 +56,21 @@ export function BottomNav() {
         </Link>
       ))}
     </nav>
+  );
+}
+
+/** Phone: the create button for the current page. It sits above the tab bar and never scrolls with the page. */
+export function MobileFab() {
+  const { pathname } = useLocation();
+  const { status } = useApp();
+  const fab =
+    pathname === '/' || pathname === '/running' || pathname === '/projects' ? { to: '/new', label: 'New session' }
+      : pathname === '/chats' && status.homeDir ? { to: `/new?cwd=${encodeURIComponent(status.homeDir)}`, label: 'New chat' }
+        : null;
+  if (!fab) return null;
+  return (
+    <Link to={fab.to} className="min-[900px]:hidden absolute z-30 right-4 bottom-4 no-underline inline-flex items-center gap-2 bg-fg text-bg rounded-2xl px-5 min-h-[52px] text-[16px] font-semibold shadow-[0_10px_30px_rgba(0,0,0,.35)]">
+      <Plus size={19} />{fab.label}
+    </Link>
   );
 }

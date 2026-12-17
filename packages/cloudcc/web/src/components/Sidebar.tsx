@@ -112,12 +112,12 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
         )}
       </div>
 
+      <RemoteChip />
       <div className="shrink-0 flex flex-col gap-1.5 border-t border-line pt-3">
         <NavLinkRow to="/settings" onNavigate={onNavigate} icon={<Settings size={16} />} label="Settings" active={path.startsWith('/settings')} />
         <button type="button" onClick={logout} className="flex items-center gap-2.5 px-2.5 min-h-10 min-[900px]:min-h-9 rounded-lg text-[14px] text-soft hover:bg-hover hover:text-fg text-left bg-transparent border-0">
           <LogOut size={16} /> Sign out{status.user ? <span className="text-dim text-[12px] truncate">· {status.user.username}</span> : null}
         </button>
-        <RemoteChip />
       </div>
     </div>
   );
@@ -137,7 +137,7 @@ function RemoteChip() {
     return () => { alive = false; };
   }, []);
   if (!label) return null;
-  return <div className="flex items-center gap-2 px-2.5 py-1 font-mono text-[11px] text-muted truncate"><Globe size={13} className="text-ok shrink-0" />{label}</div>;
+  return <div className="shrink-0 -mb-1 flex items-center gap-2 px-2.5 font-mono text-[11px] text-muted truncate" title="Address of this CloudCC"><Globe size={13} className="text-ok shrink-0" /><span className="truncate">{label}</span></div>;
 }
 
 export function Sidebar() {

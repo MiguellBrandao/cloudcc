@@ -19,6 +19,10 @@ export function ChatView(p: {
   model: string; setModel: (m: string) => void;
   effort: EffortLevel; setEffort: (e: EffortLevel) => void;
   onSend: (text: string, attachments: Attachment[]) => void;
+  /** new session with more than one Claude profile: pick which account runs it */
+  profiles?: { id: string; label: string }[];
+  profileId?: string;
+  onProfile?: (id: string) => void;
 }) {
   const { live } = p;
   const scroller = useRef<HTMLDivElement>(null);
@@ -57,6 +61,19 @@ export function ChatView(p: {
             <div className="text-center text-muted text-[15px] py-16">
               <div className="font-display text-fg text-[22px] mb-2">New session</div>
               Ask Claude anything about this folder. Use <span className="font-mono text-soft">/</span> for commands and <span className="font-mono text-soft">@</span> to mention files.
+              {p.profiles && p.profiles.length > 1 && !live.liveId && (
+                <div className="mt-6 flex flex-col items-center gap-2.5">
+                  <div className="text-[13px] text-dim">Run it with which Claude account?</div>
+                  <div role="radiogroup" aria-label="Claude profile" className="flex flex-wrap justify-center gap-2">
+                    {p.profiles.map((pr) => (
+                      <button key={pr.id} type="button" role="radio" aria-checked={p.profileId === pr.id} onClick={() => p.onProfile?.(pr.id)}
+                        className={'inline-flex items-center gap-2 rounded-full border px-4 min-h-10 text-[14px] ' + (p.profileId === pr.id ? 'border-accent bg-accent-bg text-fg' : 'border-line2 bg-transparent text-soft hover:text-fg')}>
+                        <span className={'w-2 h-2 rounded-full ' + (p.profileId === pr.id ? 'bg-accent' : 'bg-line3')} />{pr.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
           <MessageList messages={messages} streamingId={streamingId} />

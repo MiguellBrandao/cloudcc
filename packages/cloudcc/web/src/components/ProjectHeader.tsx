@@ -4,9 +4,9 @@ import type { Project } from '@shared/api';
 import { shortPath, tintFor } from '../lib/format';
 import { Badge, cx } from './ui';
 
-export function ProjectHeader({ project, tab, profileLabels, changes, newSessionProfile }:
-  { project: Project; tab: 'chats' | 'files' | 'git'; profileLabels?: string[]; changes?: number; newSessionProfile?: string }) {
-  const q = `projectId=${project.id}${newSessionProfile ? `&profileId=${newSessionProfile}` : ''}`;
+export function ProjectHeader({ project, tab, profileLabels, changes }:
+  { project: Project; tab: 'chats' | 'files' | 'git'; profileLabels?: string[]; changes?: number }) {
+  const q = `projectId=${project.id}`;
   const tabs = [
     { k: 'chats', label: 'Chats', icon: <MessageSquare size={15} />, to: `/p/${project.id}`, extra: <span className="text-[12px] text-muted">{project.sessionCount}</span> },
     { k: 'files', label: 'Files', icon: <FileCode size={15} />, to: `/p/${project.id}/files` },
@@ -28,8 +28,8 @@ export function ProjectHeader({ project, tab, profileLabels, changes, newSession
         <Link to={`/new?${q}&view=shell&mode=shell`} aria-label="Open terminal" title="Open terminal" className="shrink-0 no-underline inline-flex items-center justify-center gap-2 text-fg border border-line2 rounded-[10px] max-[899px]:w-10 min-[900px]:px-3.5 min-h-10 text-[14px] hover:bg-surface">
           <Terminal size={16} /><span className="max-[899px]:hidden">Terminal</span>
         </Link>
-        <Link to={`/new?${q}`} aria-label="New chat" title="New chat" className="shrink-0 no-underline inline-flex items-center justify-center gap-2 bg-fg text-bg rounded-[10px] max-[699px]:w-10 min-[700px]:px-4 min-h-10 text-[14px] font-semibold">
-          <Plus size={16} /><span className="max-[699px]:hidden">New chat</span>
+        <Link to={`/new?${q}`} aria-label="New session" title="New session" className="shrink-0 no-underline inline-flex items-center justify-center gap-2 bg-fg text-bg rounded-[10px] max-[699px]:w-10 min-[700px]:px-4 min-h-10 text-[14px] font-semibold">
+          <Plus size={16} /><span className="max-[699px]:hidden">New session</span>
         </Link>
       </div>
       <nav aria-label="Project sections" className="flex gap-1 overflow-x-auto">

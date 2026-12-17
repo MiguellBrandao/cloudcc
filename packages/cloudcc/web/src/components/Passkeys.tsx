@@ -39,9 +39,9 @@ export function Passkeys({ onChange, onRename, onConfirmDelete }: {
       {list && list.length > 0 && (
         <ul className="list-none m-0 p-0 flex flex-col divide-y divide-line border border-line2 rounded-xl bg-surface">
           {list.map((p) => (
-            <li key={p.id} className="flex items-center gap-3 px-4 py-3 flex-wrap">
-              <KeyRound size={18} className="text-soft shrink-0" />
-              <div className="flex-[1_1_200px] min-w-0">
+            <li key={p.id} className="flex items-center gap-2 px-3 min-[700px]:px-4 py-3">
+              <KeyRound size={18} className="text-soft shrink-0 mr-1" />
+              <div className="flex-1 min-w-0">
                 <div className="font-medium text-fg truncate">{p.name}</div>
                 <div className="text-[12.5px] text-muted truncate">
                   <span className="font-mono">{p.rpID}</span>{p.rpID === here ? ' · this address' : ''} · {p.lastUsed ? `used ${timeAgo(p.lastUsed)}` : `added ${timeAgo(p.createdAt)}`}

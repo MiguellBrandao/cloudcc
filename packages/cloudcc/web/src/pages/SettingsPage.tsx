@@ -1,8 +1,9 @@
 import { Passkeys } from '../components/Passkeys';
+import { useIsMobile } from '../lib/useMedia';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
-  Check, Copy, ExternalLink, Fingerprint, FolderPlus, GitBranch, GitPullRequest, Globe, KeyRound, Laptop, LogOut, Monitor, Power, RefreshCw, Server,
+  ArrowLeft, Check, ChevronRight, Copy, ExternalLink, Fingerprint, FolderPlus, GitBranch, GitPullRequest, Globe, KeyRound, Laptop, LogOut, Monitor, Power, RefreshCw, Server,
   Settings, ShieldCheck, Smartphone, Terminal, Users, Wifi,
 } from 'lucide-react';
 import type {
@@ -25,24 +26,56 @@ const SECTIONS = [
   { k: 'appearance', label: 'Appearance', icon: <Monitor size={16} /> },
 ] as const;
 
+const DESCRIPTIONS: Record<string, string> = {
+  remote: 'Local network and access from anywhere',
+  security: 'Password, passkeys, two-factor, devices',
+  profiles: 'Which Claude accounts to show',
+  git: 'GitHub and GitLab sign-in',
+  service: 'Start at login, keep awake',
+  appearance: 'Theme and accent color',
+};
+
 export function SettingsPage() {
-  const { section = 'remote' } = useParams();
+  const { section } = useParams();
+  const mobile = useIsMobile();
   const [toast, setToast] = useState<string | null>(null);
   const current = SECTIONS.find((x) => x.k === section) ?? SECTIONS[0];
+
+  // Phone: a list of sections first, then one section per screen with a back button.
+  if (mobile && !section) {
+    return (
+      <main className="px-4 pt-1 pb-24 flex flex-col gap-2 w-full box-border">
+        {SECTIONS.map((s) => (
+          <Link key={s.k} to={`/settings/${s.k}`} className="no-underline text-fg flex items-center gap-3.5 bg-surface border border-line rounded-2xl px-4 py-3.5">
+            <span className="w-9 h-9 rounded-xl bg-chip inline-flex items-center justify-center text-soft shrink-0">{s.icon}</span>
+            <span className="flex-1 min-w-0"><span className="block text-[15.5px] font-medium">{s.label}</span><span className="block text-[13px] text-muted truncate">{DESCRIPTIONS[s.k]}</span></span>
+            <ChevronRight size={18} className="text-dim shrink-0" />
+          </Link>
+        ))}
+      </main>
+    );
+  }
+
   return (
-    <main className="px-4 pt-2 pb-6 min-[900px]:px-8 min-[1400px]:px-10 min-[900px]:py-8 flex flex-col gap-5 min-[900px]:gap-6 w-full box-border">
+    <main className="px-4 pt-1 pb-24 min-[900px]:px-8 min-[1400px]:px-10 min-[900px]:py-8 flex flex-col gap-4 min-[900px]:gap-6 w-full box-border">
       <Toast message={toast} onDone={() => setToast(null)} />
       <h1 className="max-[899px]:hidden m-0 flex items-center gap-3 font-display text-[clamp(24px,2.4vw,32px)] tracking-tight"><Settings size={26} className="text-muted" />Settings</h1>
+      {mobile && (
+        <Link to="/settings" className="no-underline text-fg inline-flex items-center gap-2 self-start -ml-1 min-h-10 text-[17px] font-semibold">
+          <ArrowLeft size={20} />{current.label}
+        </Link>
+      )}
       <div className="flex flex-col min-[900px]:flex-row gap-5 min-[900px]:gap-8">
-        <nav aria-label="Settings sections" className="grid grid-cols-2 min-[560px]:grid-cols-3 min-[900px]:flex min-[900px]:flex-col gap-1.5 min-[900px]:gap-0.5 min-[900px]:w-[230px] shrink-0">
-          {SECTIONS.map((s) => (
-            <Link key={s.k} to={`/settings/${s.k}`} aria-current={current.k === s.k ? 'page' : undefined}
-              className={cx('no-underline flex items-center gap-2.5 px-3 min-h-10 rounded-lg text-[14px] whitespace-nowrap min-w-0 max-[899px]:border',
-                current.k === s.k ? 'bg-raised text-fg max-[899px]:border-line3' : 'text-soft hover:bg-hover max-[899px]:border-line')}>
-              <span className="shrink-0 inline-flex">{s.icon}</span><span className="truncate">{s.label}</span>
-            </Link>
-          ))}
-        </nav>
+        {!mobile && (
+          <nav aria-label="Settings sections" className="flex flex-col gap-0.5 w-[230px] shrink-0">
+            {SECTIONS.map((s) => (
+              <Link key={s.k} to={`/settings/${s.k}`} aria-current={current.k === s.k ? 'page' : undefined}
+                className={cx('no-underline flex items-center gap-2.5 px-3 min-h-10 rounded-lg text-[14px] whitespace-nowrap min-w-0', current.k === s.k ? 'bg-raised text-fg' : 'text-soft hover:bg-hover')}>
+                <span className="shrink-0 inline-flex">{s.icon}</span><span className="truncate">{s.label}</span>
+              </Link>
+            ))}
+          </nav>
+        )}
         <div className="flex-1 min-w-0 flex flex-col gap-4">
           {current.k === 'remote' && <RemoteSection toast={setToast} />}
           {current.k === 'security' && <SecuritySection toast={setToast} />}
@@ -135,7 +168,7 @@ function RemoteSection({ toast }: { toast: (m: string) => void }) {
     <>
       <div className="grid gap-4 min-[1300px]:grid-cols-2 items-start">
         {/* Local network first: it is the quickest way to open CloudCC on a phone. */}
-        <Card className="p-5 flex flex-col gap-4">
+        <Card className="p-4 min-[900px]:p-5 flex flex-col gap-4">
           <div className="flex items-start gap-3.5">
             <Wifi size={22} className={sys.lan.enabled ? 'text-ok mt-0.5' : 'text-soft mt-0.5'} />
             <div className="flex-1 min-w-0">
@@ -151,12 +184,12 @@ function RemoteSection({ toast }: { toast: (m: string) => void }) {
                 {sys.lan.urls.length ? sys.lan.urls.map((u) => <UrlRow key={u} url={u} />) : <div className="text-[13px] text-muted">No network address found. Check that this computer is on a network.</div>}
                 <div className="text-[12px] text-dim">Passkeys don't work on these http:// addresses (browsers only allow them on https:// and localhost). Sign in with your password.</div>
               </div>
-              {lanQr && <img src={lanQr} alt="QR code for the local network address" className="w-[112px] h-[112px] rounded-lg bg-white p-1.5" />}
+              {lanQr && <img src={lanQr} alt="QR code for the local network address" className="max-[899px]:hidden w-[112px] h-[112px] rounded-lg bg-white p-1.5" />}
             </div>
           ) : <div className="text-[13px] text-muted">Off. Only this computer can open CloudCC, at <span className="font-mono text-soft">http://localhost:{sys.port}</span>.</div>}
         </Card>
 
-        <Card className="p-5 flex flex-col gap-4">
+        <Card className="p-4 min-[900px]:p-5 flex flex-col gap-4">
           <div className="flex items-start gap-3.5">
             <Globe size={22} className={r.status === 'connected' ? 'text-ok mt-0.5' : 'text-soft mt-0.5'} />
             <div className="flex-1 min-w-0">
@@ -174,7 +207,7 @@ function RemoteSection({ toast }: { toast: (m: string) => void }) {
                     <UrlRow url={r.publicUrl} />
                     {r.message && <div className="text-[12px] text-dim">{r.message}</div>}
                   </div>
-                  {pubQr && <img src={pubQr} alt="QR code for the public address" className="w-[112px] h-[112px] rounded-lg bg-white p-1.5" />}
+                  {pubQr && <img src={pubQr} alt="QR code for the public address" className="max-[899px]:hidden w-[112px] h-[112px] rounded-lg bg-white p-1.5" />}
                 </div>
               )}
               {!r.publicUrl && r.message && <div className="text-[12px] text-dim">{r.message}</div>}
@@ -199,7 +232,8 @@ function RemoteSection({ toast }: { toast: (m: string) => void }) {
                         <span className="flex items-center gap-2 flex-wrap"><span className="font-semibold">{m.title}</span>{inUse ? <Badge tone="ok">In use</Badge> : <span className="text-[11px] text-dim">{m.tag}</span>}</span>
                         <span className="block text-[13px] text-muted leading-snug mt-0.5">{m.desc}</span>
                       </span>
-                      <span className="text-[13px] text-soft whitespace-nowrap mt-0.5">{selected ? 'Close' : inUse ? 'Edit' : 'Set up'}</span>
+                      <span className="max-[899px]:hidden text-[13px] text-soft whitespace-nowrap mt-0.5">{selected ? 'Close' : inUse ? 'Edit' : 'Set up'}</span>
+                      <ChevronRight size={18} className={cx('min-[900px]:hidden text-dim shrink-0 mt-0.5 transition-transform', selected && 'rotate-90')} />
                     </button>
                     {selected && (
                       <div className="px-3.5 pb-4">
@@ -350,7 +384,7 @@ function SecuritySection({ toast }: { toast: (m: string) => void }) {
         <Button variant="ghost" onClick={() => setPwOpen(true)}>Change password</Button>
       </Card>
 
-      <Card className="p-5 flex flex-col gap-3.5">
+      <Card className="p-4 min-[900px]:p-5 flex flex-col gap-3.5">
         <div className="flex flex-wrap gap-2.5 items-center">
           <Smartphone size={20} className="text-soft" />
           <div className="flex-[1_1_220px] font-semibold">Two-factor authentication</div>
@@ -384,7 +418,7 @@ function SecuritySection({ toast }: { toast: (m: string) => void }) {
         )}
       </Card>
 
-      <Card className="p-5 flex flex-col gap-3.5">
+      <Card className="p-4 min-[900px]:p-5 flex flex-col gap-3.5">
         <div className="flex flex-wrap gap-2.5 items-center">
           <Fingerprint size={20} className="text-soft" />
           <div className="flex-[1_1_220px]">
@@ -521,7 +555,7 @@ function ServiceSection({ toast }: { toast: (m: string) => void }) {
   const h = Math.floor(sys.uptimeSec / 3600), m = Math.floor((sys.uptimeSec % 3600) / 60);
   return (
     <>
-      <Card className="p-5 flex flex-col gap-3.5">
+      <Card className="p-4 min-[900px]:p-5 flex flex-col gap-3.5">
         <div className="flex flex-wrap gap-2.5 items-center">
           <Power size={20} className={sys.service.installed ? 'text-ok' : 'text-soft'} />
           <div className="flex-[1_1_220px]"><div className="font-semibold">{sys.service.installed ? 'Starts automatically when you log in' : 'Not installed as a background service'}</div>
@@ -557,9 +591,9 @@ function Choice<T extends string>({ value, options, onChange, label }: { value: 
   );
 }
 
-function SettingRow({ title, desc, children }: { title: string; desc?: React.ReactNode; children: React.ReactNode }) {
+function SettingRow({ title, desc, children, className }: { title: string; desc?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <div className="flex flex-col gap-3 border-t border-line pt-4 first:border-t-0 first:pt-0">
+    <div className={cx('flex flex-col gap-3 border-t border-line pt-4 first:border-t-0 first:pt-0', className)}>
       <div><div className="font-semibold">{title}</div>{desc && <div className="text-[13px] text-muted mt-0.5">{desc}</div>}</div>
       {children}
     </div>
@@ -570,7 +604,7 @@ function AppearanceSection({ toast }: { toast: (m: string) => void }) {
   const [a, setA] = useState<Appearance>(getAppearance());
   const set = (p: Partial<Appearance>) => setA(setAppearance(p));
   return (
-    <Card className="p-5 flex flex-col gap-5">
+    <Card className="p-4 min-[900px]:p-5 flex flex-col gap-5">
       <SettingRow title="Theme" desc="Graphite is the default. The terminal always stays dark.">
         <div className="grid gap-2.5" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))' }}>
           {(Object.keys(BASES) as BaseTheme[]).map((k) => {
@@ -605,11 +639,11 @@ function AppearanceSection({ toast }: { toast: (m: string) => void }) {
         </div>
       </SettingRow>
 
-      <SettingRow title="Interface size" desc="Makes text and controls bigger or smaller. Medium is the default.">
+      <SettingRow className="max-[899px]:hidden" title="Interface size" desc="Makes text and controls bigger or smaller. Medium is the default.">
         <Choice label="Interface size" value={a.scale} options={SCALES} onChange={(v) => set({ scale: v })} />
       </SettingRow>
 
-      <SettingRow title="Chat width" desc="How wide messages can get on large screens.">
+      <SettingRow className="max-[899px]:hidden" title="Chat width" desc="How wide messages can get on large screens.">
         <Choice label="Chat width" value={a.chatWidth} onChange={(v) => set({ chatWidth: v })}
           options={[{ value: 'comfortable', label: 'Comfortable' }, { value: 'wide', label: 'Wide' }, { value: 'full', label: 'Full width' }]} />
       </SettingRow>
