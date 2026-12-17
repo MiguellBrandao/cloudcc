@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, Fingerprint, ShieldCheck } from 'lucide-react';
 import type { LoginResponse } from '@shared/api';
 import { api, errMsg } from '../lib/api';
 import { Button, ErrorNote, Logo, TextInput } from '../components/ui';
+import { passkeySupport, signInWithPasskey } from '../lib/passkey';
 
-export function LoginPage({ onLoggedIn }: { onLoggedIn: () => Promise<void> }) {
+export function LoginPage({ onLoggedIn, passkey }: { onLoggedIn: () => Promise<void>; passkey: boolean }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
@@ -12,6 +13,13 @@ export function LoginPage({ onLoggedIn }: { onLoggedIn: () => Promise<void> }) {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pkBusy, setPkBusy] = useState(false);
+  const showPasskey = passkey && passkeySupport().ok && !needTotp;
+
+  const passkeyLogin = async () => {
+    setPkBusy(true); setError(null);
+    try { await signInWithPasskey(); await onLoggedIn(); } catch (err) { setError(errMsg(err)); } finally { setPkBusy(false); }
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,6 +53,12 @@ export function LoginPage({ onLoggedIn }: { onLoggedIn: () => Promise<void> }) {
         )}
         {error && <ErrorNote>{error}</ErrorNote>}
         <Button type="submit" variant="primary" size="lg" loading={busy}>{needTotp ? 'Verify' : 'Sign in'}</Button>
+        {showPasskey && (
+          <>
+            <div className="flex items-center gap-3 text-[12px] text-dim"><span className="flex-1 h-px bg-line" />or<span className="flex-1 h-px bg-line" /></div>
+            <Button variant="secondary" size="lg" loading={pkBusy} onClick={passkeyLogin}><Fingerprint size={17} />Sign in with a passkey</Button>
+          </>
+        )}
         {needTotp && <button type="button" className="text-muted text-[14px] underline bg-transparent border-0" onClick={() => { setNeedTotp(false); setCode(''); }}>Use a different account</button>}
       </form>
     </div>

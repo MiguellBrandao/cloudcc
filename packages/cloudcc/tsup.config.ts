@@ -4,7 +4,7 @@ export default defineConfig({
   entry: { cli: 'src/cli.ts' },
   format: ['esm'],
   platform: 'node',
-  target: 'node20',
+  target: 'node22',
   clean: false,
   sourcemap: false,
   banner: { js: '#!/usr/bin/env node' },

@@ -16,6 +16,8 @@ import type {
   StatusResponse,
   TranscriptResponse,
 } from '../shared/api.js';
+import * as passkeys from './passkeys.js';
+import type { AuthenticationResponseJSON, RegistrationResponseJSON } from '@simplewebauthn/server';
 import * as auth from './auth.js';
 import { getConfig, getMeta, updateConfig, updateMeta } from './store.js';
 import {
@@ -58,6 +60,12 @@ const COMMANDS: MetaResponse['commands'] = [
   { name: 'security-review', description: 'Review pending changes for security issues' },
   { name: 'pr-comments', description: 'Fetch comments from the open pull request' },
 ];
+
+/** Host name the browser used (behind a tunnel, the forwarded one). */
+function hostName(c: Context) {
+  const h = c.req.header('x-forwarded-host') || c.req.header('host') || '';
+  return h.replace(/:\d+$/, '').replace(/^\[|\]$/g, '');
+}
 
 function isSecure(c: Context) {
   return c.req.header('x-forwarded-proto') === 'https' || new URL(c.req.url).protocol === 'https:';
@@ -127,7 +135,8 @@ export function createApp() {
       setupTokenValid: tokenValid,
       os: sys.osInfo(),
       homeDir: s ? os.homedir() : undefined,
-      user: s && cfg.user ? { username: cfg.user.username, totpEnabled: !!cfg.user.totpSecret } : undefined,
+      user: s && cfg.user ? { username: cfg.user.username, totpEnabled: !!cfg.user.totpSecret, passkeys: cfg.user.passkeys?.length ?? 0 } : undefined,
+      passkeyLogin: cfg.setupComplete && passkeys.hasPasskeyFor(hostName(c)),
     };
     return c.json(res);
   });
@@ -161,6 +170,21 @@ export function createApp() {
     if (r === 'locked') throw new HttpError(429, 'Too many failed attempts. Try again in 15 minutes.');
     if (r === 'invalid') throw new HttpError(401, 'Wrong username, password or code');
     if (r === 'need_totp') return c.json({ ok: false, needTotp: true });
+    const { cookie } = auth.createSession(auth.deviceLabel(c.req.header('user-agent')));
+    c.header('Set-Cookie', auth.cookieHeader(auth.COOKIE, cookie, 60 * 60 * 24 * 30, isSecure(c)));
+    return c.json({ ok: true });
+  });
+
+  app.post('/api/auth/passkey/login/options', async (c) => {
+    if (auth.loginLocked()) throw new HttpError(429, 'Too many failed attempts. Try again in 15 minutes.');
+    return c.json(await passkeys.loginOptions(c.req.header('origin')));
+  });
+  app.post('/api/auth/passkey/login/verify', async (c) => {
+    if (auth.loginLocked()) throw new HttpError(429, 'Too many failed attempts. Try again in 15 minutes.');
+    const body = await c.req.json<{ challengeId: string; response: AuthenticationResponseJSON }>();
+    const ok = await passkeys.verifyLogin(c.req.header('origin'), body.challengeId ?? '', body.response);
+    if (!ok) { auth.recordFailedLogin(); throw new HttpError(401, 'That passkey is not registered for this account and address'); }
+    auth.clearFailedLogins();
     const { cookie } = auth.createSession(auth.deviceLabel(c.req.header('user-agent')));
     c.header('Set-Cookie', auth.cookieHeader(auth.COOKIE, cookie, 60 * 60 * 24 * 30, isSecure(c)));
     return c.json({ ok: true });
@@ -213,6 +237,22 @@ export function createApp() {
       cf.user!.totpSecret = undefined;
       cf.user!.recoveryCodes = undefined;
     });
+    return c.json({ ok: true });
+  });
+
+  app.get('/api/auth/passkeys', (c) => c.json(passkeys.listPasskeys()));
+  app.post('/api/auth/passkey/register/options', async (c) => c.json(await passkeys.registrationOptions(session(c)!.id, c.req.header('origin'))));
+  app.post('/api/auth/passkey/register/verify', async (c) => {
+    const { response } = await c.req.json<{ response: RegistrationResponseJSON }>();
+    return c.json(await passkeys.verifyRegistration(session(c)!.id, c.req.header('origin'), response, auth.deviceLabel(c.req.header('user-agent'))));
+  });
+  app.put('/api/auth/passkeys/:id', async (c) => {
+    const { name } = await c.req.json<{ name: string }>();
+    passkeys.renamePasskey(c.req.param('id'), name ?? '');
+    return c.json({ ok: true });
+  });
+  app.delete('/api/auth/passkeys/:id', (c) => {
+    passkeys.deletePasskey(c.req.param('id'));
     return c.json({ ok: true });
   });
 

@@ -127,6 +127,21 @@ export function parseCookies(header: string | undefined): Record<string, string>
   return out;
 }
 
+export function loginLocked() {
+  return getConfig().failedLogins.lockedUntil > Date.now();
+}
+
+export function recordFailedLogin() {
+  updateConfig((cfg) => {
+    cfg.failedLogins.count += 1;
+    if (cfg.failedLogins.count >= MAX_FAILED) cfg.failedLogins = { count: 0, lockedUntil: Date.now() + LOCK_MS };
+  });
+}
+
+export function clearFailedLogins() {
+  updateConfig((cfg) => { cfg.failedLogins = { count: 0, lockedUntil: 0 }; });
+}
+
 export type LoginResult = 'ok' | 'need_totp' | 'invalid' | 'locked';
 
 export async function attemptLogin(username: string, password: string, code?: string): Promise<LoginResult> {

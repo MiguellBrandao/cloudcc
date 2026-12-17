@@ -55,10 +55,10 @@ export default function Docs() {
           </p>
           <h3>npx (recommended)</h3>
           <pre><code>npx cloudcc</code></pre>
-          <p>Needs Node.js 20 or newer. Runs the latest version without installing anything globally.</p>
+          <p>Needs Node.js 22 or newer. Runs the latest version without installing anything globally.</p>
           <h3>macOS / Linux script</h3>
           <pre><code>curl -fsSL https://cloudcc.dev/install | sh</code></pre>
-          <p>Checks for Node.js 20+, installs the <code>cloudcc</code> package globally with npm, then starts it.</p>
+          <p>Checks for Node.js 22+, installs the <code>cloudcc</code> package globally with npm, then starts it.</p>
           <h3>Windows (PowerShell)</h3>
           <pre><code>irm https://cloudcc.dev/install.ps1 | iex</code></pre>
           <p>Installs Node.js with winget if it is missing, then CloudCC. No admin rights needed for CloudCC itself.</p>

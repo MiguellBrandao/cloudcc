@@ -20,7 +20,9 @@ export interface StatusResponse {
   os: { kind: OsKind; name: string; release: string };
   /** home folder, only sent to signed-in users; used to show paths as ~/… */
   homeDir?: string;
-  user?: { username: string; totpEnabled: boolean };
+  user?: { username: string; totpEnabled: boolean; passkeys: number };
+  /** true when a passkey exists for the address this page is open on (shows "Sign in with passkey") */
+  passkeyLogin?: boolean;
 }
 
 /** POST /api/setup/account  (needs setup token) */
@@ -53,6 +55,10 @@ export interface SetupCompleteRequest {
 
 /** POST /api/auth/login */
 export interface LoginRequest { username: string; password: string; code?: string }
+/** A registered passkey. GET /api/auth/passkeys -> PasskeyInfo[] ; PUT/DELETE /api/auth/passkeys/:id
+ *  POST /api/auth/passkey/register/options -> creation options ; POST /api/auth/passkey/register/verify { response } -> PasskeyInfo
+ *  POST /api/auth/passkey/login/options -> { options, challengeId } ; POST /api/auth/passkey/login/verify { challengeId, response } -> { ok: true } */
+export interface PasskeyInfo { id: string; name: string; rpID: string; createdAt: number; lastUsed?: number }
 export type LoginResponse = { ok: true } | { ok: false; needTotp: true } ;
 /** POST /api/auth/logout -> { ok: true } */
 /** POST /api/auth/password { current, next } -> { ok: true } */

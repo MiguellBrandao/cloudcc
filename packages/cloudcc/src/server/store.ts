@@ -16,6 +16,19 @@ export interface UserRecord {
   totpPending?: string;
   recoveryCodes?: string[]; // sha256 hashes
   passwordChangedAt: number;
+  passkeyUserId?: string;   // random WebAuthn user handle (base64url)
+  passkeys?: PasskeyRecord[];
+}
+
+export interface PasskeyRecord {
+  id: string;          // credential id (base64url)
+  publicKey: string;   // COSE public key (base64url)
+  counter: number;
+  transports?: string[];
+  rpID: string;        // host name the passkey was made on
+  name: string;
+  createdAt: number;
+  lastUsed?: number;
 }
 
 export interface AuthSession {

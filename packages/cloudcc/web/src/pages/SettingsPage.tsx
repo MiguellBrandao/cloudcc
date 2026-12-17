@@ -1,3 +1,4 @@
+import { Passkeys } from '../components/Passkeys';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
@@ -276,14 +277,13 @@ function SecuritySection({ toast }: { toast: (m: string) => void }) {
 
       <Card className="p-5 flex flex-col gap-3.5">
         <div className="flex flex-wrap gap-2.5 items-center">
-          <Fingerprint size={20} className="text-soft" />
+          <Smartphone size={20} className="text-soft" />
           <div className="flex-[1_1_220px] font-semibold">Two-factor authentication</div>
           {totpOn ? <Badge tone="ok">On · authenticator app</Badge> : <Badge tone="accent">Off · recommended for remote access</Badge>}
         </div>
         {!totpOn && !totp && (
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" onClick={async () => { try { setTotp(await api.post<TotpStartResponse>('/api/auth/totp/start')); } catch (e) { setError(errMsg(e)); } }}><Smartphone size={15} />Authenticator app</Button>
-            <Button variant="ghost" disabled><Fingerprint size={15} />Passkey · coming soon</Button>
           </div>
         )}
         {totp && !codes && (
@@ -307,6 +307,19 @@ function SecuritySection({ toast }: { toast: (m: string) => void }) {
             try { await api.post('/api/auth/totp/disable', { password: pw }); setTotpOn(false); toast('Two-factor turned off'); } catch (e) { setError(errMsg(e)); }
           }}>Turn off two-factor</Button>
         )}
+      </Card>
+
+      <Card className="p-5 flex flex-col gap-3.5">
+        <div className="flex flex-wrap gap-2.5 items-center">
+          <Fingerprint size={20} className="text-soft" />
+          <div className="flex-[1_1_220px]">
+            <div className="font-semibold">Passkeys</div>
+            <div className="text-[13px] text-muted">Sign in with Face ID, Touch ID, Windows Hello or a security key, without typing your password. A passkey works on the address it was made on, so add one for each address you use.</div>
+          </div>
+        </div>
+        <Passkeys
+          onRename={(p) => dialog.prompt('Rename passkey', p.name, { confirmLabel: 'Rename' })}
+          onConfirmDelete={(p) => dialog.confirm('Remove passkey?', <>You will no longer be able to sign in with <b>{p.name}</b> on {p.rpID}. Also delete it from your device's password manager.</>, { confirmLabel: 'Remove', danger: true })} />
       </Card>
 
       <Card className="p-5 flex flex-col gap-3">

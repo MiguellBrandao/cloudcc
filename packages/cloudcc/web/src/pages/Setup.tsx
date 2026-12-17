@@ -9,11 +9,12 @@ import type {
   GitAccountResponse, PasswordCheckResponse, Profile, SetupCompleteRequest, StatusResponse, SystemResponse, TotpStartResponse, TotpVerifyResponse,
 } from '@shared/api';
 import { api, errMsg, qs } from '../lib/api';
+import { Passkeys } from '../components/Passkeys';
 import { Badge, Button, CheckRow, cx, ErrorNote, Loading, Logo, Notice, Spinner, TextInput } from '../components/ui';
 
 const STEPS = [
   { label: 'Account', tag: '' },
-  { label: 'Two-factor', tag: 'optional' },
+  { label: 'Security', tag: 'optional' },
   { label: 'Claude profiles', tag: '' },
   { label: 'Git account', tag: '' },
   { label: 'Always on', tag: '' },
@@ -261,11 +262,14 @@ function TwoFactorStep() {
   };
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-center gap-2.5 flex-wrap"><h1 className={H1}>Add a second factor</h1><Badge>Optional</Badge></div>
+      <div className="flex items-center gap-2.5 flex-wrap"><h1 className={H1}>Secure your sign-in</h1><Badge>Optional</Badge></div>
       <p className="m-0 text-[16px] leading-relaxed text-soft">Recommended if you will open CloudCC outside your home network. You can do this later in Settings.</p>
-      <div className="flex items-center gap-3.5 bg-surface border border-line2 rounded-xl p-4 opacity-60" aria-disabled="true">
-        <Fingerprint size={24} className="text-soft" />
-        <span className="flex-1"><b>Passkey</b> <Badge className="ml-1">Coming soon</Badge><span className="block text-[13px] text-muted">Face ID, Touch ID, Windows Hello or a security key</span></span>
+      <div className="flex flex-col gap-3.5 bg-surface border border-line2 rounded-xl p-4">
+        <div className="flex items-center gap-3.5">
+          <Fingerprint size={24} className="text-accent shrink-0" />
+          <span className="flex-1"><b>Passkey</b><span className="block text-[13px] text-muted">Sign in with Face ID, Touch ID, Windows Hello or a security key instead of your password.</span></span>
+        </div>
+        <Passkeys />
       </div>
       <button type="button" onClick={start} disabled={busy || !!totp}
         className={cx('text-left flex items-center gap-3.5 bg-surface border rounded-xl p-4 text-fg', totp ? 'border-accent' : 'border-line2 hover:border-line3')}>

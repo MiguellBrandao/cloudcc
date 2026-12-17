@@ -49,7 +49,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/setup" element={status.setupComplete ? <Navigate to="/" replace /> : <SetupPage status={status} onStatus={loadStatus} />} />
-      <Route path="/login" element={status.authenticated ? <Navigate to="/" replace /> : <LoginPage onLoggedIn={loadStatus} />} />
+      <Route path="/login" element={status.authenticated ? <Navigate to="/" replace /> : <LoginPage passkey={!!status.passkeyLogin} onLoggedIn={loadStatus} />} />
       <Route element={<Shell status={status} />}>
         <Route index element={<HomePage />} />
         <Route path="/p/:projectId" element={<ProjectPage tab="chats" />} />

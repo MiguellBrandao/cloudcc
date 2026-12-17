@@ -11,7 +11,7 @@ from your phone, your laptop or your own domain.
 
 [![npm](https://img.shields.io/npm/v/cloudcc?color=F0883E&label=npm)](https://www.npmjs.com/package/cloudcc)
 [![License: MIT](https://img.shields.io/badge/license-MIT-3FB97A)](LICENSE)
-![Node](https://img.shields.io/badge/node-%E2%89%A520.10-6CB6FF)
+![Node](https://img.shields.io/badge/node-%E2%89%A522-6CB6FF)
 ![Platforms](https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-supported-9A9DA3)
 [![CI](https://github.com/MiguellBrandao/cloudcc/actions/workflows/ci.yml/badge.svg)](https://github.com/MiguellBrandao/cloudcc/actions/workflows/ci.yml)
 
@@ -63,7 +63,7 @@ Your code and your conversations never leave your computer. There is no CloudCC 
 | **Several Claude accounts** | Each `.claude*` folder is a profile. Pick the account when you start a session. With one profile, the switcher stays out of the way. |
 | **Open it from anywhere** | Local network with a QR code, Tailscale, or your own domain through Cloudflare Tunnel, without opening ports. Or bring your own reverse proxy. |
 | **Always on** | Installs itself as a native background service on macOS, Windows and Linux, and keeps the computer awake while Claude works. |
-| **Secure by default** | Localhost only until you say otherwise, Argon2 passwords, optional two-factor (TOTP) with recovery codes, per-device sessions you can revoke, lockout after failed attempts. |
+| **Secure by default** | Localhost only until you say otherwise, Argon2 passwords, passkeys (Face ID, Touch ID, Windows Hello), optional two-factor (TOTP) with recovery codes, per-device sessions you can revoke, lockout after failed attempts. |
 
 <table>
 <tr>
@@ -78,7 +78,7 @@ Your code and your conversations never leave your computer. There is no CloudCC 
 
 ## Quick start
 
-**Requirements:** [Claude Code](https://docs.claude.com/en/docs/claude-code) installed and signed in, and Node.js 20.10 or newer.
+**Requirements:** [Claude Code](https://docs.claude.com/en/docs/claude-code) installed and signed in, and Node.js 22 or newer.
 
 ```bash
 npx cloudcc
@@ -125,7 +125,7 @@ The setup takes about two minutes:
 
    <img src="docs/images/setup.png" alt="Setup, step 1: create your account" width="100%">
 
-2. **Two-factor (optional).** Scan a QR code with any authenticator app (1Password, Google Authenticator, Authy…) and save the 10 recovery codes. You can skip this and turn it on later in **Settings › Security**.
+2. **Security (optional).** Add a passkey to sign in with Face ID, Touch ID, Windows Hello or a security key, and/or scan a QR code with any authenticator app (1Password, Google Authenticator, Authy…) and save the 10 recovery codes. You can skip this and do it later in **Settings › Security**.
 3. **Claude profiles.** CloudCC lists every `.claude*` folder it found. Keep the ones you want, give them a name ("Personal", "Work") and pick the default.
 4. **Git account.** CloudCC shows the Git identity and GitHub account it detected (through the `gh` CLI). Not signed in? Run `gh auth login` later from the Shell tab.
 5. **Always on.** CloudCC shows the operating system it detected and offers to start with your computer, keep it awake while Claude works, and open access on your local network.
@@ -250,6 +250,7 @@ CloudCC gives whoever signs in a terminal on your computer. It is built with tha
 - **Localhost only by default.** LAN and remote access are opt-in.
 - **One-time setup link.** Only someone who can see your terminal can create the account.
 - **Strong passwords.** At least 6 characters with a letter, a number and a symbol, checked against common passwords and your username, hashed with Argon2id.
+- **Passkeys** (WebAuthn) to sign in without the password. Browsers allow them only on `https://` addresses and on `localhost`, and a passkey works on the address it was made on, so add one for each address you use (for example `localhost` and your own domain).
 - **Two-factor authentication** with any TOTP app, plus single-use recovery codes.
 - **Lockout**: 5 failed sign-ins lock the account for 15 minutes.
 - **Device sessions**: 30-day HttpOnly, SameSite cookies, listed in Settings, revocable one by one. Changing the password signs out every other device.
