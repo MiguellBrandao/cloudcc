@@ -113,8 +113,19 @@
       "step3": "Se non lo vedi, apri CloudCC in Chrome (Android) o Safari (iPhone)."
     },
     "notifyTip": "Dopo l'installazione, apri CloudCC dalla schermata Home e attiva le notifiche in Impostazioni.",
-    "httpsTitle": "Prima serve un indirizzo sicuro",
-    "httpsText": "Hai aperto CloudCC con un semplice indirizzo http://. Per installare l'app e ricevere notifiche serve HTTPS. Configura Tailscale o un Cloudflare Tunnel sul computer, poi apri l'indirizzo https:// sul telefono.",
-    "httpsAction": "Apri Accesso remoto"
+    "httpsAction": "Apri Accesso remoto",
+    "cardTextHttp": "Aprilo dalla schermata Home come un'app, a schermo intero.",
+    "androidHttp": {
+      "step2": "Tocca <b>Aggiungi a schermata Home</b>.",
+      "step3": "Tocca <b>Aggiungi</b>. La scorciatoia apre CloudCC in Chrome."
+    },
+    "http": {
+      "iosTitle": "Si installa con http://, senza notifiche",
+      "iosText": "Aggiungi alla schermata Home funziona con questo indirizzo http:// e CloudCC si apre come un'app. Le notifiche richiedono HTTPS: configura Tailscale o un Cloudflare Tunnel, poi aggiungi invece l'indirizzo https://.",
+      "androidTitle": "Con http:// Chrome aggiunge solo una scorciatoia",
+      "androidText": "Con un semplice indirizzo http://, Chrome può aggiungere una scorciatoia che apre CloudCC nel browser, ma non l'app completa, e non ci sono notifiche. Per avere entrambe, configura Tailscale o un Cloudflare Tunnel e apri l'indirizzo https://.",
+      "otherTitle": "Le notifiche richiedono HTTPS",
+      "otherText": "Puoi aggiungere CloudCC alla schermata Home con questo indirizzo http://. Per ricevere le notifiche, configura Tailscale o un Cloudflare Tunnel e apri l'indirizzo https://."
+    }
   }
 }

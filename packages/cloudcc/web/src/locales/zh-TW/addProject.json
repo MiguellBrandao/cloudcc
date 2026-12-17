@@ -30,7 +30,10 @@
     "alreadyProject": "已經是 CloudCC 的專案",
     "isRepo": "Git 儲存庫",
     "notRepo": "沒有 git 的資料夾",
-    "refused": "這個資料夾不能當作專案。請開啟裡面的其中一個資料夾。"
+    "refused": "這個資料夾不能當作專案。請開啟裡面的其中一個資料夾。",
+    "willBeCreated": "將會建立",
+    "missingNote": "{{parent}} 裡還沒有 <b>{{name}}</b>。複製或建立專案時會自動建立。",
+    "startFallback": "無法開啟 {{path}}，因此顯示你的家目錄。"
   },
   "clone": {
     "title": "複製儲存庫",
@@ -71,7 +74,13 @@
     "failed": "複製失敗",
     "tryAgain": "再試一次",
     "done": "複製完成，正在開啟專案…",
-    "details": "詳細資料"
+    "details": "詳細資料",
+    "parentFrom": {
+      "setting": "設定中的專案資料夾。",
+      "common": "建議：你大多數專案所在的位置。",
+      "default": "預設的專案資料夾。"
+    },
+    "parentCreated": "不存在時會自動建立。"
   },
   "create": {
     "title": "新專案",
@@ -95,7 +104,7 @@
   },
   "settings": {
     "title": "專案資料夾",
-    "desc": "複製的儲存庫和新專案存放的位置。留空會使用 ~/Projects。",
+    "desc": "複製的儲存庫和新專案存放的位置。留空則使用你大多數專案所在的資料夾，或 ~/Projects。",
     "save": "儲存",
     "saved": "已儲存專案資料夾"
   },

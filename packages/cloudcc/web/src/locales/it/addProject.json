@@ -30,7 +30,10 @@
     "alreadyProject": "Già un progetto in CloudCC",
     "isRepo": "Repository Git",
     "notRepo": "Cartella senza git",
-    "refused": "Questa cartella non può essere un progetto. Apri una delle cartelle al suo interno."
+    "refused": "Questa cartella non può essere un progetto. Apri una delle cartelle al suo interno.",
+    "willBeCreated": "Verrà creata",
+    "missingNote": "<b>{{name}}</b> non esiste ancora in {{parent}}. Viene creata quando cloni o crei il progetto.",
+    "startFallback": "Impossibile aprire {{path}}, quindi viene mostrata la tua cartella home."
   },
   "clone": {
     "title": "Clona un repository",
@@ -71,7 +74,13 @@
     "failed": "La clonazione non è riuscita",
     "tryAgain": "Riprova",
     "done": "Clonato. Apertura del progetto…",
-    "details": "Dettagli"
+    "details": "Dettagli",
+    "parentFrom": {
+      "setting": "La tua cartella dei progetti dalle Impostazioni.",
+      "common": "Suggerimento: dove si trova la maggior parte dei tuoi progetti.",
+      "default": "La cartella dei progetti predefinita."
+    },
+    "parentCreated": "Viene creata se non esiste."
   },
   "create": {
     "title": "Nuovo progetto",
@@ -95,7 +104,7 @@
   },
   "settings": {
     "title": "Cartella dei progetti",
-    "desc": "Dove finiscono i cloni e i nuovi progetti. Lascia vuoto per usare ~/Projects.",
+    "desc": "Dove vanno i cloni e i nuovi progetti. Lascia vuoto per usare la cartella dove si trova la maggior parte dei tuoi progetti, oppure ~/Projects.",
     "save": "Salva",
     "saved": "Cartella dei progetti salvata"
   },

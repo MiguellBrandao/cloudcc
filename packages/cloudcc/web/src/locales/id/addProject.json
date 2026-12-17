@@ -30,7 +30,10 @@
     "alreadyProject": "Sudah menjadi proyek di CloudCC",
     "isRepo": "Repositori Git",
     "notRepo": "Folder tanpa git",
-    "refused": "Folder ini tidak bisa menjadi proyek. Buka salah satu folder di dalamnya."
+    "refused": "Folder ini tidak bisa menjadi proyek. Buka salah satu folder di dalamnya.",
+    "willBeCreated": "Akan dibuat",
+    "missingNote": "<b>{{name}}</b> belum ada di {{parent}}. Folder ini dibuat saat kamu meng-clone atau membuat proyek.",
+    "startFallback": "{{path}} tidak bisa dibuka, jadi folder home kamu yang ditampilkan."
   },
   "clone": {
     "title": "Clone repositori",
@@ -71,7 +74,13 @@
     "failed": "Clone gagal",
     "tryAgain": "Coba lagi",
     "done": "Selesai di-clone. Membuka proyek…",
-    "details": "Detail"
+    "details": "Detail",
+    "parentFrom": {
+      "setting": "Folder proyek kamu dari Pengaturan.",
+      "common": "Saran: tempat sebagian besar proyek kamu berada.",
+      "default": "Folder proyek bawaan."
+    },
+    "parentCreated": "Dibuat jika belum ada."
   },
   "create": {
     "title": "Proyek baru",
@@ -95,7 +104,7 @@
   },
   "settings": {
     "title": "Folder proyek",
-    "desc": "Tempat clone dan proyek baru disimpan. Biarkan kosong untuk memakai ~/Projects.",
+    "desc": "Tempat clone dan proyek baru disimpan. Kosongkan untuk memakai folder tempat sebagian besar proyek kamu berada, atau ~/Projects.",
     "save": "Simpan",
     "saved": "Folder proyek disimpan"
   },

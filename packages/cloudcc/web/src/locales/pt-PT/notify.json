@@ -113,8 +113,19 @@
       "step3": "Se não vires essa opção, abre o CloudCC no Chrome (Android) ou no Safari (iPhone)."
     },
     "notifyTip": "Depois de instalar, abre o CloudCC a partir do ecrã principal e liga as notificações nas Definições.",
-    "httpsTitle": "Primeiro é preciso um endereço seguro",
-    "httpsText": "Abriste o CloudCC com um endereço http:// simples. Para instalar a app e receber notificações é preciso HTTPS. Configura o Tailscale ou um Cloudflare Tunnel no computador e abre o endereço https:// no telemóvel.",
-    "httpsAction": "Abrir Acesso remoto"
+    "httpsAction": "Abrir Acesso remoto",
+    "cardTextHttp": "Abre-o a partir do ecrã principal como uma app, em ecrã inteiro.",
+    "androidHttp": {
+      "step2": "Toca em <b>Adicionar ao ecrã principal</b>.",
+      "step3": "Toca em <b>Adicionar</b>. O atalho abre o CloudCC no Chrome."
+    },
+    "http": {
+      "iosTitle": "Instala com http://, sem notificações",
+      "iosText": "Adicionar ao ecrã principal funciona com este endereço http:// e o CloudCC abre como uma app. As notificações precisam de HTTPS: configura o Tailscale ou um Cloudflare Tunnel e adiciona antes o endereço https://.",
+      "androidTitle": "Com http:// o Chrome só adiciona um atalho",
+      "androidText": "Com um endereço http:// simples, o Chrome pode adicionar um atalho que abre o CloudCC no navegador, mas não a app completa, e não há notificações. Para ter as duas coisas, configura o Tailscale ou um Cloudflare Tunnel e abre o endereço https://.",
+      "otherTitle": "As notificações precisam de HTTPS",
+      "otherText": "Podes adicionar o CloudCC ao ecrã principal com este endereço http://. Para receberes notificações, configura o Tailscale ou um Cloudflare Tunnel e abre o endereço https://."
+    }
   }
 }

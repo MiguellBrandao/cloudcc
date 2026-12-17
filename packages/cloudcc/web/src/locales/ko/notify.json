@@ -113,8 +113,19 @@
       "step3": "보이지 않으면 Chrome(Android)이나 Safari(iPhone)에서 CloudCC를 여세요."
     },
     "notifyTip": "설치한 뒤 홈 화면에서 CloudCC를 열고 설정에서 알림을 켜세요.",
-    "httpsTitle": "먼저 보안 주소가 필요해요",
-    "httpsText": "CloudCC를 일반 http:// 주소로 열었어요. 앱을 설치하고 알림을 받으려면 HTTPS가 필요해요. 컴퓨터에서 Tailscale이나 Cloudflare Tunnel을 설정한 뒤 휴대폰에서 https:// 주소를 여세요.",
-    "httpsAction": "원격 액세스 열기"
+    "httpsAction": "원격 액세스 열기",
+    "cardTextHttp": "홈 화면에서 앱처럼 전체 화면으로 열 수 있어요.",
+    "androidHttp": {
+      "step2": "<b>홈 화면에 추가</b>를 탭하세요.",
+      "step3": "<b>추가</b>를 탭하세요. 바로가기는 Chrome에서 CloudCC를 열어요."
+    },
+    "http": {
+      "iosTitle": "http://로도 설치돼요 (알림 없음)",
+      "iosText": "이 http:// 주소로도 홈 화면에 추가할 수 있고 CloudCC가 앱처럼 열려요. 알림에는 HTTPS가 필요해요. Tailscale이나 Cloudflare Tunnel을 설정한 뒤 https:// 주소를 추가하세요.",
+      "androidTitle": "http://에서는 Chrome이 바로가기만 추가해요",
+      "androidText": "일반 http:// 주소에서는 Chrome이 브라우저에서 CloudCC를 여는 바로가기만 추가할 수 있고, 전체 앱이 아니며 알림도 없어요. 둘 다 쓰려면 Tailscale이나 Cloudflare Tunnel을 설정하고 https:// 주소를 여세요.",
+      "otherTitle": "알림에는 HTTPS가 필요해요",
+      "otherText": "이 http:// 주소로 CloudCC를 홈 화면에 추가할 수 있어요. 알림을 받으려면 Tailscale이나 Cloudflare Tunnel을 설정하고 https:// 주소를 여세요."
+    }
   }
 }
