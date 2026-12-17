@@ -15,6 +15,12 @@
   --color-chip: #1F2226;
   --color-field: #181A1E;
   --color-accent-line: #5A3A22;
+  --color-ok-line: #1F4D33;
+  --color-danger-line: #5A2A2A;
+  --color-info-line: #1F3A55;
+  --color-info-bg: #0F1620;
+  --color-add: #8FD9AE;
+  --color-del: #F0A3A0;
   --color-fg: #ECEAE4;
   --color-soft: #B9BBC0;
   --color-muted: #9A9DA3;
@@ -32,6 +38,8 @@
 }
 
 html, body, #root { height: 100%; }
+:root { color-scheme: dark; }
+:root[data-theme='light'] { color-scheme: light; }
 body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 * { scrollbar-width: thin; scrollbar-color: var(--color-line3) transparent; }
 button { cursor: pointer; }

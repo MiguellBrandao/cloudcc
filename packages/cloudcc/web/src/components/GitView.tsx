@@ -24,9 +24,9 @@ export function DiffView({ diff }: { diff: string }) {
     <div className="font-mono text-[12.5px] leading-[1.75] py-2 whitespace-pre overflow-auto">
       {diff.split('\n').map((line, i) => {
         if (/^(diff --git|index |--- |\+\+\+ )/.test(line)) return <div key={i} className="px-4 text-dim">{line}</div>;
-        if (line.startsWith('@@')) return <div key={i} className="px-4 text-info bg-[#0F1620]">{line}</div>;
-        if (line.startsWith('+')) return <div key={i} className="px-4 bg-ok-bg text-[#8FD9AE]">{line}</div>;
-        if (line.startsWith('-')) return <div key={i} className="px-4 bg-danger-bg text-[#F0A3A0]">{line}</div>;
+        if (line.startsWith('@@')) return <div key={i} className="px-4 text-info bg-info-bg">{line}</div>;
+        if (line.startsWith('+')) return <div key={i} className="px-4 bg-ok-bg text-add">{line}</div>;
+        if (line.startsWith('-')) return <div key={i} className="px-4 bg-danger-bg text-del">{line}</div>;
         return <div key={i} className="px-4 text-muted">{line || ' '}</div>;
       })}
     </div>

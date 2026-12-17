@@ -11,6 +11,8 @@ export interface AppCtx {
   profileFilter: string | 'all';
   setProfileFilter: (id: string | 'all') => void;
   profileLabel: (id: string) => string;
+  /** opens the floating search (also Cmd/Ctrl+K) */
+  openSearch: () => void;
 }
 
 export const AppContext = createContext<AppCtx | null>(null);

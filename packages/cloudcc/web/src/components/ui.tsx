@@ -22,11 +22,11 @@ export function Logo({ size = 28 }: { size?: number }) {
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'accent' | 'danger' | 'outlineAccent';
 const variants: Record<Variant, string> = {
-  primary: 'bg-fg text-bg font-semibold hover:bg-white border border-transparent',
+  primary: 'bg-fg text-bg font-semibold hover:opacity-90 border border-transparent',
   secondary: 'bg-surface text-fg border border-line hover:bg-raised',
   ghost: 'bg-transparent text-soft border border-line2 hover:bg-surface hover:text-fg',
   accent: 'bg-accent text-bg font-semibold hover:brightness-110 border border-transparent',
-  danger: 'bg-transparent text-danger border border-[#5A2A2A] hover:bg-danger-bg',
+  danger: 'bg-transparent text-danger border border-danger-line hover:bg-danger-bg',
   outlineAccent: 'bg-transparent text-accent border border-accent-line hover:bg-accent-bg',
 };
 
@@ -62,14 +62,14 @@ export function Loading({ label = 'Loading…' }: { label?: string }) {
 
 export function ErrorNote({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div role="alert" className={cx('flex gap-2.5 items-start rounded-xl border border-[#5A2A2A] bg-danger-bg px-4 py-3 text-[14px] text-[#F0A3A0]', className)}>
+    <div role="alert" className={cx('flex gap-2.5 items-start rounded-xl border border-danger-line bg-danger-bg px-4 py-3 text-[14px] text-del', className)}>
       <TriangleAlert size={17} className="mt-0.5 shrink-0" /><div className="min-w-0 break-words">{children}</div>
     </div>
   );
 }
 
 export function Notice({ icon, children, className, tone = 'neutral' }: { icon?: ReactNode; children: ReactNode; className?: string; tone?: 'neutral' | 'accent' | 'ok' }) {
-  const t = tone === 'accent' ? 'border-accent-line bg-accent-bg' : tone === 'ok' ? 'border-[#1F4D33] bg-ok-bg' : 'border-line bg-sunken';
+  const t = tone === 'accent' ? 'border-accent-line bg-accent-bg' : tone === 'ok' ? 'border-ok-line bg-ok-bg' : 'border-line bg-sunken';
   return <div className={cx('flex gap-3 items-start rounded-xl border px-4 py-3 text-[14px] leading-relaxed text-soft', t, className)}>{icon && <span className="mt-0.5 shrink-0">{icon}</span>}<div className="min-w-0">{children}</div></div>;
 }
 
@@ -80,10 +80,10 @@ export function Card({ children, className, accent }: { children: ReactNode; cla
 export function Badge({ children, tone = 'neutral', className }: { children: ReactNode; tone?: 'neutral' | 'ok' | 'accent' | 'info' | 'danger'; className?: string }) {
   const t = {
     neutral: 'text-soft border-line3',
-    ok: 'text-ok border-[#1F4D33]',
+    ok: 'text-ok border-ok-line',
     accent: 'text-accent border-accent-line',
-    info: 'text-info border-[#1F3A55]',
-    danger: 'text-danger border-[#5A2A2A]',
+    info: 'text-info border-info-line',
+    danger: 'text-danger border-danger-line',
   }[tone];
   return <span className={cx('inline-flex items-center gap-1 text-[11.5px] border rounded-md px-1.5 py-px whitespace-nowrap', t, className)}>{children}</span>;
 }

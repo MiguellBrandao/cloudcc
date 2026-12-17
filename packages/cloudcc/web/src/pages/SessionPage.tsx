@@ -1,12 +1,13 @@
 import { setToolBaseDir } from '../components/chat/Transcript';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { ArrowLeft, Folder, House, Search } from 'lucide-react';
 import type { Attachment, EffortLevel, GitStatusResponse, PermissionMode, ProjectDetailResponse, TranscriptResponse } from '@shared/api';
 import { api, errMsg, qs } from '../lib/api';
 import { useApp } from '../lib/appContext';
 import { useLiveChat } from '../lib/useChatSocket';
 import { getLastModel, getLastView, setLastModel, setLastView } from '../lib/prefs';
-import { shortPath } from '../lib/format';
+import { shortPath, timeAgo, tintFor } from '../lib/format';
 import { SessionBar, type SessionTab } from '../components/SessionBar';
 import { ChatView } from '../components/chat/ChatView';
 import { FilesView, ShellView } from '../components/lazy';
@@ -105,15 +106,15 @@ export function SessionPage() {
     if (live.pending.length || session?.status === 'waiting') return { label: 'needs approval', color: 'var(--color-accent)', pulse: true };
     if (live.state === 'running' || live.state === 'starting') return { label: 'running', color: '#3FB97A', pulse: true };
     if (external) return { label: 'running elsewhere', color: '#3FB97A', pulse: true };
-    if (isNew && !live.liveId) return { label: 'new', color: '#9A9DA3' };
-    return { label: live.liveId && live.state === 'idle' ? 'idle' : 'stopped', color: '#9A9DA3' };
+    if (isNew && !live.liveId) return { label: 'new', color: 'var(--color-muted)' };
+    return { label: live.liveId && live.state === 'idle' ? 'idle' : 'stopped', color: 'var(--color-muted)' };
   }, [live.pending.length, live.state, live.liveId, session?.status, external, isNew]);
 
   if (error && !transcript) return <div className="p-6"><ErrorNote>{error}</ErrorNote></div>;
   if (!isNew && !transcript) return <Loading label="Loading session…" />;
   if (isNew && !overview) return <Loading />;
   if (isNew && qProject && !project) return <Loading label="Opening project…" />;
-  if (isNew && !cwd) return <div className="p-6"><ErrorNote>Choose a project or folder for the new session. Open a project and use New chat.</ErrorNote></div>;
+  if (isNew && !cwd) return <NewSessionPicker />;
 
   const title = session?.title || (isNew ? (createdId ? 'New session' : 'New session') : 'Session');
   const ctxPct = live.usage && live.usage.contextWindow ? Math.round((live.usage.contextTokens / live.usage.contextWindow) * 100) : undefined;
@@ -156,6 +157,47 @@ export function SessionPage() {
         {mounted.has('git') && projectId && (
           <div className={tab === 'git' ? 'flex-1 min-h-0 flex overflow-hidden' : 'hidden'}><GitView root={projectId} onChange={() => api.get<GitStatusResponse>('/api/git/status' + qs({ root: projectId })).then(setGit).catch(() => undefined)} /></div>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** /new without a folder: pick a project, or start a loose chat in the home folder. */
+function NewSessionPicker() {
+  const { overview, status, profileFilter } = useApp();
+  const navigate = useNavigate();
+  const [q, setQ] = useState('');
+  const ql = q.trim().toLowerCase();
+  const projects = (overview?.projects ?? [])
+    .filter((p) => (profileFilter === 'all' || p.profileIds.includes(profileFilter)) && (!ql || p.name.toLowerCase().includes(ql) || p.path.toLowerCase().includes(ql)))
+    .sort((a, b) => b.lastActivity - a.lastActivity);
+  return (
+    <div className="flex-1 flex flex-col min-h-0">
+      <header className="flex items-center gap-3 px-3 min-[900px]:px-8 pb-3 pt-[max(10px,env(safe-area-inset-top))] min-[900px]:pt-6 border-b border-line shrink-0">
+        <Link to="/" aria-label="Back" className="w-10 h-10 rounded-[10px] min-[900px]:border border-line text-fg inline-flex items-center justify-center shrink-0"><ArrowLeft size={20} /></Link>
+        <div className="min-w-0"><h1 className="m-0 font-display text-[20px] min-[900px]:text-[24px] font-bold">New session</h1><div className="text-[13px] text-muted">Where should Claude work?</div></div>
+      </header>
+      <div className="flex-1 overflow-y-auto px-4 min-[900px]:px-8 py-4 flex flex-col gap-3 max-w-[900px] w-full box-border">
+        <label className="flex items-center gap-2.5 bg-surface border border-line rounded-[12px] px-3.5 min-h-12 text-muted focus-within:border-accent">
+          <Search size={17} /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a project…" aria-label="Find a project" className="flex-1 min-w-0 bg-transparent border-0 outline-none focus-visible:outline-none text-fg text-[15px]" />
+        </label>
+        {status.homeDir && !ql && (
+          <button type="button" onClick={() => navigate(`/new?cwd=${encodeURIComponent(status.homeDir!)}`, { replace: true })}
+            className="text-left flex items-center gap-3.5 bg-surface border border-line hover:border-line3 rounded-2xl px-4 py-3 text-fg">
+            <span className="w-10 h-10 rounded-xl bg-chip inline-flex items-center justify-center text-soft shrink-0"><House size={18} /></span>
+            <span className="flex-1 min-w-0"><span className="block font-semibold">Chat in your home folder</span><span className="block text-[13px] text-muted truncate">A loose chat, not tied to a project · {shortPath(status.homeDir)}</span></span>
+          </button>
+        )}
+        <div className="text-[12px] uppercase tracking-[.1em] text-dim mt-1">Projects</div>
+        {projects.map((p) => (
+          <button key={p.id} type="button" onClick={() => navigate(`/new?projectId=${p.id}`, { replace: true })}
+            className="text-left flex items-center gap-3.5 bg-surface border border-line hover:border-line3 rounded-2xl px-4 py-3 text-fg">
+            <span className="w-10 h-10 rounded-xl bg-chip inline-flex items-center justify-center font-display font-bold text-[17px] shrink-0" style={{ color: tintFor(p.name) }}>{p.name[0]?.toUpperCase()}</span>
+            <span className="flex-1 min-w-0"><span className="block font-semibold truncate">{p.name}</span><span className="block text-[13px] text-muted truncate">{shortPath(p.path)} · {timeAgo(p.lastActivity)}</span></span>
+            <Folder size={16} className="text-dim shrink-0" />
+          </button>
+        ))}
+        {projects.length === 0 && <div className="text-[14px] text-muted py-6 text-center">No matching projects.</div>}
       </div>
     </div>
   );

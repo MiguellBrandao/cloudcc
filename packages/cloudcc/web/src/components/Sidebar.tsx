@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
-import { Activity, ChevronsUpDown, Folder, FolderKanban, Globe, House, LogOut, Menu, MessageSquare, MessagesSquare, Plus, Search, Settings, X } from 'lucide-react';
+import { Link, useLocation } from 'react-router';
+import { Activity, ChevronsUpDown, Folder, FolderKanban, Globe, House, LogOut, MessageSquare, MessagesSquare, Plus, Search, Settings } from 'lucide-react';
 import { useApp } from '../lib/appContext';
 import { api } from '../lib/api';
 import { cx, Logo } from './ui';
@@ -32,9 +32,8 @@ function Group({ title, to, onNavigate, children }: { title: string; to: string;
 }
 
 function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
-  const { overview, multiProfile, profileFilter, setProfileFilter, status } = useApp();
+  const { overview, multiProfile, profileFilter, setProfileFilter, status, openSearch } = useApp();
   const loc = useLocation();
-  const navigate = useNavigate();
   const [profileOpen, setProfileOpen] = useState(false);
   const path = loc.pathname;
 
@@ -75,7 +74,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
 
       <div className="flex gap-2">
         <Link to="/new" onClick={onNavigate} className="flex-1 no-underline flex items-center justify-center gap-1.5 bg-fg text-bg rounded-[10px] text-[14px] font-semibold min-h-10"><Plus size={16} /> New session</Link>
-        <button type="button" aria-label="Search" title="Search" onClick={() => { navigate('/?focus=search'); onNavigate?.(); }}
+        <button type="button" aria-label="Search (Ctrl+K)" title="Search (Ctrl+K)" onClick={() => { openSearch(); onNavigate?.(); }}
           className="w-11 bg-field border border-line rounded-[10px] text-soft inline-flex items-center justify-center"><Search size={16} /></button>
       </div>
 
@@ -142,42 +141,9 @@ function RemoteChip() {
 }
 
 export function Sidebar() {
-  const [open, setOpen] = useState(false);
-  const loc = useLocation();
-  useEffect(() => { setOpen(false); }, [loc.pathname, loc.search]);
-  // Sessions have their own header with a menu and a back button; on a phone a second bar would waste space.
-  const inSession = /^\/(s\/|new)/.test(loc.pathname);
-
   return (
-    <>
-      {/* Desktop */}
-      <nav aria-label="Main navigation" className="hidden min-[900px]:flex w-[264px] shrink-0 flex-col bg-panel border-r border-line px-3 py-4 overflow-y-auto">
-        <SidebarBody />
-      </nav>
-
-      {/* Mobile top bar */}
-      {!inSession && (
-        <div className="min-[900px]:hidden flex items-center gap-2 px-3 py-2 bg-panel border-b border-line shrink-0" style={{ paddingTop: 'max(8px, env(safe-area-inset-top))' }}>
-          <button type="button" aria-label="Open navigation" onClick={() => setOpen(true)} className="w-10 h-10 rounded-[10px] border border-line bg-transparent text-fg inline-flex items-center justify-center"><Menu size={20} /></button>
-          <Link to="/" className="flex-1 no-underline text-fg"><Logo /></Link>
-          <Link to="/?focus=search" aria-label="Search" className="w-10 h-10 rounded-[10px] border border-line text-soft inline-flex items-center justify-center"><Search size={18} /></Link>
-          <Link to="/new" aria-label="New session" className="w-10 h-10 rounded-[10px] bg-fg text-bg inline-flex items-center justify-center"><Plus size={20} /></Link>
-        </div>
-      )}
-
-      {open && <MobileDrawer onClose={() => setOpen(false)} />}
-    </>
-  );
-}
-
-export function MobileDrawer({ onClose }: { onClose: () => void }) {
-  return (
-    <div className="min-[900px]:hidden fixed inset-0 z-40 flex">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <nav aria-label="Main navigation" className="relative w-[86vw] max-w-[320px] h-full bg-panel border-r border-line px-3 py-4 overflow-y-auto box-border" style={{ paddingTop: 'max(16px, env(safe-area-inset-top))' }}>
-        <button type="button" aria-label="Close navigation" onClick={onClose} className="absolute right-3 top-3 w-10 h-10 rounded-[10px] bg-transparent border-0 text-soft inline-flex items-center justify-center"><X size={20} /></button>
-        <SidebarBody onNavigate={onClose} />
-      </nav>
-    </div>
+    <nav aria-label="Main navigation" className="hidden min-[900px]:flex w-[244px] shrink-0 flex-col bg-panel border-r border-line px-2.5 py-3.5 overflow-y-auto">
+      <SidebarBody />
+    </nav>
   );
 }

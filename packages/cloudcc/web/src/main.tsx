@@ -6,7 +6,6 @@ import { App } from './App';
 import { applyAppearance } from './lib/prefs';
 
 applyAppearance();
-window.addEventListener('resize', () => applyAppearance());
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

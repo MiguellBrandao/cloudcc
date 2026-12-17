@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { FileCode, GitBranch, MessageSquare, Plus, Terminal } from 'lucide-react';
+import { ArrowLeft, FileCode, GitBranch, MessageSquare, Plus, Terminal } from 'lucide-react';
 import type { Project } from '@shared/api';
 import { shortPath, tintFor } from '../lib/format';
 import { Badge, cx } from './ui';
@@ -13,9 +13,10 @@ export function ProjectHeader({ project, tab, profileLabels, changes, newSession
     { k: 'git', label: 'Source control', icon: <GitBranch size={15} />, to: `/p/${project.id}/git`, extra: changes ? <span className="text-[12px] text-accent">{changes}</span> : null },
   ];
   return (
-    <header className="bg-bg border-b border-line px-4 min-[900px]:px-8 pt-4 min-[900px]:pt-5 flex flex-col gap-3 min-[900px]:gap-3.5 shrink-0">
+    <header className="bg-bg border-b border-line px-4 min-[900px]:px-8 pt-[max(12px,env(safe-area-inset-top))] min-[900px]:pt-5 flex flex-col gap-3 min-[900px]:gap-3.5 shrink-0">
       <div className="flex items-center gap-3 min-w-0">
-        <span className="w-10 h-10 rounded-[10px] bg-chip inline-flex items-center justify-center font-display font-bold text-[18px] shrink-0" style={{ color: tintFor(project.name) }}>{project.name[0]?.toUpperCase()}</span>
+        <Link to="/" aria-label="Back" className="min-[900px]:hidden -ml-1 w-9 h-10 text-fg inline-flex items-center justify-center shrink-0"><ArrowLeft size={21} /></Link>
+        <span className="max-[899px]:hidden w-10 h-10 rounded-[10px] bg-chip inline-flex items-center justify-center font-display font-bold text-[18px] shrink-0" style={{ color: tintFor(project.name) }}>{project.name[0]?.toUpperCase()}</span>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className="m-0 font-display text-[20px] min-[900px]:text-[22px] font-bold truncate">{project.name}</h1>

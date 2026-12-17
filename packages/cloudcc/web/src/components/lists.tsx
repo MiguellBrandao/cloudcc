@@ -7,15 +7,15 @@ import { Badge, cx } from './ui';
 
 /** Page wrapper for list pages: fills the width on any screen. */
 export function Page({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <main className={cx('px-4 py-5 min-[900px]:px-8 min-[1400px]:px-10 min-[900px]:py-8 flex flex-col gap-6 w-full box-border', className)}>{children}</main>;
+  return <main className={cx('px-4 pt-2 pb-6 min-[900px]:pt-8 min-[900px]:px-8 min-[1400px]:px-10 min-[900px]:pb-8 flex flex-col gap-5 min-[900px]:gap-6 w-full box-border', className)}>{children}</main>;
 }
 
 export function PageHeader({ title, subtitle, icon, right }: { title: React.ReactNode; subtitle?: React.ReactNode; icon?: React.ReactNode; right?: React.ReactNode }) {
   return (
     <div className="flex flex-wrap gap-x-6 gap-y-4 items-center">
       <div className="flex-[1_1_260px] min-w-0">
-        <h1 className="m-0 flex items-center gap-2.5 font-display text-[clamp(24px,2.4vw,32px)] tracking-tight">{icon}{title}</h1>
-        {subtitle && <div className="text-[14px] text-muted mt-1">{subtitle}</div>}
+        <h1 className="max-[899px]:hidden m-0 flex items-center gap-2.5 font-display text-[clamp(24px,2.4vw,32px)] tracking-tight">{icon}{title}</h1>
+        {subtitle && <div className="text-[14px] text-muted min-[900px]:mt-1">{subtitle}</div>}
       </div>
       {right}
     </div>

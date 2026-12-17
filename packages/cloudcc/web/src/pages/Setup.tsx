@@ -330,7 +330,7 @@ function GitStep() {
 
 function ProviderRow({ icon, name, cli, user, cmd }: { icon: React.ReactNode; name: string; cli: boolean; user?: string; cmd: string }) {
   return (
-    <div className={cx('flex items-center gap-3.5 border rounded-xl p-4 bg-surface', user ? 'border-[#1F4D33]' : 'border-line2')}>
+    <div className={cx('flex items-center gap-3.5 border rounded-xl p-4 bg-surface', user ? 'border-ok-line' : 'border-line2')}>
       <span className="text-fg inline-flex">{icon}</span>
       <span className="flex-1 min-w-0"><b>{name}</b><span className="block text-[13px] text-muted">
         {user ? `Signed in through the CLI as @${user}` : cli ? `CLI installed, not signed in · run ${cmd}` : `CLI not installed · optional`}</span></span>

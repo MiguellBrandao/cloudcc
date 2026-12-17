@@ -59,8 +59,8 @@ function EditDiff({ input }: { input: Record<string, unknown> }) {
     <div className="bg-deep py-2 overflow-x-auto whitespace-pre font-mono text-[12px] leading-[1.7]">
       {edits.map((e, i) => (
         <div key={i}>
-          {str(e.old_string).split('\n').filter((_, idx, a) => !(idx === a.length - 1 && a[idx] === '')).map((l, j) => <div key={'o' + j} className="px-3.5 bg-danger-bg text-[#F0A3A0]">− {l}</div>)}
-          {str(e.new_string).split('\n').filter((_, idx, a) => !(idx === a.length - 1 && a[idx] === '')).map((l, j) => <div key={'n' + j} className="px-3.5 bg-ok-bg text-[#8FD9AE]">+ {l}</div>)}
+          {str(e.old_string).split('\n').filter((_, idx, a) => !(idx === a.length - 1 && a[idx] === '')).map((l, j) => <div key={'o' + j} className="px-3.5 bg-danger-bg text-del">− {l}</div>)}
+          {str(e.new_string).split('\n').filter((_, idx, a) => !(idx === a.length - 1 && a[idx] === '')).map((l, j) => <div key={'n' + j} className="px-3.5 bg-ok-bg text-add">+ {l}</div>)}
         </div>
       ))}
     </div>
@@ -103,7 +103,7 @@ function ToolCard({ block, result }: { block: Extract<Block, { type: 'tool_use' 
             <pre className="m-0 px-3.5 py-2 bg-deep text-soft whitespace-pre-wrap break-all max-h-[240px] overflow-auto">{JSON.stringify(block.input, null, 2)}</pre>
           )}
           {result && result.content && (
-            <pre className={cx('m-0 px-3.5 py-2 border-t border-line whitespace-pre-wrap break-all max-h-[320px] overflow-auto', result.isError ? 'text-[#F0A3A0] bg-danger-bg' : 'text-muted bg-[#0B0C0E]')}>
+            <pre className={cx('m-0 px-3.5 py-2 border-t border-line whitespace-pre-wrap break-all max-h-[320px] overflow-auto', result.isError ? 'text-del bg-danger-bg' : 'text-muted bg-sunken')}>
               {result.content.length > 8000 ? result.content.slice(0, 8000) + '\n… (truncated)' : result.content}
             </pre>
           )}
@@ -183,17 +183,17 @@ export function PermissionCard({ req, onRespond }: { req: PendingPermission; onR
   const detail = isBash ? str(req.input.command) : toolSummary(req.toolName, req.input);
   const alwaysLabel = isBash ? `Always allow "${str(req.input.command).split(/\s+/).slice(0, 2).join(' ')}"` : `Always allow ${req.toolName}`;
   return (
-    <div className="border border-accent bg-[#17130F] rounded-xl px-4 py-3.5 flex flex-col gap-2.5" role="group" aria-label="Permission request">
+    <div className="border border-accent bg-accent-bg rounded-xl px-4 py-3.5 flex flex-col gap-2.5" role="group" aria-label="Permission request">
       <div className="flex items-center gap-2 text-[14px] font-semibold"><ShieldCheck size={16} className="text-accent" />
         {isBash ? 'Claude wants to run a command' : `Claude wants to use ${req.toolName}`}</div>
       {req.reason && <div className="text-[13px] text-muted">{req.reason}</div>}
       {detail && <div className="font-mono text-[13px] bg-deep rounded-lg px-3 py-2.5 overflow-x-auto whitespace-pre-wrap break-all">{detail}</div>}
       {/edit/i.test(req.toolName) && req.input.old_string !== undefined && <div className="rounded-lg overflow-hidden border border-line"><EditDiff input={req.input} /></div>}
       {!denying ? (
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => onRespond('allow')} className="bg-fg text-bg border-0 rounded-lg px-4 min-h-10 text-[14px] font-semibold">Allow</button>
-          <button type="button" onClick={() => onRespond('allow_always')} className="bg-transparent text-fg border border-line2 rounded-lg px-4 min-h-10 text-[14px] max-w-full truncate">{alwaysLabel}</button>
-          <button type="button" onClick={() => setDenying(true)} className="bg-transparent text-soft border border-line2 rounded-lg px-4 min-h-10 text-[14px]">Deny</button>
+        <div className="grid grid-cols-2 min-[900px]:flex min-[900px]:flex-wrap gap-2">
+          <button type="button" onClick={() => onRespond('allow')} className="bg-fg text-bg border-0 rounded-[10px] px-4 min-h-12 min-[900px]:min-h-10 text-[15px] min-[900px]:text-[14px] font-semibold">Allow</button>
+          <button type="button" onClick={() => setDenying(true)} className="min-[900px]:order-last bg-transparent text-fg min-[900px]:text-soft border border-line2 rounded-[10px] px-4 min-h-12 min-[900px]:min-h-10 text-[15px] min-[900px]:text-[14px]">Deny</button>
+          <button type="button" onClick={() => onRespond('allow_always')} className="col-span-2 bg-transparent text-soft min-[900px]:text-fg border border-line2 rounded-[10px] px-4 min-h-10 text-[14px] max-w-full truncate">{alwaysLabel}</button>
         </div>
       ) : (
         <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); onRespond('deny', msg.trim() || undefined); }}>

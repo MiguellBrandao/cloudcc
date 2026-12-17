@@ -37,8 +37,8 @@ export function SessionBar(p: {
   ];
 
   return (
-    <header className="bg-bg border-b border-line px-3 min-[900px]:px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-2.5 shrink-0">
-      <Link to={p.backTo} aria-label="Back" className="w-10 h-10 rounded-[10px] border border-line text-soft inline-flex items-center justify-center shrink-0"><ArrowLeft size={18} /></Link>
+    <header className="bg-bg border-b border-line px-3 min-[900px]:px-4 pb-2.5 pt-[max(10px,env(safe-area-inset-top))] min-[900px]:pt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2.5 shrink-0">
+      <Link to={p.backTo} aria-label="Back" className="w-10 h-10 rounded-[10px] min-[900px]:border border-line text-fg min-[900px]:text-soft inline-flex items-center justify-center shrink-0"><ArrowLeft size={20} /></Link>
       <div className="flex-[1_1_180px] min-w-0">
         <div className="text-[15px] font-semibold truncate">{p.title}</div>
         <div className="text-[12px] text-muted flex gap-1.5 items-center whitespace-nowrap overflow-hidden">
@@ -54,7 +54,7 @@ export function SessionBar(p: {
             title={t.disabled ? 'Files and Git are available for sessions inside a project' : t.label}
             onClick={() => p.onTab(t.k)}
             className={cx('flex-1 inline-flex items-center justify-center gap-[7px] px-3 min-h-9 rounded-[9px] text-[13px] font-medium border-0', p.tab === t.k ? 'bg-line2 text-fg' : 'bg-transparent text-muted hover:text-fg')}>
-            {t.icon}<span className="max-[899px]:hidden">{t.label}</span>
+            {t.icon}<span className={p.tab === t.k ? '' : 'max-[899px]:hidden'}>{t.label}</span>
             {!!t.badge && <span className="text-[11px] text-bg bg-accent rounded-full min-w-[18px] h-[18px] inline-flex items-center justify-center px-1">{t.badge}</span>}
           </button>
         ))}
@@ -64,10 +64,10 @@ export function SessionBar(p: {
         {p.contextPct !== undefined && (
           <span title="Context used" className="max-[899px]:hidden inline-flex items-center gap-1.5 font-mono text-[12px] text-muted border border-line rounded-[10px] px-2.5 h-10"><Brain size={14} className="text-accent" />{p.contextPct}%</span>
         )}
-        <button type="button" aria-label="Stop session" title="Stop" disabled={!p.canStop} onClick={p.onStop} className="w-10 h-10 rounded-[10px] border border-line bg-transparent text-fg inline-flex items-center justify-center"><Square size={15} /></button>
+        <button type="button" aria-label="Stop session" title="Stop" disabled={!p.canStop} onClick={p.onStop} className={cx('w-10 h-10 rounded-[10px] border border-line bg-transparent text-fg items-center justify-center', p.canStop ? 'inline-flex' : 'max-[899px]:hidden inline-flex')}><Square size={15} /></button>
         {p.menu && (
           <div className="relative">
-            <button type="button" aria-label="More: rename, pin" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)} className="w-10 h-10 rounded-[10px] border border-line bg-transparent text-soft inline-flex items-center justify-center"><Ellipsis size={18} /></button>
+            <button type="button" aria-label="More: rename, pin" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)} className="w-10 h-10 rounded-[10px] min-[900px]:border border-line bg-transparent text-soft inline-flex items-center justify-center"><Ellipsis size={20} /></button>
             {menuOpen && (
               <div className="absolute right-0 top-full mt-1 z-30 w-48 bg-surface border border-line2 rounded-xl p-1 shadow-2xl">
                 {p.menu.onRename && <MenuItem icon={<Pencil size={14} />} onClick={() => { setMenuOpen(false); p.menu!.onRename!(); }}>Rename</MenuItem>}

@@ -17,21 +17,30 @@ export function setLastModel(p: { model?: string; effort?: string; mode?: string
 }
 
 // ---- appearance ----
-export type BaseTheme = 'graphite' | 'midnight' | 'slate' | 'zinc';
+export type BaseTheme = 'graphite' | 'slate' | 'zinc' | 'light';
 export type AccentName = 'orange' | 'blue' | 'green' | 'violet' | 'rose' | 'amber' | 'teal';
-export type UiScale = 'auto' | '0.9' | '1' | '1.1' | '1.25' | '1.4';
+export type UiScale = '0.9' | '1' | '1.1' | '1.25' | '1.4';
 export type ChatWidth = 'comfortable' | 'wide' | 'full';
 
 export interface Appearance { base: BaseTheme; accent: AccentName; scale: UiScale; chatWidth: ChatWidth }
-export const DEFAULT_APPEARANCE: Appearance = { base: 'graphite', accent: 'orange', scale: 'auto', chatWidth: 'wide' };
+export const DEFAULT_APPEARANCE: Appearance = { base: 'graphite', accent: 'orange', scale: '1', chatWidth: 'wide' };
 
-type Palette = Record<'bg' | 'panel' | 'surface' | 'raised' | 'hover' | 'line' | 'line2' | 'line3' | 'sunken' | 'deep' | 'chip' | 'field', string>;
+type Tokens = 'bg' | 'panel' | 'surface' | 'raised' | 'hover' | 'line' | 'line2' | 'line3' | 'sunken' | 'deep' | 'chip' | 'field'
+  | 'fg' | 'soft' | 'muted' | 'dim' | 'ok-bg' | 'danger-bg' | 'info-bg' | 'ok-line' | 'danger-line' | 'info-line' | 'add' | 'del';
+type Palette = Record<Tokens, string>;
 
-export const BASES: Record<BaseTheme, { label: string; palette: Palette }> = {
-  graphite: { label: 'Graphite', palette: { bg: '#0C0D0F', panel: '#111316', surface: '#15171A', raised: '#1D2024', hover: '#1A1D21', line: '#26292E', line2: '#2A2E33', line3: '#33373D', sunken: '#121417', deep: '#0A0B0D', chip: '#1F2226', field: '#181A1E' } },
-  midnight: { label: 'Midnight', palette: { bg: '#000000', panel: '#08080A', surface: '#0F0F12', raised: '#18181C', hover: '#141417', line: '#1F1F24', line2: '#26262C', line3: '#303037', sunken: '#0A0A0C', deep: '#040405', chip: '#1A1A1F', field: '#121215' } },
-  slate: { label: 'Slate', palette: { bg: '#0B1017', panel: '#0F1620', surface: '#131B26', raised: '#1B2533', hover: '#18212D', line: '#223043', line2: '#283548', line3: '#324157', sunken: '#101823', deep: '#080D13', chip: '#1A2431', field: '#141D29' } },
-  zinc: { label: 'Zinc', palette: { bg: '#18181B', panel: '#1C1C20', surface: '#222226', raised: '#2C2C31', hover: '#27272B', line: '#34343A', line2: '#3A3A41', line3: '#46464E', sunken: '#1E1E22', deep: '#141417', chip: '#2A2A2F', field: '#232327' } },
+const DARK_TEXT = { fg: '#ECEAE4', soft: '#B9BBC0', muted: '#9A9DA3', dim: '#8A8D93', 'ok-bg': '#12261B', 'danger-bg': '#2A1517', 'info-bg': '#0F1620', 'ok-line': '#1F4D33', 'danger-line': '#5A2A2A', 'info-line': '#1F3A55', add: '#8FD9AE', del: '#F0A3A0' };
+
+export const BASES: Record<BaseTheme, { label: string; dark: boolean; palette: Palette }> = {
+  graphite: { label: 'Graphite', dark: true, palette: { ...DARK_TEXT, bg: '#0C0D0F', panel: '#111316', surface: '#15171A', raised: '#1D2024', hover: '#1A1D21', line: '#26292E', line2: '#2A2E33', line3: '#33373D', sunken: '#121417', deep: '#0A0B0D', chip: '#1F2226', field: '#181A1E' } },
+  slate: { label: 'Slate', dark: true, palette: { ...DARK_TEXT, bg: '#0B1017', panel: '#0F1620', surface: '#131B26', raised: '#1B2533', hover: '#18212D', line: '#223043', line2: '#283548', line3: '#324157', sunken: '#101823', deep: '#080D13', chip: '#1A2431', field: '#141D29', soft: '#B8C2CF', muted: '#94A0AE', dim: '#8693A2' } },
+  zinc: { label: 'Zinc', dark: true, palette: { ...DARK_TEXT, bg: '#18181B', panel: '#1C1C20', surface: '#222226', raised: '#2C2C31', hover: '#27272B', line: '#34343A', line2: '#3A3A41', line3: '#46464E', sunken: '#1E1E22', deep: '#141417', chip: '#2A2A2F', field: '#232327', soft: '#C4C4C9', muted: '#A1A1A8', dim: '#93939A' } },
+  light: {
+    label: 'Light', dark: false, palette: {
+      bg: '#F7F7F5', panel: '#EFEFEC', surface: '#FFFFFF', raised: '#E9E9E5', hover: '#EDEDEA', line: '#E2E2DD', line2: '#D7D7D1', line3: '#C5C5BE', sunken: '#FBFBFA', deep: '#F2F2EF', chip: '#ECECE7', field: '#FFFFFF',
+      fg: '#1A1B1E', soft: '#3C3F45', muted: '#5F636A', dim: '#767A81', 'ok-bg': '#E5F5EC', 'danger-bg': '#FCEBEA', 'info-bg': '#E8F1FC', 'ok-line': '#A9DDC0', 'danger-line': '#F1B8B3', 'info-line': '#B3D0F2', add: '#1B7A44', del: '#B42318',
+    },
+  },
 };
 
 export const ACCENTS: Record<AccentName, { label: string; color: string }> = {
@@ -45,17 +54,23 @@ export const ACCENTS: Record<AccentName, { label: string; color: string }> = {
 };
 
 export const SCALES: { value: UiScale; label: string }[] = [
-  { value: 'auto', label: 'Auto' },
   { value: '0.9', label: 'Small' },
-  { value: '1', label: 'Default' },
+  { value: '1', label: 'Medium' },
   { value: '1.1', label: 'Large' },
   { value: '1.25', label: 'Larger' },
   { value: '1.4', label: 'Largest' },
 ];
 
 export function getAppearance(): Appearance {
-  try { return { ...DEFAULT_APPEARANCE, ...JSON.parse(localStorage.getItem('cloudcc.appearance') || '{}') }; } catch { return DEFAULT_APPEARANCE; }
+  let a: Appearance;
+  try { a = { ...DEFAULT_APPEARANCE, ...JSON.parse(localStorage.getItem('cloudcc.appearance') || '{}') }; } catch { a = DEFAULT_APPEARANCE; }
+  if (!BASES[a.base]) a.base = 'graphite';                    // e.g. the old "midnight"
+  if (!SCALES.some((x) => x.value === a.scale)) a.scale = '1'; // e.g. the old "auto"
+  if (!ACCENTS[a.accent]) a.accent = 'orange';
+  return a;
 }
+
+export function isLightTheme() { return !BASES[getAppearance().base].dark; }
 
 function hexToRgb(hex: string) {
   const n = parseInt(hex.slice(1), 16);
@@ -66,24 +81,24 @@ function mix(a: string, b: string, t: number) {
   return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
 }
 
-/** Auto scale follows the window width, so very large screens are not full of tiny text. */
 export function resolvedScale(a: Appearance = getAppearance()): number {
-  if (a.scale !== 'auto') return Number(a.scale);
-  const w = window.innerWidth;
-  return w >= 2600 ? 1.3 : w >= 2100 ? 1.2 : w >= 1700 ? 1.1 : 1;
+  return Number(a.scale) || 1;
 }
 
 export function applyAppearance(a: Appearance = getAppearance()) {
-  const root = document.documentElement.style;
-  const pal = BASES[a.base]?.palette ?? BASES.graphite.palette;
-  for (const [k, v] of Object.entries(pal)) root.setProperty(`--color-${k}`, v);
+  const root = document.documentElement;
+  const base = BASES[a.base] ?? BASES.graphite;
+  const pal = base.palette;
+  for (const [k, v] of Object.entries(pal)) root.style.setProperty(`--color-${k}`, v);
   const accent = ACCENTS[a.accent]?.color ?? ACCENTS.orange.color;
-  root.setProperty('--color-accent', accent);
-  root.setProperty('--color-accent-bg', mix(pal.bg, accent, 0.09));
-  root.setProperty('--color-accent-line', mix(pal.bg, accent, 0.35));
-  root.setProperty('--accent-ring', `rgba(${hexToRgb(accent).join(',')},0.18)`);
-  root.setProperty('--ui-zoom', String(resolvedScale(a)));
-  root.setProperty('--chat-width', a.chatWidth === 'comfortable' ? '820px' : a.chatWidth === 'full' ? '100%' : 'clamp(820px, 72%, 1320px)');
+  root.style.setProperty('--color-accent', accent);
+  root.style.setProperty('--color-accent-bg', mix(pal.bg, accent, base.dark ? 0.09 : 0.1));
+  root.style.setProperty('--color-accent-line', mix(pal.bg, accent, base.dark ? 0.35 : 0.45));
+  root.style.setProperty('--accent-ring', `rgba(${hexToRgb(accent).join(',')},0.2)`);
+  root.style.setProperty('--ui-zoom', String(resolvedScale(a)));
+  root.style.setProperty('--chat-width', a.chatWidth === 'comfortable' ? '820px' : a.chatWidth === 'full' ? '100%' : 'clamp(820px, 72%, 1320px)');
+  root.dataset.theme = base.dark ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', pal.bg);
 }
 
 export function setAppearance(p: Partial<Appearance>) {

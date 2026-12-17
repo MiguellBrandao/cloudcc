@@ -11,7 +11,7 @@ import type {
 import { api, errMsg, qs } from '../lib/api';
 import { useApp } from '../lib/appContext';
 import {
-  ACCENTS, BASES, DEFAULT_APPEARANCE, SCALES, getAppearance, resolvedScale, setAppearance, type AccentName, type Appearance, type BaseTheme,
+  ACCENTS, BASES, DEFAULT_APPEARANCE, SCALES, getAppearance, setAppearance, type AccentName, type Appearance, type BaseTheme,
 } from '../lib/prefs';
 import { timeAgo, plural } from '../lib/format';
 import { Badge, Button, Card, cx, ErrorNote, Loading, Modal, Notice, Spinner, Switch, TextInput, Toast, useDialog } from '../components/ui';
@@ -30,9 +30,9 @@ export function SettingsPage() {
   const [toast, setToast] = useState<string | null>(null);
   const current = SECTIONS.find((x) => x.k === section) ?? SECTIONS[0];
   return (
-    <main className="px-4 py-5 min-[900px]:px-8 min-[1400px]:px-10 min-[900px]:py-8 flex flex-col gap-5 min-[900px]:gap-6 w-full box-border">
+    <main className="px-4 pt-2 pb-6 min-[900px]:px-8 min-[1400px]:px-10 min-[900px]:py-8 flex flex-col gap-5 min-[900px]:gap-6 w-full box-border">
       <Toast message={toast} onDone={() => setToast(null)} />
-      <h1 className="m-0 flex items-center gap-3 font-display text-[clamp(24px,2.4vw,32px)] tracking-tight"><Settings size={26} className="text-muted" />Settings</h1>
+      <h1 className="max-[899px]:hidden m-0 flex items-center gap-3 font-display text-[clamp(24px,2.4vw,32px)] tracking-tight"><Settings size={26} className="text-muted" />Settings</h1>
       <div className="flex flex-col min-[900px]:flex-row gap-5 min-[900px]:gap-8">
         <nav aria-label="Settings sections" className="grid grid-cols-2 min-[560px]:grid-cols-3 min-[900px]:flex min-[900px]:flex-col gap-1.5 min-[900px]:gap-0.5 min-[900px]:w-[230px] shrink-0">
           {SECTIONS.map((s) => (
@@ -125,10 +125,10 @@ function RemoteSection({ toast }: { toast: (m: string) => void }) {
   const statusTone = r.status === 'connected' ? 'ok' : r.status === 'error' ? 'danger' : r.status === 'starting' ? 'accent' : 'neutral';
   const statusLabel = r.status === 'off' ? 'Off' : r.status === 'starting' ? 'Starting…' : r.status === 'connected' ? 'Connected' : 'Error';
   const modeLabel = { none: 'Not set up', cloudflare: 'Cloudflare Tunnel', tailscale: 'Tailscale', manual: 'Your own setup' }[r.mode];
-  const methods: { k: RemotePath; icon: React.ReactNode; title: string; tag: string; desc: string; best: string }[] = [
-    { k: 'cloudflare', icon: <Globe size={20} />, title: 'Cloudflare Tunnel', tag: 'Guided · recommended', desc: 'Your own domain with automatic HTTPS. No open ports on your router.', best: 'Best for: a link that works from any browser' },
-    { k: 'tailscale', icon: <ShieldCheck size={20} />, title: 'Tailscale', tag: 'Private', desc: 'A private network between your own devices. No domain needed.', best: 'Best for: only your own phone and laptops' },
-    { k: 'manual', icon: <Server size={20} />, title: 'Your own setup', tag: 'Advanced', desc: 'Reverse proxy, VPS or port forwarding. CloudCC only needs the public address.', best: 'Best for: people who already run a server' },
+  const methods: { k: RemotePath; icon: React.ReactNode; title: string; tag: string; desc: string }[] = [
+    { k: 'cloudflare', icon: <Globe size={19} />, title: 'Cloudflare Tunnel', tag: 'Guided · recommended', desc: 'Your own domain with automatic HTTPS. No open ports on your router.' },
+    { k: 'tailscale', icon: <ShieldCheck size={19} />, title: 'Tailscale', tag: 'Private', desc: 'Only your own devices, over a private network. No domain needed.' },
+    { k: 'manual', icon: <Server size={19} />, title: 'Your own setup', tag: 'Advanced', desc: 'Reverse proxy, VPS or port forwarding. CloudCC only needs the public address.' },
   ];
 
   return (
@@ -161,57 +161,65 @@ function RemoteSection({ toast }: { toast: (m: string) => void }) {
             <Globe size={22} className={r.status === 'connected' ? 'text-ok mt-0.5' : 'text-soft mt-0.5'} />
             <div className="flex-1 min-w-0">
               <div className="font-semibold">Access from anywhere</div>
-              <div className="text-[13px] text-muted mt-0.5">{r.mode === 'none' ? 'Not set up. Choose a method below.' : modeLabel}</div>
+              <div className="text-[13px] text-muted mt-0.5">{r.mode === 'none' ? 'Open CloudCC away from home. Pick how:' : `Using ${modeLabel}`}</div>
             </div>
             <Badge tone={statusTone}>{statusLabel}</Badge>
           </div>
-          {r.publicUrl && (
-            <div className="flex flex-wrap gap-4 items-center">
-              <div className="flex-[1_1_240px] min-w-0 flex flex-col gap-2">
-                <UrlRow url={r.publicUrl} />
-                {r.message && <div className="text-[12px] text-dim">{r.message}</div>}
+
+          {r.mode !== 'none' && (
+            <>
+              {r.publicUrl && (
+                <div className="flex flex-wrap gap-4 items-center">
+                  <div className="flex-[1_1_240px] min-w-0 flex flex-col gap-2">
+                    <UrlRow url={r.publicUrl} />
+                    {r.message && <div className="text-[12px] text-dim">{r.message}</div>}
+                  </div>
+                  {pubQr && <img src={pubQr} alt="QR code for the public address" className="w-[112px] h-[112px] rounded-lg bg-white p-1.5" />}
+                </div>
+              )}
+              {!r.publicUrl && r.message && <div className="text-[12px] text-dim">{r.message}</div>}
+              <div className="flex flex-wrap gap-2">
+                <Button variant="ghost" size="sm" loading={busy === 'disable'} onClick={() => run('disable', () => api.post<SystemResponse>('/api/remote/disable'), 'Remote access turned off')}>Turn off</Button>
+                <Button variant="ghost" size="sm" onClick={() => setPath(path ? null : r.mode as RemotePath)}>{path ? 'Hide options' : 'Change method'}</Button>
               </div>
-              {pubQr && <img src={pubQr} alt="QR code for the public address" className="w-[112px] h-[112px] rounded-lg bg-white p-1.5" />}
+            </>
+          )}
+
+          {(r.mode === 'none' || path) && (
+            <div className="flex flex-col gap-2">
+              {methods.map((m) => {
+                const selected = path === m.k;
+                const inUse = r.mode === m.k;
+                return (
+                  <div key={m.k} className={cx('rounded-xl border transition-colors', selected ? 'border-accent bg-accent-bg' : 'border-line bg-sunken hover:border-line3')}>
+                    <button type="button" aria-expanded={selected} onClick={() => setPath(selected ? null : m.k)}
+                      className="w-full text-left flex items-start gap-3 p-3.5 bg-transparent border-0 text-fg">
+                      <span className={cx('mt-0.5', selected || m.k === 'cloudflare' ? 'text-accent' : 'text-soft')}>{m.icon}</span>
+                      <span className="flex-1 min-w-0">
+                        <span className="flex items-center gap-2 flex-wrap"><span className="font-semibold">{m.title}</span>{inUse ? <Badge tone="ok">In use</Badge> : <span className="text-[11px] text-dim">{m.tag}</span>}</span>
+                        <span className="block text-[13px] text-muted leading-snug mt-0.5">{m.desc}</span>
+                      </span>
+                      <span className="text-[13px] text-soft whitespace-nowrap mt-0.5">{selected ? 'Close' : inUse ? 'Edit' : 'Set up'}</span>
+                    </button>
+                    {selected && (
+                      <div className="px-3.5 pb-4">
+                        {m.k === 'cloudflare' && <CloudflareWizard sys={sys} onDone={(s) => { setSys(s); setPath(null); toast('Tunnel connected'); }} />}
+                        {m.k === 'tailscale' && (
+                          <div className="flex flex-col gap-3">
+                            {!sys.tools.tailscale && <Notice icon={<Terminal size={16} />}>Install Tailscale on this computer and on your phone, then sign in to the same account: <a href="https://tailscale.com/download" target="_blank" rel="noreferrer" className="text-accent">tailscale.com/download</a>.</Notice>}
+                            <div className="text-[14px] text-soft">CloudCC runs <span className="font-mono text-fg">tailscale serve --bg {sys.port}</span> so it is reachable at your machine's private HTTPS address.</div>
+                            <Button variant="primary" className="self-start" disabled={!sys.tools.tailscale} loading={busy === 'ts'} onClick={() => run('ts', () => api.post<SystemResponse>('/api/remote/tailscale'), 'Tailscale enabled').then(() => setPath(null))}>Enable Tailscale</Button>
+                          </div>
+                        )}
+                        {m.k === 'manual' && <ManualForm sys={sys} busy={busy === 'manual'} onSave={(url) => run('manual', () => api.post<SystemResponse>('/api/remote/manual', { publicUrl: url }), 'Public address saved').then(() => setPath(null))} />}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
-          {!r.publicUrl && r.message && <div className="text-[12px] text-dim">{r.message}</div>}
-          {r.mode !== 'none' && <Button variant="ghost" size="sm" className="self-start" loading={busy === 'disable'} onClick={() => run('disable', () => api.post<SystemResponse>('/api/remote/disable'), 'Remote access turned off')}>Turn off</Button>}
         </Card>
-      </div>
-
-      <div className="flex flex-col gap-3 mt-2">
-        <h2 className="m-0 text-[13px] font-medium text-soft uppercase tracking-[.08em]">{r.mode === 'none' ? 'Set up access from anywhere' : 'Change how it is reached'}</h2>
-        <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))' }}>
-          {methods.map((m) => {
-            const selected = path === m.k;
-            const inUse = r.mode === m.k;
-            return (
-              <button key={m.k} type="button" aria-pressed={selected} onClick={() => setPath(selected ? null : m.k)}
-                className={cx('text-left rounded-[14px] border p-4 flex flex-col gap-2 bg-surface text-fg transition-colors', selected ? 'border-accent bg-accent-bg' : 'border-line hover:border-line3')}>
-                <span className="flex items-center gap-2.5">
-                  <span className={selected || m.k === 'cloudflare' ? 'text-accent' : 'text-soft'}>{m.icon}</span>
-                  <span className="font-semibold flex-1">{m.title}</span>
-                  {inUse ? <Badge tone="ok">In use</Badge> : <span className="text-[11px] text-dim">{m.tag}</span>}
-                </span>
-                <span className="text-[13px] text-muted leading-snug">{m.desc}</span>
-                <span className="text-[12px] text-dim">{m.best}</span>
-              </button>
-            );
-          })}
-        </div>
-        {path && (
-          <Card className="p-5">
-            {path === 'cloudflare' && <CloudflareWizard sys={sys} onDone={(s) => { setSys(s); toast('Tunnel connected'); }} />}
-            {path === 'tailscale' && (
-              <div className="flex flex-col gap-3">
-                {!sys.tools.tailscale && <Notice icon={<Terminal size={16} />}>Install Tailscale on this computer and on your phone, then sign in to the same account: <a href="https://tailscale.com/download" target="_blank" rel="noreferrer" className="text-accent">tailscale.com/download</a>.</Notice>}
-                <div className="text-[14px] text-soft">CloudCC runs <span className="font-mono text-fg">tailscale serve --bg {sys.port}</span> so it is reachable at your machine's private HTTPS address.</div>
-                <Button variant="primary" className="self-start" disabled={!sys.tools.tailscale} loading={busy === 'ts'} onClick={() => run('ts', () => api.post<SystemResponse>('/api/remote/tailscale'), 'Tailscale enabled')}>Enable Tailscale</Button>
-              </div>
-            )}
-            {path === 'manual' && <ManualForm sys={sys} busy={busy === 'manual'} onSave={(url) => run('manual', () => api.post<SystemResponse>('/api/remote/manual', { publicUrl: url }), 'Public address saved')} />}
-          </Card>
-        )}
       </div>
       {error && <ErrorNote>{error}</ErrorNote>}
     </>
@@ -561,10 +569,9 @@ function SettingRow({ title, desc, children }: { title: string; desc?: React.Rea
 function AppearanceSection({ toast }: { toast: (m: string) => void }) {
   const [a, setA] = useState<Appearance>(getAppearance());
   const set = (p: Partial<Appearance>) => setA(setAppearance(p));
-  const autoPct = Math.round(resolvedScale({ ...a, scale: 'auto' }) * 100);
   return (
     <Card className="p-5 flex flex-col gap-5">
-      <SettingRow title="Theme" desc="Graphite is the default.">
+      <SettingRow title="Theme" desc="Graphite is the default. The terminal always stays dark.">
         <div className="grid gap-2.5" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))' }}>
           {(Object.keys(BASES) as BaseTheme[]).map((k) => {
             const pal = BASES[k].palette;
@@ -598,7 +605,7 @@ function AppearanceSection({ toast }: { toast: (m: string) => void }) {
         </div>
       </SettingRow>
 
-      <SettingRow title="Interface size" desc={<>Makes text and controls bigger or smaller. Auto grows on large screens (now {autoPct}%).</>}>
+      <SettingRow title="Interface size" desc="Makes text and controls bigger or smaller. Medium is the default.">
         <Choice label="Interface size" value={a.scale} options={SCALES} onChange={(v) => set({ scale: v })} />
       </SettingRow>
 

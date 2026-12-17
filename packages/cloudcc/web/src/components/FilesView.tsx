@@ -9,6 +9,7 @@ import {
 import type { FileEntry, FileReadResponse } from '@shared/api';
 import { api, errMsg, qs } from '../lib/api';
 import { formatBytes, timeAgo } from '../lib/format';
+import { isLightTheme } from '../lib/prefs';
 import { languageFor, type LoadedLanguage } from '../lib/lang';
 import { Button, cx, ErrorNote, IconButton, Spinner, Toast, useDialog } from './ui';
 
@@ -236,7 +237,7 @@ export function FilesView({ root }: { root: string }) {
                   {open.file.tooLarge ? 'This file is too large to edit here' : 'Binary file'} ({formatBytes(open.file.size)}). Use Download or Open in new tab.
                 </div>
               ) : (
-                <CodeMirror value={open.content} height="100%" theme={oneDark} extensions={lang ? [lang] : []}
+                <CodeMirror value={open.content} height="100%" theme={isLightTheme() ? 'light' : oneDark} extensions={lang ? [lang] : []}
                   onChange={(v) => setOpen((o) => (o ? { ...o, content: v, dirty: v !== o.file.content } : o))}
                   basicSetup={{ foldGutter: true, highlightActiveLine: true }} style={{ height: '100%' }} />
               )}

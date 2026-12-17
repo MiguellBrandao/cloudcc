@@ -4,6 +4,8 @@ import type { MetaResponse, OverviewResponse, StatusResponse } from '@shared/api
 import { api, setUnauthorizedHandler } from './lib/api';
 import { AppContext } from './lib/appContext';
 import { Sidebar } from './components/Sidebar';
+import { BottomNav, MobileTopBar } from './components/MobileNav';
+import { CommandPalette } from './components/CommandPalette';
 import { ErrorNote, Loading, LogoMark } from './components/ui';
 import { SetupPage } from './pages/Setup';
 import { LoginPage } from './pages/Login';
@@ -73,6 +75,14 @@ function Shell({ status }: { status: StatusResponse }) {
   const [overview, setOverview] = useState<OverviewResponse | undefined>();
   const [meta, setMeta] = useState<MetaResponse | undefined>();
   const [profileFilter, setProfileFilter] = useState<string | 'all'>(() => localStorage.getItem('cloudcc.profile') || 'all');
+  const [searchOpen, setSearchOpen] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setSearchOpen((v) => !v); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const refreshOverview = useCallback(async () => {
     try { setOverview(await api.get<OverviewResponse>('/api/overview')); } catch { /* handled by 401 handler / retry */ }
@@ -98,16 +108,20 @@ function Shell({ status }: { status: StatusResponse }) {
     profileFilter: effectiveFilter,
     setProfileFilter: (id: string | 'all') => { localStorage.setItem('cloudcc.profile', id); setProfileFilter(id); },
     profileLabel: (id: string) => overview?.profiles.find((p) => p.id === id)?.label ?? id,
+    openSearch: () => setSearchOpen(true),
   }), [status, overview, meta, refreshOverview, multiProfile, effectiveFilter]);
 
   return (
     <AppContext.Provider value={ctx}>
       <div className="ui-zoom flex flex-col min-[900px]:flex-row bg-bg overflow-hidden">
         <Sidebar />
+        <MobileTopBar />
         <div className="flex-1 min-w-0 min-h-0 overflow-y-auto flex flex-col">
           <Outlet />
         </div>
+        <BottomNav />
       </div>
+      <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} overview={overview} profileFilter={effectiveFilter} />
     </AppContext.Provider>
   );
 }
