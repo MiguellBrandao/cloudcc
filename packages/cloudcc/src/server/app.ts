@@ -368,19 +368,18 @@ export function createApp() {
     const file = sessionFile(prof.dir, sessionId);
     if (!s || !file) throw new HttpError(404, 'Session not found');
     const live = liveForSession(profileId, sessionId);
-    const session = live ? { ...s, status: s.status === 'archived' ? s.status : 'running' as const, liveSource: 'app' as const, liveId: live.liveId } : s;
+    const session = live ? { ...s, status: 'running' as const, liveSource: 'app' as const, liveId: live.liveId } : s;
     const res: TranscriptResponse = { session, messages: readTranscript(file) };
     return c.json(res);
   });
 
   app.put('/api/sessions/:profileId/:sessionId', async (c) => {
     const { profileId, sessionId } = c.req.param();
-    const patch = await c.req.json<{ title?: string; archived?: boolean; pinned?: boolean }>();
+    const patch = await c.req.json<{ title?: string; pinned?: boolean }>();
     updateMeta((m) => {
       const k = `${profileId}:${sessionId}`;
       const cur = (m.sessions[k] ??= {});
       if (patch.title !== undefined) cur.title = patch.title.trim() || undefined;
-      if (patch.archived !== undefined) cur.archived = patch.archived;
       if (patch.pinned !== undefined) cur.pinned = patch.pinned;
     });
     invalidateOverview();

@@ -167,7 +167,7 @@ export function SetupPage({ status, onStatus }: { status: StatusResponse; onStat
             {profiles?.length === 0 && <Notice icon={<Info size={17} />}>No Claude folders found yet. Use Claude Code once on this computer, then rescan from Settings › Claude profiles.</Notice>}
             {profiles?.map((p, idx) => (
               <div key={p.id} className="flex flex-wrap items-center gap-3.5 border border-line2 rounded-xl p-4 bg-surface">
-                <input type="checkbox" aria-label={`Show ${p.dir}`} checked={p.enabled} className="w-5 h-5 accent-[#F0883E]"
+                <input type="checkbox" aria-label={`Show ${p.dir}`} checked={p.enabled} className="w-5 h-5 accent-[var(--color-accent)]"
                   onChange={(e) => setProfiles((l) => l!.map((x, i) => (i === idx ? { ...x, enabled: e.target.checked } : x)))} />
                 <div className="flex-1 min-w-[200px] flex flex-col gap-1.5">
                   <input value={p.label} aria-label="Profile name" onChange={(e) => setProfiles((l) => l!.map((x, i) => (i === idx ? { ...x, label: e.target.value } : x)))}
@@ -175,7 +175,7 @@ export function SetupPage({ status, onStatus }: { status: StatusResponse; onStat
                   <span className="text-[13px] text-muted"><span className="font-mono">{p.displayDir}</span> · {plural(p.projectCount, 'project')} · {plural(p.chatCount, 'chat')}</span>
                 </div>
                 <label className="flex items-center gap-2 text-[13px] text-soft cursor-pointer">
-                  <input type="radio" name="defaultProfile" checked={p.isDefault} className="accent-[#F0883E] w-4 h-4"
+                  <input type="radio" name="defaultProfile" checked={p.isDefault} className="accent-[var(--color-accent)] w-4 h-4"
                     onChange={() => setProfiles((l) => l!.map((x, i) => ({ ...x, isDefault: i === idx })))} />default
                 </label>
               </div>
@@ -188,7 +188,7 @@ export function SetupPage({ status, onStatus }: { status: StatusResponse; onStat
         {step === 5 && (
           <div className="flex flex-col gap-4">
             <h1 className={H1}>Always on</h1>
-            <div className="flex items-center gap-3 bg-[#121417] border border-line rounded-xl px-4 py-3">
+            <div className="flex items-center gap-3 bg-sunken border border-line rounded-xl px-4 py-3">
               <Monitor size={20} className="text-soft shrink-0" />
               <span className="flex-1 min-w-0 text-[14px] leading-snug"><span className="text-muted">This computer runs</span> <b>{status.os.name}</b>
                 <span className="block text-[12px] text-dim">Detected by CloudCC on this machine, so the right service is installed.</span></span>
@@ -237,7 +237,7 @@ function Req({ ok, children }: { ok: boolean; children: React.ReactNode }) {
 
 function Strength({ score }: { score: number }) {
   const label = ['Very weak', 'Weak', 'Fair', 'Strong', 'Very strong'][score];
-  const color = score >= 3 ? '#3FB97A' : score === 2 ? '#F0883E' : '#E5534B';
+  const color = score >= 3 ? '#3FB97A' : score === 2 ? 'var(--color-accent)' : '#E5534B';
   return (
     <div className="flex items-center gap-3">
       <div className="flex-1 flex gap-1">{[0, 1, 2, 3].map((i) => <span key={i} className="flex-1 h-1 rounded transition-colors" style={{ background: i < Math.max(1, score) ? color : '#2A2E33' }} />)}</div>
@@ -278,7 +278,7 @@ function TwoFactorStep() {
         {busy && !totp && <Spinner />}
       </button>
       {totp && !codes && (
-        <div className="flex flex-wrap gap-5 items-center bg-[#121417] border border-line rounded-xl p-4">
+        <div className="flex flex-wrap gap-5 items-center bg-sunken border border-line rounded-xl p-4">
           <img src={totp.qrDataUrl} alt="QR code for your authenticator app" className="w-[148px] h-[148px] rounded-lg bg-white p-1.5" />
           <div className="flex-1 min-w-[220px] flex flex-col gap-3">
             <div className="text-[14px] text-soft">Scan the code, then type the 6 digits the app shows.</div>

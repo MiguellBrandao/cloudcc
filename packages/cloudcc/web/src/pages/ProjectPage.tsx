@@ -11,9 +11,9 @@ import { ProjectHeader } from '../components/ProjectHeader';
 import { FilesView } from '../components/lazy';
 import { GitView } from '../components/GitView';
 import { Badge, cx, EmptyState, ErrorNote, Loading } from '../components/ui';
-import { StatusDot } from './Home';
+import { StatusDot } from '../components/lists';
 
-type Filter = 'all' | 'running' | 'idle' | 'archived';
+type Filter = 'all' | 'running' | 'idle';
 
 export function ProjectPage({ tab }: { tab: 'chats' | 'files' | 'git' }) {
   const { projectId = '' } = useParams();
@@ -35,7 +35,6 @@ export function ProjectPage({ tab }: { tab: 'chats' | 'files' | 'git' }) {
     all: sessions.length,
     running: sessions.filter((s) => s.status === 'running' || s.status === 'waiting').length,
     idle: sessions.filter((s) => s.status === 'idle').length,
-    archived: sessions.filter((s) => s.status === 'archived').length,
   };
   const rows = sessions.filter((s) => filter === 'all' ? true : filter === 'running' ? (s.status === 'running' || s.status === 'waiting') : s.status === filter)
     .sort((a, b) => b.lastActivity - a.lastActivity);
@@ -47,10 +46,10 @@ export function ProjectPage({ tab }: { tab: 'chats' | 'files' | 'git' }) {
       {tab === 'files' && <div className="flex-1 min-h-[520px] flex"><FilesView root={projectId} /></div>}
       {tab === 'git' && <div className="flex-1 min-h-[520px] flex"><GitView root={projectId} onChange={() => void git.reload()} /></div>}
       {tab === 'chats' && (
-        <div className="flex flex-wrap gap-6 px-4 py-6 min-[900px]:px-8 box-border">
-          <section className="flex-[999_1_480px] min-w-0 flex flex-col gap-3.5">
+        <div className="grid gap-6 px-4 py-5 min-[900px]:px-8 min-[900px]:py-6 box-border min-[1200px]:grid-cols-[minmax(0,1fr)_340px] min-[1800px]:grid-cols-[minmax(0,1fr)_400px] items-start">
+          <section className="min-w-0 flex flex-col gap-3.5">
             <div className="flex flex-wrap gap-2">
-              {([['all', 'All'], ['running', 'Running'], ['idle', 'Stopped'], ['archived', 'Archived']] as const).map(([k, l]) => (
+              {([['all', 'All'], ['running', 'Running'], ['idle', 'Stopped']] as const).map(([k, l]) => (
                 <button key={k} type="button" onClick={() => setFilter(k)}
                   className={cx('rounded-full border border-line px-3.5 min-h-9 text-[13px]', filter === k ? 'bg-fg text-bg' : 'bg-transparent text-soft hover:text-fg')}>{l} · {counts[k]}</button>
               ))}
@@ -62,13 +61,13 @@ export function ProjectPage({ tab }: { tab: 'chats' | 'files' | 'git' }) {
             ) : <EmptyState icon={<MessageSquare size={26} />} title="No sessions here">Start a new chat or a terminal in this project.</EmptyState>}
           </section>
 
-          <aside className="flex-[1_1_280px] min-[900px]:max-w-[380px] flex flex-col gap-3.5">
+          <aside className="min-w-0 flex flex-col gap-3.5">
             <div className="bg-surface border border-line rounded-[14px] p-4.5 flex flex-col gap-3" style={{ padding: 18 }}>
               <div className="font-semibold text-[15px]">New session</div>
               {multiProfile && (
                 <label className="flex flex-col gap-1.5 text-[13px] text-muted">Profile
-                  <select value={chosenProfile} onChange={(e) => setProfile(e.target.value)} className="bg-bg border border-line2 text-fg rounded-lg px-2.5 min-h-[42px] text-[14px]">
-                    {overview?.profiles.filter((p) => p.enabled).map((p) => <option key={p.id} value={p.id}>{p.label} ({p.displayDir})</option>)}
+                  <select value={chosenProfile} onChange={(e) => setProfile(e.target.value)} className="w-full min-w-0 bg-bg border border-line2 text-fg rounded-lg px-2.5 min-h-[42px] text-[14px]">
+                    {overview?.profiles.filter((p) => p.enabled).map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
                   </select>
                 </label>
               )}
@@ -89,7 +88,7 @@ export function ProjectPage({ tab }: { tab: 'chats' | 'files' | 'git' }) {
             <div className="bg-surface border border-line rounded-[14px] grid grid-cols-2 gap-3.5" style={{ padding: 18 }}>
               <Stat label="Chats" value={String(project.sessionCount)} />
               <Stat label="Running" value={String(project.runningCount)} color={project.runningCount ? '#3FB97A' : undefined} />
-              <Stat label="Last activity" value={timeAgo(project.lastActivity) || '—'} small />
+              <Stat label="Last activity" value={timeAgo(project.lastActivity) || 'never'} small />
               <Stat label="Git" value={project.hasGit ? (project.branch ?? 'repo') : 'none'} small />
             </div>
           </aside>
@@ -104,16 +103,17 @@ function Stat({ label, value, color, small }: { label: string; value: string; co
 }
 
 export function SessionRow({ s, badge }: { s: SessionSummary; badge?: string }) {
-  const statusLabel = s.status === 'running' ? 'running' : s.status === 'waiting' ? 'needs approval' : s.status === 'archived' ? 'archived' : 'stopped';
+  const statusLabel = s.status === 'running' ? 'running' : s.status === 'waiting' ? 'needs approval' : 'stopped';
   return (
-    <Link to={`/s/${s.profileId}/${s.id}`} className="no-underline text-fg flex flex-wrap items-center gap-x-3.5 gap-y-1.5 py-3.5 border-b border-line last:border-b-0 bg-[#121417] hover:bg-surface" style={{ paddingLeft: 18, paddingRight: 18 }}>
+    <Link to={`/s/${s.profileId}/${s.id}`} className="no-underline text-fg flex items-center gap-3 px-4 py-3 border-b border-line last:border-b-0 bg-sunken hover:bg-surface min-w-0">
       <StatusDot s={s} />
-      <span className="flex-[1_1_240px] min-w-0 flex flex-col gap-0.5"><span className="text-[15px] truncate">{s.title}</span>
-        <span className="text-[13px] text-muted truncate">{s.lastPreview || `${s.messageCount} messages`}</span></span>
-      {badge && <Badge>{badge}</Badge>}
-      {s.model && <span className="font-mono text-[12px] text-muted">{s.model.replace(/^claude-/, '')}</span>}
-      <Badge tone={s.status === 'waiting' ? 'accent' : s.status === 'running' ? 'ok' : 'neutral'}>{statusLabel}</Badge>
-      <span className="text-[13px] text-muted min-w-[60px] text-right">{timeAgo(s.lastActivity)}</span>
+      <span className="flex-1 min-w-0 flex flex-col gap-0.5"><span className="text-[15px] truncate">{s.title}</span>
+        <span className="text-[13px] text-muted truncate">{s.lastPreview || `${s.messageCount} messages`}</span>
+        <span className="min-[700px]:hidden text-[12px] text-dim truncate">{statusLabel} · {timeAgo(s.lastActivity)}</span></span>
+      {badge && <Badge className="max-[699px]:hidden">{badge}</Badge>}
+      {s.model && <span className="max-[899px]:hidden font-mono text-[12px] text-muted">{s.model.replace(/^claude-/, '')}</span>}
+      <Badge className="max-[699px]:hidden" tone={s.status === 'waiting' ? 'accent' : s.status === 'running' ? 'ok' : 'neutral'}>{statusLabel}</Badge>
+      <span className="max-[699px]:hidden text-[13px] text-muted min-w-[70px] text-right whitespace-nowrap">{timeAgo(s.lastActivity)}</span>
     </Link>
   );
 }

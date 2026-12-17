@@ -49,7 +49,7 @@ export function ChatView(p: {
   return (
     <div className="flex-1 min-h-0 flex flex-col">
       <div ref={scroller} className="flex-1 min-h-0 overflow-y-auto px-4 min-[900px]:px-6 pt-7 pb-4">
-        <div className="max-w-[820px] mx-auto flex flex-col gap-[18px]">
+        <div className="chat-col flex flex-col gap-[18px]">
           {p.externalPid && (
             <Notice icon={<Info size={17} />}>This session is open in another app (PID {p.externalPid}). You can follow it here. Sending a message continues it from CloudCC, so stop it in the other app first to avoid two writers.</Notice>
           )}
@@ -68,7 +68,7 @@ export function ChatView(p: {
         </div>
       </div>
       <div className="px-3 min-[900px]:px-6 pb-4 pt-1 shrink-0" style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}>
-        <div className="max-w-[820px] mx-auto">
+        <div className="chat-col">
           <Composer meta={p.meta} running={running} disabled={false}
             mode={p.mode} onMode={p.setMode} model={p.model} onModel={p.setModel} effort={p.effort} onEffort={p.setEffort}
             usage={live.usage} projectId={p.projectId} onSend={p.onSend} onStop={live.interrupt} />

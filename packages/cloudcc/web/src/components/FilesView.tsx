@@ -4,11 +4,11 @@ import CodeMirror from '@uiw/react-codemirror';
 import { oneDark } from '@codemirror/theme-one-dark';
 import {
   ArrowLeft, ChevronDown, ChevronRight, Download, ExternalLink, File, FileCode, FilePlus, FileText, Folder, FolderOpen, FolderPlus,
-  Image as ImageIcon, Lock, Pencil, RefreshCw, Save, Search, Trash2, Upload,
+  Image as ImageIcon, Lock, Pencil, RefreshCw, Save, Search, Trash2, Upload, X,
 } from 'lucide-react';
 import type { FileEntry, FileReadResponse } from '@shared/api';
 import { api, errMsg, qs } from '../lib/api';
-import { formatBytes } from '../lib/format';
+import { formatBytes, timeAgo } from '../lib/format';
 import { languageFor, type LoadedLanguage } from '../lib/lang';
 import { Button, cx, ErrorNote, IconButton, Spinner, Toast, useDialog } from './ui';
 
@@ -143,24 +143,29 @@ export function FilesView({ root }: { root: string }) {
   const rawUrl = (path: string, download = false) => '/api/files/raw' + qs({ root, path, download: download ? 1 : undefined });
   const isImage = open && /^image\//.test(open.file.mediaType);
 
+  // With no file open, the file list uses the whole width (with size and date columns).
+  const wide = !open;
+
   const renderDir = (path: string, depth: number): React.ReactNode => {
     const entries = (tree[path] ?? []).filter((e) => !filter || e.type === 'dir' || e.name.toLowerCase().includes(filter.toLowerCase()));
     return entries.map((e) => (
       <div key={e.path}>
-        <div className={cx('group flex items-center gap-1.5 min-h-[30px] rounded-md pr-1 text-[13px] font-mono cursor-pointer', open?.path === e.path ? 'bg-raised text-fg' : 'text-soft hover:bg-hover')}
-          style={{ paddingLeft: 6 + depth * 14 }}
+        <div className={cx('group flex items-center gap-1.5 rounded-md pr-1 font-mono cursor-pointer', wide ? 'min-h-[38px] text-[13.5px]' : 'min-h-[34px] min-[900px]:min-h-[30px] text-[13px]', open?.path === e.path ? 'bg-raised text-fg' : 'text-soft hover:bg-hover')}
+          style={{ paddingLeft: 6 + depth * 16 }}
           onClick={() => (e.type === 'dir' ? toggle(e.path) : void openFile(e.path))}
           onDragOver={(ev) => { if (e.type === 'dir') ev.preventDefault(); }}
           onDrop={(ev) => { if (e.type === 'dir') { ev.preventDefault(); ev.stopPropagation(); setDrag(false); void upload(ev.dataTransfer.files, e.path); } }}>
           {e.type === 'dir' ? (expanded.has(e.path) ? <ChevronDown size={13} className="shrink-0 text-dim" /> : <ChevronRight size={13} className="shrink-0 text-dim" />) : <span className="w-[13px] shrink-0" />}
           {e.type === 'dir' ? (expanded.has(e.path) ? <FolderOpen size={15} className="text-accent shrink-0" /> : <Folder size={15} className="text-dim shrink-0" />) : fileIcon(e)}
           <span className="flex-1 truncate">{e.name}</span>
-          {e.git && <span className={cx('text-[11px] w-3 text-center', e.git === 'A' || e.git === '?' ? 'text-ok' : e.git === 'D' ? 'text-danger' : 'text-accent')}>{e.git === '?' ? 'U' : e.git}</span>}
-          <span className="hidden group-hover:inline-flex gap-0.5">
+          <span className="hidden group-hover:inline-flex touch-show gap-0.5">
             <button type="button" aria-label={`Rename ${e.name}`} onClick={(ev) => { ev.stopPropagation(); void rename(e.path); }} className="w-6 h-6 rounded text-dim hover:text-fg inline-flex items-center justify-center bg-transparent border-0"><Pencil size={12} /></button>
             <button type="button" aria-label={`Delete ${e.name}`} onClick={(ev) => { ev.stopPropagation(); void remove(e.path); }} className="w-6 h-6 rounded text-dim hover:text-danger inline-flex items-center justify-center bg-transparent border-0"><Trash2 size={12} /></button>
           </span>
           {loadingDir === e.path && <Spinner size={12} />}
+          {e.git && <span className={cx('text-[11px] w-3 text-center', e.git === 'A' || e.git === '?' ? 'text-ok' : e.git === 'D' ? 'text-danger' : 'text-accent')}>{e.git === '?' ? 'U' : e.git}</span>}
+          {wide && <span className="max-[699px]:hidden w-[90px] text-right text-[12px] text-dim font-sans">{e.type === 'file' ? formatBytes(e.size) : ''}</span>}
+          {wide && <span className="max-[699px]:hidden w-[110px] text-right text-[12px] text-dim font-sans pr-2">{timeAgo(e.mtime)}</span>}
         </div>
         {e.type === 'dir' && expanded.has(e.path) && renderDir(e.path, depth + 1)}
       </div>
@@ -173,38 +178,45 @@ export function FilesView({ root }: { root: string }) {
       <Toast message={toast} onDone={() => setToast(null)} />
       <input ref={uploadRef} type="file" multiple hidden onChange={(e) => { if (e.target.files) void upload(e.target.files); e.target.value = ''; }} />
 
-      <aside className={cx('w-full min-[900px]:w-[290px] min-[900px]:border-r border-line p-3 flex flex-col gap-2.5 box-border min-[900px]:h-full min-[900px]:overflow-y-auto', open && 'max-[899px]:hidden')}
+      <aside className={cx('w-full p-3 flex flex-col gap-2.5 box-border min-[900px]:h-full min-[900px]:overflow-y-auto', wide ? 'min-[900px]:px-8 min-[900px]:py-5' : 'min-[900px]:w-[300px] min-[900px]:border-r border-line', open && 'max-[899px]:hidden')}
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
         onDrop={(e) => { e.preventDefault(); setDrag(false); void upload(e.dataTransfer.files, ''); }}>
         <div className="flex gap-1.5">
-          <label className="flex-1 flex items-center gap-2 bg-surface border border-line rounded-lg px-2.5 min-h-10 text-dim focus-within:border-accent">
+          <label className={cx('flex-1 flex items-center gap-2 bg-surface border border-line rounded-lg px-2.5 min-h-10 text-dim focus-within:border-accent', wide && 'min-[900px]:max-w-[420px] min-[900px]:mr-auto')}>
             <Search size={14} /><span className="sr-only">Filter files</span>
             <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter…" className="w-full bg-transparent border-0 outline-none text-fg text-[13px]" />
           </label>
           <IconButton label="New file" onClick={() => void create('file')}><FilePlus size={16} /></IconButton>
           <IconButton label="New folder" onClick={() => void create('dir')}><FolderPlus size={16} /></IconButton>
           <IconButton label="Upload files" onClick={() => uploadRef.current?.click()}><Upload size={16} /></IconButton>
+          {opening && <span className="inline-flex items-center px-1"><Spinner size={14} /></span>}
         </div>
+        {wide && (
+          <div className="max-[699px]:hidden flex items-center gap-1.5 pr-1 pl-[26px] pt-1 text-[11px] uppercase tracking-[.08em] text-dim border-b border-line pb-2">
+            <span className="flex-1">Name</span><span className="w-[90px] text-right">Size</span><span className="w-[110px] text-right pr-2">Modified</span>
+          </div>
+        )}
         <div className="flex flex-col">
           {!tree[''] && loadingDir === '' && <div className="p-3"><Spinner /></div>}
           {renderDir('', 0)}
           {tree['']?.length === 0 && <div className="text-[13px] text-dim p-2">This folder is empty.</div>}
         </div>
         <div className={cx('mt-auto border border-dashed rounded-[10px] p-3.5 flex flex-col items-center gap-1.5 text-center text-[12px] max-[899px]:hidden', drag ? 'border-accent text-accent' : 'border-line3 text-muted')}>
-          <Upload size={18} />Drop files here to upload
+          <Upload size={18} />Drop files here to upload{wide ? '. Click a file to open it.' : ''}
         </div>
       </aside>
 
-      <section className={cx('flex-1 min-w-0 flex flex-col min-h-[420px]', !open && 'max-[899px]:hidden')}>
-        {error && <ErrorNote className="m-3">{error}</ErrorNote>}
-        {opening && !open && <div className="p-6"><Spinner /></div>}
-        {!open && !opening && (
-          <div className="flex-1 flex items-center justify-center text-muted text-[14px] p-8 text-center">Select a file to view or edit it.</div>
-        )}
+      {error && !open && <ErrorNote className="m-3 w-full">{error}</ErrorNote>}
+      <section className={cx('flex-1 min-w-0 flex flex-col min-h-[420px]', !open && 'hidden')}>
+        {error && open && <ErrorNote className="m-3">{error}</ErrorNote>}
         {open && (
           <>
             <div className="flex items-center gap-2 border-b border-line flex-wrap px-2 py-1.5">
               <IconButton label="Back to files" className="min-[900px]:hidden border-0" onClick={() => setOpen(null)}><ArrowLeft size={18} /></IconButton>
+              <IconButton label="Close file" className="max-[899px]:hidden" onClick={async () => {
+                if (open.dirty && !(await dialog.confirm('Discard unsaved changes?', `Your changes to ${open.path} will be lost.`, { confirmLabel: 'Discard', danger: true }))) return;
+                setOpen(null);
+              }}><X size={16} /></IconButton>
               <div className="flex-1 min-w-0 flex items-center gap-1 font-mono text-[12px] text-dim truncate px-1">
                 {open.path.split('/').map((seg, i, a) => <span key={i} className={i === a.length - 1 ? 'text-fg' : ''}>{seg}{i < a.length - 1 && <ChevronRight size={11} className="inline mx-0.5" />}</span>)}
                 {open.dirty && <span className="text-accent ml-1" aria-label="Unsaved changes">●</span>}
@@ -216,7 +228,7 @@ export function FilesView({ root }: { root: string }) {
                 <Button variant="primary" size="sm" className="min-h-10" onClick={() => void save()} loading={saving} disabled={!open.dirty}><Save size={14} />Save<span className="opacity-60 max-[899px]:hidden">⌘S</span></Button>
               )}
             </div>
-            <div className="flex-1 min-h-0 overflow-auto bg-[#0A0B0D]">
+            <div className="flex-1 min-h-0 overflow-auto bg-deep">
               {isImage ? (
                 <div className="p-6 flex justify-center"><img src={rawUrl(open.path)} alt={open.path} className="max-w-full max-h-[70vh] rounded-lg bg-[repeating-conic-gradient(#1D2024_0_25%,#15171A_0_50%)] [background-size:16px_16px]" /></div>
               ) : open.file.binary || open.file.tooLarge ? (

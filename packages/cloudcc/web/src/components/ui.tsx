@@ -27,7 +27,7 @@ const variants: Record<Variant, string> = {
   ghost: 'bg-transparent text-soft border border-line2 hover:bg-surface hover:text-fg',
   accent: 'bg-accent text-bg font-semibold hover:brightness-110 border border-transparent',
   danger: 'bg-transparent text-danger border border-[#5A2A2A] hover:bg-danger-bg',
-  outlineAccent: 'bg-transparent text-accent border border-[#5A3A22] hover:bg-accent-bg',
+  outlineAccent: 'bg-transparent text-accent border border-accent-line hover:bg-accent-bg',
 };
 
 export function Button({ variant = 'secondary', size = 'md', loading, className, children, ...rest }:
@@ -69,7 +69,7 @@ export function ErrorNote({ children, className }: { children: ReactNode; classN
 }
 
 export function Notice({ icon, children, className, tone = 'neutral' }: { icon?: ReactNode; children: ReactNode; className?: string; tone?: 'neutral' | 'accent' | 'ok' }) {
-  const t = tone === 'accent' ? 'border-[#5A3A22] bg-accent-bg' : tone === 'ok' ? 'border-[#1F4D33] bg-ok-bg' : 'border-line bg-[#121417]';
+  const t = tone === 'accent' ? 'border-accent-line bg-accent-bg' : tone === 'ok' ? 'border-[#1F4D33] bg-ok-bg' : 'border-line bg-sunken';
   return <div className={cx('flex gap-3 items-start rounded-xl border px-4 py-3 text-[14px] leading-relaxed text-soft', t, className)}>{icon && <span className="mt-0.5 shrink-0">{icon}</span>}<div className="min-w-0">{children}</div></div>;
 }
 
@@ -81,7 +81,7 @@ export function Badge({ children, tone = 'neutral', className }: { children: Rea
   const t = {
     neutral: 'text-soft border-line3',
     ok: 'text-ok border-[#1F4D33]',
-    accent: 'text-accent border-[#5A3A22]',
+    accent: 'text-accent border-accent-line',
     info: 'text-info border-[#1F3A55]',
     danger: 'text-danger border-[#5A2A2A]',
   }[tone];
@@ -97,7 +97,7 @@ export function TextInput({ label, hint, className, inputClassName, right, ...re
   return (
     <label className={cx('flex flex-col gap-2 text-[14px] text-soft', className)}>
       {label}
-      <span className="flex items-center bg-surface border border-line2 rounded-[10px] transition-shadow focus-within:border-accent focus-within:shadow-[0_0_0_3px_rgba(240,136,62,0.18)]">
+      <span className="flex items-center bg-surface border border-line2 rounded-[10px] transition-shadow focus-within:border-accent focus-within:shadow-[0_0_0_3px_var(--accent-ring)]">
         <input {...rest} className={cx('flex-1 min-w-0 bg-transparent border-0 outline-none focus-visible:outline-none px-3.5 min-h-11 text-fg placeholder:text-dim', inputClassName)} />
         {right}
       </span>
@@ -110,7 +110,7 @@ export function CheckRow({ checked, onChange, title, children, icon, accent, dis
   { checked: boolean; onChange: (v: boolean) => void; title: ReactNode; children?: ReactNode; icon?: ReactNode; accent?: boolean; disabled?: boolean }) {
   return (
     <label className={cx('flex items-start gap-3.5 rounded-xl border bg-surface p-4 cursor-pointer', accent ? 'border-accent' : 'border-line2', disabled && 'opacity-60 cursor-not-allowed')}>
-      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="w-5 h-5 mt-0.5 accent-[#F0883E] shrink-0" />
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="w-5 h-5 mt-0.5 accent-[var(--color-accent)] shrink-0" />
       {icon && <span className="mt-0.5 shrink-0 text-soft">{icon}</span>}
       <span className="flex-1 min-w-0"><span className="font-semibold text-fg">{title}</span>{children && <span className="block text-[13px] text-muted mt-0.5">{children}</span>}</span>
     </label>

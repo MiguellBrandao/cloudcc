@@ -164,7 +164,7 @@ export default function Home() {
               <div className="rounded-[10px] border border-line bg-card px-3.5 py-3 font-mono text-xs leading-[1.8] text-muted">
                 <span className="text-ok">✓ Edit</span> src/lib/payments.ts <span className="text-ok">+18</span> <span className="text-bad">−1</span>
                 <br />
-                <span className="text-ok">✓ Bash</span> pnpm test — 8 passed
+                <span className="text-ok">✓ Bash</span> pnpm test · 8 passed
               </div>
               <div className="mt-auto flex flex-wrap justify-between gap-2 rounded-xl border border-line-strong px-3.5 py-3 text-faint">
                 <span>Ask Claude… / for commands, @ for files</span>

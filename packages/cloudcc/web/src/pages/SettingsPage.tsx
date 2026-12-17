@@ -2,7 +2,7 @@ import { Passkeys } from '../components/Passkeys';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
-  Check, ExternalLink, Fingerprint, FolderPlus, GitBranch, GitPullRequest, Globe, KeyRound, Laptop, LogOut, Monitor, Power, RefreshCw, Server,
+  Check, Copy, ExternalLink, Fingerprint, FolderPlus, GitBranch, GitPullRequest, Globe, KeyRound, Laptop, LogOut, Monitor, Power, RefreshCw, Server,
   Settings, ShieldCheck, Smartphone, Terminal, Users, Wifi,
 } from 'lucide-react';
 import type {
@@ -10,7 +10,9 @@ import type {
 } from '@shared/api';
 import { api, errMsg, qs } from '../lib/api';
 import { useApp } from '../lib/appContext';
-import { getDefaultView, setDefaultView, type DefaultView } from '../lib/prefs';
+import {
+  ACCENTS, BASES, DEFAULT_APPEARANCE, SCALES, getAppearance, resolvedScale, setAppearance, type AccentName, type Appearance, type BaseTheme,
+} from '../lib/prefs';
 import { timeAgo, plural } from '../lib/format';
 import { Badge, Button, Card, cx, ErrorNote, Loading, Modal, Notice, Spinner, Switch, TextInput, Toast, useDialog } from '../components/ui';
 
@@ -19,30 +21,35 @@ const SECTIONS = [
   { k: 'security', label: 'Security', icon: <ShieldCheck size={16} /> },
   { k: 'profiles', label: 'Claude profiles', icon: <Users size={16} /> },
   { k: 'git', label: 'Git accounts', icon: <GitBranch size={16} /> },
-  { k: 'service', label: 'Background service', icon: <Server size={16} /> },
+  { k: 'service', label: 'Always on', icon: <Server size={16} /> },
   { k: 'appearance', label: 'Appearance', icon: <Monitor size={16} /> },
 ] as const;
 
 export function SettingsPage() {
   const { section = 'remote' } = useParams();
   const [toast, setToast] = useState<string | null>(null);
+  const current = SECTIONS.find((x) => x.k === section) ?? SECTIONS[0];
   return (
-    <main className="px-4 py-6 min-[900px]:px-10 min-[900px]:py-8 flex flex-col gap-6 w-full box-border">
+    <main className="px-4 py-5 min-[900px]:px-8 min-[1400px]:px-10 min-[900px]:py-8 flex flex-col gap-5 min-[900px]:gap-6 w-full box-border">
       <Toast message={toast} onDone={() => setToast(null)} />
-      <h1 className="m-0 flex items-center gap-3 font-display text-[clamp(24px,3vw,30px)] tracking-tight"><Settings size={26} className="text-muted" />Settings</h1>
-      <div className="flex flex-wrap gap-6 min-[900px]:gap-8">
-        <nav aria-label="Settings sections" className="flex min-[900px]:flex-col gap-0.5 basis-full min-[900px]:basis-[220px] overflow-x-auto shrink-0">
+      <h1 className="m-0 flex items-center gap-3 font-display text-[clamp(24px,2.4vw,32px)] tracking-tight"><Settings size={26} className="text-muted" />Settings</h1>
+      <div className="flex flex-col min-[900px]:flex-row gap-5 min-[900px]:gap-8">
+        <nav aria-label="Settings sections" className="grid grid-cols-2 min-[560px]:grid-cols-3 min-[900px]:flex min-[900px]:flex-col gap-1.5 min-[900px]:gap-0.5 min-[900px]:w-[230px] shrink-0">
           {SECTIONS.map((s) => (
-            <Link key={s.k} to={`/settings/${s.k}`} className={cx('shrink-0 no-underline flex items-center gap-2.5 px-3 min-h-10 rounded-lg text-[14px] whitespace-nowrap', section === s.k ? 'bg-raised text-fg' : 'text-soft hover:bg-hover')}>{s.icon}{s.label}</Link>
+            <Link key={s.k} to={`/settings/${s.k}`} aria-current={current.k === s.k ? 'page' : undefined}
+              className={cx('no-underline flex items-center gap-2.5 px-3 min-h-10 rounded-lg text-[14px] whitespace-nowrap min-w-0 max-[899px]:border',
+                current.k === s.k ? 'bg-raised text-fg max-[899px]:border-line3' : 'text-soft hover:bg-hover max-[899px]:border-line')}>
+              <span className="shrink-0 inline-flex">{s.icon}</span><span className="truncate">{s.label}</span>
+            </Link>
           ))}
         </nav>
-        <div className="flex-[999_1_440px] min-w-0 max-w-[780px] flex flex-col gap-4">
-          {section === 'remote' && <RemoteSection toast={setToast} />}
-          {section === 'security' && <SecuritySection toast={setToast} />}
-          {section === 'profiles' && <ProfilesSection toast={setToast} />}
-          {section === 'git' && <GitSection />}
-          {section === 'service' && <ServiceSection toast={setToast} />}
-          {section === 'appearance' && <AppearanceSection toast={setToast} />}
+        <div className="flex-1 min-w-0 flex flex-col gap-4">
+          {current.k === 'remote' && <RemoteSection toast={setToast} />}
+          {current.k === 'security' && <SecuritySection toast={setToast} />}
+          {current.k === 'profiles' && <ProfilesSection toast={setToast} />}
+          {current.k === 'git' && <GitSection />}
+          {current.k === 'service' && <ServiceSection toast={setToast} />}
+          {current.k === 'appearance' && <AppearanceSection toast={setToast} />}
         </div>
       </div>
     </main>
@@ -68,9 +75,36 @@ function useQr(url?: string) {
 
 // ---------------- Remote ----------------
 
+function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button type="button" aria-label={`${label} ${text}`} title={label}
+      onClick={async () => {
+        try { await navigator.clipboard.writeText(text); } catch {
+          const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove();
+        }
+        setDone(true); setTimeout(() => setDone(false), 1400);
+      }}
+      className="shrink-0 w-9 h-9 rounded-lg border border-line bg-transparent text-soft hover:text-fg inline-flex items-center justify-center">
+      {done ? <Check size={15} className="text-ok" /> : <Copy size={15} />}
+    </button>
+  );
+}
+
+function UrlRow({ url }: { url: string }) {
+  return (
+    <div className="flex items-center gap-2 min-w-0 bg-bg border border-line rounded-[10px] pl-3 pr-1 py-1">
+      <a href={url} target="_blank" rel="noreferrer" className="flex-1 min-w-0 truncate font-mono text-[13px] text-fg no-underline hover:underline">{url}</a>
+      <CopyButton text={url} />
+    </div>
+  );
+}
+
+type RemotePath = 'cloudflare' | 'tailscale' | 'manual';
+
 function RemoteSection({ toast }: { toast: (m: string) => void }) {
   const { sys, setSys, error, setError, reload } = useSystem();
-  const [path, setPath] = useState<'cloudflare' | 'tailscale' | 'manual' | null>(null);
+  const [path, setPath] = useState<RemotePath | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const lanQr = useQr(sys?.lan.enabled ? sys.lan.urls[0] : undefined);
   const pubQr = useQr(sys?.remote.status === 'connected' ? sys.remote.publicUrl : undefined);
@@ -89,65 +123,98 @@ function RemoteSection({ toast }: { toast: (m: string) => void }) {
   };
   const r = sys.remote;
   const statusTone = r.status === 'connected' ? 'ok' : r.status === 'error' ? 'danger' : r.status === 'starting' ? 'accent' : 'neutral';
+  const statusLabel = r.status === 'off' ? 'Off' : r.status === 'starting' ? 'Starting…' : r.status === 'connected' ? 'Connected' : 'Error';
   const modeLabel = { none: 'Not set up', cloudflare: 'Cloudflare Tunnel', tailscale: 'Tailscale', manual: 'Your own setup' }[r.mode];
+  const methods: { k: RemotePath; icon: React.ReactNode; title: string; tag: string; desc: string; best: string }[] = [
+    { k: 'cloudflare', icon: <Globe size={20} />, title: 'Cloudflare Tunnel', tag: 'Guided · recommended', desc: 'Your own domain with automatic HTTPS. No open ports on your router.', best: 'Best for: a link that works from any browser' },
+    { k: 'tailscale', icon: <ShieldCheck size={20} />, title: 'Tailscale', tag: 'Private', desc: 'A private network between your own devices. No domain needed.', best: 'Best for: only your own phone and laptops' },
+    { k: 'manual', icon: <Server size={20} />, title: 'Your own setup', tag: 'Advanced', desc: 'Reverse proxy, VPS or port forwarding. CloudCC only needs the public address.', best: 'Best for: people who already run a server' },
+  ];
 
   return (
     <>
-      <Card className="p-5 flex flex-wrap gap-4 items-center">
-        <Globe size={22} className={r.status === 'connected' ? 'text-ok' : 'text-soft'} />
-        <div className="flex-[1_1_220px] min-w-0">
-          <div className="font-semibold">Access from anywhere · {modeLabel}</div>
-          <div className="text-[13px] text-muted mt-0.5 break-all">{r.publicUrl ? <a href={r.publicUrl} target="_blank" rel="noreferrer" className="text-soft font-mono">{r.publicUrl}</a> : 'Only this computer and your local network can open CloudCC.'}</div>
-          {r.message && <div className="text-[12px] text-dim mt-1">{r.message}</div>}
-        </div>
-        {pubQr && <img src={pubQr} alt="QR code for the public address" className="w-[72px] h-[72px] rounded-lg bg-white p-1" />}
-        <Badge tone={statusTone}>{r.status === 'off' ? 'Off' : r.status === 'starting' ? 'Starting…' : r.status === 'connected' ? 'Connected' : 'Error'}</Badge>
-        {r.mode !== 'none' && <Button variant="ghost" size="sm" loading={busy === 'disable'} onClick={() => run('disable', () => api.post<SystemResponse>('/api/remote/disable'), 'Remote access turned off')}>Turn off</Button>}
-      </Card>
+      <div className="grid gap-4 min-[1300px]:grid-cols-2 items-start">
+        {/* Local network first: it is the quickest way to open CloudCC on a phone. */}
+        <Card className="p-5 flex flex-col gap-4">
+          <div className="flex items-start gap-3.5">
+            <Wifi size={22} className={sys.lan.enabled ? 'text-ok mt-0.5' : 'text-soft mt-0.5'} />
+            <div className="flex-1 min-w-0">
+              <div className="font-semibold">Local network</div>
+              <div className="text-[13px] text-muted mt-0.5">Open CloudCC on a phone or computer on the same Wi-Fi.</div>
+            </div>
+            <Switch label="Local network access" checked={sys.lan.enabled} disabled={busy === 'lan'}
+              onChange={(v) => run('lan', () => api.post<SystemResponse>('/api/system/settings', { lan: v }), v ? 'Local network on' : 'Local network off')} />
+          </div>
+          {sys.lan.enabled ? (
+            <div className="flex flex-wrap gap-4 items-center">
+              <div className="flex-[1_1_240px] min-w-0 flex flex-col gap-2">
+                {sys.lan.urls.length ? sys.lan.urls.map((u) => <UrlRow key={u} url={u} />) : <div className="text-[13px] text-muted">No network address found. Check that this computer is on a network.</div>}
+                <div className="text-[12px] text-dim">Passkeys don't work on these http:// addresses (browsers only allow them on https:// and localhost). Sign in with your password.</div>
+              </div>
+              {lanQr && <img src={lanQr} alt="QR code for the local network address" className="w-[112px] h-[112px] rounded-lg bg-white p-1.5" />}
+            </div>
+          ) : <div className="text-[13px] text-muted">Off. Only this computer can open CloudCC, at <span className="font-mono text-soft">http://localhost:{sys.port}</span>.</div>}
+        </Card>
 
-      <div className="text-[13px] text-muted uppercase tracking-[.08em] mt-2">Choose how to reach this computer</div>
-      <PathCard icon={<Globe size={22} className="text-accent" />} title="Guided — Cloudflare Tunnel" tag="recommended" active={path === 'cloudflare'} accent
-        desc="Your own domain with automatic HTTPS. No open ports on your router." onClick={() => setPath(path === 'cloudflare' ? null : 'cloudflare')}>
-        <CloudflareWizard sys={sys} onDone={(s) => { setSys(s); toast('Tunnel connected'); }} />
-      </PathCard>
-      <PathCard icon={<ShieldCheck size={22} className="text-soft" />} title="Tailscale" active={path === 'tailscale'}
-        desc="A private network between your own devices. No domain needed." onClick={() => setPath(path === 'tailscale' ? null : 'tailscale')}>
-        <div className="flex flex-col gap-3">
-          {!sys.tools.tailscale && <Notice icon={<Terminal size={16} />}>Install Tailscale on this computer and on your phone, then sign in to the same account: <a href="https://tailscale.com/download" target="_blank" rel="noreferrer" className="text-accent">tailscale.com/download</a>.</Notice>}
-          <div className="text-[14px] text-soft">CloudCC runs <span className="font-mono text-fg">tailscale serve --bg {sys.port}</span> so it is reachable at your machine's private HTTPS address.</div>
-          <Button variant="primary" className="self-start" disabled={!sys.tools.tailscale} loading={busy === 'ts'} onClick={() => run('ts', () => api.post<SystemResponse>('/api/remote/tailscale'), 'Tailscale enabled')}>Enable Tailscale</Button>
-        </div>
-      </PathCard>
-      <PathCard icon={<Server size={22} className="text-soft" />} title="Advanced — I'll handle access" active={path === 'manual'}
-        desc="Use your own reverse proxy, VPS or port forwarding. CloudCC only needs to know the public address." onClick={() => setPath(path === 'manual' ? null : 'manual')}>
-        <ManualForm sys={sys} busy={busy === 'manual'} onSave={(url) => run('manual', () => api.post<SystemResponse>('/api/remote/manual', { publicUrl: url }), 'Public address saved')} />
-      </PathCard>
+        <Card className="p-5 flex flex-col gap-4">
+          <div className="flex items-start gap-3.5">
+            <Globe size={22} className={r.status === 'connected' ? 'text-ok mt-0.5' : 'text-soft mt-0.5'} />
+            <div className="flex-1 min-w-0">
+              <div className="font-semibold">Access from anywhere</div>
+              <div className="text-[13px] text-muted mt-0.5">{r.mode === 'none' ? 'Not set up. Choose a method below.' : modeLabel}</div>
+            </div>
+            <Badge tone={statusTone}>{statusLabel}</Badge>
+          </div>
+          {r.publicUrl && (
+            <div className="flex flex-wrap gap-4 items-center">
+              <div className="flex-[1_1_240px] min-w-0 flex flex-col gap-2">
+                <UrlRow url={r.publicUrl} />
+                {r.message && <div className="text-[12px] text-dim">{r.message}</div>}
+              </div>
+              {pubQr && <img src={pubQr} alt="QR code for the public address" className="w-[112px] h-[112px] rounded-lg bg-white p-1.5" />}
+            </div>
+          )}
+          {!r.publicUrl && r.message && <div className="text-[12px] text-dim">{r.message}</div>}
+          {r.mode !== 'none' && <Button variant="ghost" size="sm" className="self-start" loading={busy === 'disable'} onClick={() => run('disable', () => api.post<SystemResponse>('/api/remote/disable'), 'Remote access turned off')}>Turn off</Button>}
+        </Card>
+      </div>
 
-      <Card className="p-5 flex flex-wrap gap-4 items-center mt-2">
-        <Wifi size={22} className="text-soft" />
-        <div className="flex-[1_1_220px] min-w-0">
-          <div className="font-semibold">Local network</div>
-          <div className="text-[13px] text-muted mt-0.5 font-mono break-all">{sys.lan.enabled ? sys.lan.urls.join('  ·  ') || 'No network address found' : `Off · only http://localhost:${sys.port}`}</div>
+      <div className="flex flex-col gap-3 mt-2">
+        <h2 className="m-0 text-[13px] font-medium text-soft uppercase tracking-[.08em]">{r.mode === 'none' ? 'Set up access from anywhere' : 'Change how it is reached'}</h2>
+        <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))' }}>
+          {methods.map((m) => {
+            const selected = path === m.k;
+            const inUse = r.mode === m.k;
+            return (
+              <button key={m.k} type="button" aria-pressed={selected} onClick={() => setPath(selected ? null : m.k)}
+                className={cx('text-left rounded-[14px] border p-4 flex flex-col gap-2 bg-surface text-fg transition-colors', selected ? 'border-accent bg-accent-bg' : 'border-line hover:border-line3')}>
+                <span className="flex items-center gap-2.5">
+                  <span className={selected || m.k === 'cloudflare' ? 'text-accent' : 'text-soft'}>{m.icon}</span>
+                  <span className="font-semibold flex-1">{m.title}</span>
+                  {inUse ? <Badge tone="ok">In use</Badge> : <span className="text-[11px] text-dim">{m.tag}</span>}
+                </span>
+                <span className="text-[13px] text-muted leading-snug">{m.desc}</span>
+                <span className="text-[12px] text-dim">{m.best}</span>
+              </button>
+            );
+          })}
         </div>
-        {lanQr && <img src={lanQr} alt="QR code for the local network address" className="w-[72px] h-[72px] rounded-lg bg-white p-1" />}
-        <Switch label="Local network access" checked={sys.lan.enabled} disabled={busy === 'lan'}
-          onChange={(v) => run('lan', () => api.post<SystemResponse>('/api/system/settings', { lan: v }), v ? 'Local network on' : 'Local network off')} />
-      </Card>
+        {path && (
+          <Card className="p-5">
+            {path === 'cloudflare' && <CloudflareWizard sys={sys} onDone={(s) => { setSys(s); toast('Tunnel connected'); }} />}
+            {path === 'tailscale' && (
+              <div className="flex flex-col gap-3">
+                {!sys.tools.tailscale && <Notice icon={<Terminal size={16} />}>Install Tailscale on this computer and on your phone, then sign in to the same account: <a href="https://tailscale.com/download" target="_blank" rel="noreferrer" className="text-accent">tailscale.com/download</a>.</Notice>}
+                <div className="text-[14px] text-soft">CloudCC runs <span className="font-mono text-fg">tailscale serve --bg {sys.port}</span> so it is reachable at your machine's private HTTPS address.</div>
+                <Button variant="primary" className="self-start" disabled={!sys.tools.tailscale} loading={busy === 'ts'} onClick={() => run('ts', () => api.post<SystemResponse>('/api/remote/tailscale'), 'Tailscale enabled')}>Enable Tailscale</Button>
+              </div>
+            )}
+            {path === 'manual' && <ManualForm sys={sys} busy={busy === 'manual'} onSave={(url) => run('manual', () => api.post<SystemResponse>('/api/remote/manual', { publicUrl: url }), 'Public address saved')} />}
+          </Card>
+        )}
+      </div>
       {error && <ErrorNote>{error}</ErrorNote>}
     </>
-  );
-}
-
-function PathCard({ icon, title, tag, desc, active, accent, onClick, children }: { icon: React.ReactNode; title: string; tag?: string; desc: string; active: boolean; accent?: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <div className={cx('rounded-[14px] border bg-surface', active || accent ? 'border-accent' : 'border-line')}>
-      <button type="button" onClick={onClick} aria-expanded={active} className="w-full text-left flex gap-3.5 items-start p-5 bg-transparent border-0 text-fg">
-        <span className="mt-0.5">{icon}</span>
-        <span className="flex-1 min-w-0"><span className="font-semibold">{title}</span>{tag && <span className="ml-2 text-[12px] text-accent">{tag}</span>}<span className="block text-[13px] text-muted mt-0.5">{desc}</span></span>
-        <span className="text-[13px] text-soft whitespace-nowrap">{active ? 'Close' : 'Set up'}</span>
-      </button>
-      {active && <div className="px-5 pb-5 pt-0">{children}</div>}
-    </div>
   );
 }
 
@@ -471,19 +538,79 @@ function ServiceSection({ toast }: { toast: (m: string) => void }) {
 
 // ---------------- Appearance ----------------
 
-function AppearanceSection({ toast }: { toast: (m: string) => void }) {
-  const [view, setView] = useState<DefaultView>(getDefaultView());
+function Choice<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
   return (
-    <Card className="p-5 flex flex-col gap-3">
-      <div className="font-semibold">Default session view</div>
-      <div className="text-[13px] text-muted">What opens first when you open an existing session on this device.</div>
-      <div className="flex gap-1 bg-bg border border-line rounded-xl p-[3px] self-start">
-        {(['chat', 'shell'] as const).map((v) => (
-          <button key={v} type="button" onClick={() => { setView(v); setDefaultView(v); toast('Saved'); }}
-            className={cx('px-4 min-h-9 rounded-[9px] text-[13px] border-0 capitalize', view === v ? 'bg-line2 text-fg' : 'bg-transparent text-muted')}>{v}</button>
-        ))}
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1 bg-bg border border-line rounded-xl p-[3px] self-start max-w-full">
+      {options.map((o) => (
+        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)}
+          className={cx('px-3.5 min-h-9 rounded-[9px] text-[13px] border-0', value === o.value ? 'bg-line2 text-fg' : 'bg-transparent text-muted hover:text-fg')}>{o.label}</button>
+      ))}
+    </div>
+  );
+}
+
+function SettingRow({ title, desc, children }: { title: string; desc?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3 border-t border-line pt-4 first:border-t-0 first:pt-0">
+      <div><div className="font-semibold">{title}</div>{desc && <div className="text-[13px] text-muted mt-0.5">{desc}</div>}</div>
+      {children}
+    </div>
+  );
+}
+
+function AppearanceSection({ toast }: { toast: (m: string) => void }) {
+  const [a, setA] = useState<Appearance>(getAppearance());
+  const set = (p: Partial<Appearance>) => setA(setAppearance(p));
+  const autoPct = Math.round(resolvedScale({ ...a, scale: 'auto' }) * 100);
+  return (
+    <Card className="p-5 flex flex-col gap-5">
+      <SettingRow title="Theme" desc="Graphite is the default.">
+        <div className="grid gap-2.5" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))' }}>
+          {(Object.keys(BASES) as BaseTheme[]).map((k) => {
+            const pal = BASES[k].palette;
+            return (
+              <button key={k} type="button" aria-pressed={a.base === k} onClick={() => set({ base: k })}
+                className={cx('rounded-xl border p-2 flex flex-col gap-2 text-left bg-transparent', a.base === k ? 'border-accent' : 'border-line hover:border-line3')}>
+                <span className="h-[64px] rounded-lg border flex overflow-hidden" style={{ background: pal.bg, borderColor: pal.line }}>
+                  <span className="w-[30%] h-full border-r" style={{ background: pal.panel, borderColor: pal.line }} />
+                  <span className="flex-1 p-2 flex flex-col gap-1.5">
+                    <span className="h-2 w-3/4 rounded" style={{ background: pal.raised }} />
+                    <span className="h-5 rounded border" style={{ background: pal.surface, borderColor: pal.line2 }} />
+                    <span className="h-1.5 w-1/3 rounded" style={{ background: ACCENTS[a.accent].color }} />
+                  </span>
+                </span>
+                <span className="flex items-center justify-between text-[13px] px-0.5"><span className={a.base === k ? 'text-fg' : 'text-soft'}>{BASES[k].label}</span>{a.base === k && <Check size={14} className="text-accent" />}</span>
+              </button>
+            );
+          })}
+        </div>
+      </SettingRow>
+
+      <SettingRow title="Accent color" desc="Buttons, highlights and the focus ring.">
+        <div className="flex flex-wrap gap-2.5">
+          {(Object.keys(ACCENTS) as AccentName[]).map((k) => (
+            <button key={k} type="button" aria-label={ACCENTS[k].label} aria-pressed={a.accent === k} title={ACCENTS[k].label} onClick={() => set({ accent: k })}
+              className={cx('w-9 h-9 rounded-full border-2 inline-flex items-center justify-center', a.accent === k ? 'border-fg' : 'border-transparent hover:border-line3')}
+              style={{ background: ACCENTS[k].color }}>
+              {a.accent === k && <Check size={16} className="text-black/70" />}
+            </button>
+          ))}
+        </div>
+      </SettingRow>
+
+      <SettingRow title="Interface size" desc={<>Makes text and controls bigger or smaller. Auto grows on large screens (now {autoPct}%).</>}>
+        <Choice label="Interface size" value={a.scale} options={SCALES} onChange={(v) => set({ scale: v })} />
+      </SettingRow>
+
+      <SettingRow title="Chat width" desc="How wide messages can get on large screens.">
+        <Choice label="Chat width" value={a.chatWidth} onChange={(v) => set({ chatWidth: v })}
+          options={[{ value: 'comfortable', label: 'Comfortable' }, { value: 'wide', label: 'Wide' }, { value: 'full', label: 'Full width' }]} />
+      </SettingRow>
+
+      <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
+        <Button variant="ghost" size="sm" onClick={() => { setA(setAppearance(DEFAULT_APPEARANCE)); toast('Appearance reset'); }}>Reset to defaults</Button>
+        <span className="text-[12px] text-dim">Saved on this device. Sessions open on the view you used last (Chat or Shell).</span>
       </div>
-      <div className="text-[13px] text-muted mt-2">Theme: dark. A light theme is planned.</div>
     </Card>
   );
 }

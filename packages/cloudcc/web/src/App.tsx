@@ -8,6 +8,7 @@ import { ErrorNote, Loading, LogoMark } from './components/ui';
 import { SetupPage } from './pages/Setup';
 import { LoginPage } from './pages/Login';
 import { HomePage } from './pages/Home';
+import { ChatsPage, ProjectsPage, RunningPage } from './pages/Lists';
 import { ProjectPage } from './pages/ProjectPage';
 import { SessionPage } from './pages/SessionPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -52,6 +53,9 @@ export function App() {
       <Route path="/login" element={status.authenticated ? <Navigate to="/" replace /> : <LoginPage passkey={!!status.passkeyLogin} onLoggedIn={loadStatus} />} />
       <Route element={<Shell status={status} />}>
         <Route index element={<HomePage />} />
+        <Route path="/projects" element={<ProjectsPage />} />
+        <Route path="/chats" element={<ChatsPage />} />
+        <Route path="/running" element={<RunningPage />} />
         <Route path="/p/:projectId" element={<ProjectPage tab="chats" />} />
         <Route path="/p/:projectId/files" element={<ProjectPage tab="files" />} />
         <Route path="/p/:projectId/git" element={<ProjectPage tab="git" />} />
@@ -98,7 +102,7 @@ function Shell({ status }: { status: StatusResponse }) {
 
   return (
     <AppContext.Provider value={ctx}>
-      <div className="h-dvh flex flex-col min-[900px]:flex-row bg-bg overflow-hidden">
+      <div className="ui-zoom flex flex-col min-[900px]:flex-row bg-bg overflow-hidden">
         <Sidebar />
         <div className="flex-1 min-w-0 min-h-0 overflow-y-auto flex flex-col">
           <Outlet />

@@ -6,7 +6,7 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 const grotesk = Space_Grotesk({ subsets: ['latin'], variable: '--font-space-grotesk', weight: ['500', '600', '700'] });
 const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains-mono', weight: ['400', '500', '700'] });
 
-const title = 'CloudCC — your own cloud for Claude Code';
+const title = 'CloudCC · your own cloud for Claude Code';
 const description =
   'Open source web UI for Claude Code that runs on your computer. Open your projects, chats, live sessions, shell, files and git from your phone, laptop or your own domain. One command: npx cloudcc.';
 

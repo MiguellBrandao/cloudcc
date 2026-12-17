@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { Archive, ArrowLeft, Brain, Ellipsis, FileCode, GitBranch, MessageSquare, Pencil, Pin, Square, Terminal } from 'lucide-react';
+import { ArrowLeft, Brain, Ellipsis, FileCode, GitBranch, MessageSquare, Pencil, Pin, Square, Terminal } from 'lucide-react';
 import { cx } from './ui';
 
 export type SessionTab = 'chat' | 'shell' | 'files' | 'git';
@@ -18,7 +18,7 @@ export function SessionBar(p: {
   contextPct?: number;
   canStop: boolean;
   onStop: () => void;
-  menu?: { onRename?: () => void; onArchive?: () => void; archived?: boolean; onPin?: () => void; pinned?: boolean };
+  menu?: { onRename?: () => void; onPin?: () => void; pinned?: boolean };
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -67,12 +67,11 @@ export function SessionBar(p: {
         <button type="button" aria-label="Stop session" title="Stop" disabled={!p.canStop} onClick={p.onStop} className="w-10 h-10 rounded-[10px] border border-line bg-transparent text-fg inline-flex items-center justify-center"><Square size={15} /></button>
         {p.menu && (
           <div className="relative">
-            <button type="button" aria-label="More: rename, pin, archive" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)} className="w-10 h-10 rounded-[10px] border border-line bg-transparent text-soft inline-flex items-center justify-center"><Ellipsis size={18} /></button>
+            <button type="button" aria-label="More: rename, pin" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)} className="w-10 h-10 rounded-[10px] border border-line bg-transparent text-soft inline-flex items-center justify-center"><Ellipsis size={18} /></button>
             {menuOpen && (
               <div className="absolute right-0 top-full mt-1 z-30 w-48 bg-surface border border-line2 rounded-xl p-1 shadow-2xl">
                 {p.menu.onRename && <MenuItem icon={<Pencil size={14} />} onClick={() => { setMenuOpen(false); p.menu!.onRename!(); }}>Rename</MenuItem>}
                 {p.menu.onPin && <MenuItem icon={<Pin size={14} />} onClick={() => { setMenuOpen(false); p.menu!.onPin!(); }}>{p.menu.pinned ? 'Unpin' : 'Pin'}</MenuItem>}
-                {p.menu.onArchive && <MenuItem icon={<Archive size={14} />} onClick={() => { setMenuOpen(false); p.menu!.onArchive!(); }}>{p.menu.archived ? 'Restore from archive' : 'Archive'}</MenuItem>}
               </div>
             )}
           </div>

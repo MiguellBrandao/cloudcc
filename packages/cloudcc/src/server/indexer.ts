@@ -375,7 +375,7 @@ export function buildOverview(): OverviewResponse {
         const isProject = override ? override === 'project' : info.isProject;
         const ext = external.get(parsed.sessionId);
         const app = appLive.get(key);
-        let status: SessionSummary['status'] = m.archived ? 'archived' : 'idle';
+        let status: SessionSummary['status'] = 'idle';
         if (app && app.state !== 'stopped') status = app.waiting ? 'waiting' : 'running';
         else if (ext) status = /wait|permission|input/i.test(ext.status) ? 'waiting' : 'running';
         const s: SessionSummary = {
@@ -419,10 +419,10 @@ export function buildOverview(): OverviewResponse {
             projectMap.set(id, proj);
           }
           if (!proj.profileIds.includes(profileId)) proj.profileIds.push(profileId);
-          if (s.status !== 'archived') proj.sessionCount++;
+          proj.sessionCount++;
           if (s.status === 'running' || s.status === 'waiting') proj.runningCount++;
           proj.lastActivity = Math.max(proj.lastActivity, s.lastActivity);
-        } else if (s.status !== 'archived') {
+        } else {
           prof.chatCount++;
         }
       }
@@ -435,9 +435,8 @@ export function buildOverview(): OverviewResponse {
   const data: OverviewResponse = {
     profiles,
     projects,
-    chats: sessions.filter((s) => s.kind === 'chat' && s.status !== 'archived'),
+    chats: sessions.filter((s) => s.kind === 'chat'),
     running: sessions.filter((s) => s.status === 'running' || s.status === 'waiting'),
-    archived: sessions.filter((s) => s.status === 'archived'),
   };
   memo = { at: Date.now(), data };
   return data;
@@ -445,13 +444,13 @@ export function buildOverview(): OverviewResponse {
 
 export function allSessions(): SessionSummary[] {
   const o = buildOverview();
-  // running and archived are subsets; rebuild the full list from projects + chats + archived
+  // running is a subset; rebuild the list from chats + running
   const map = new Map<string, SessionSummary>();
-  for (const s of [...o.chats, ...o.running, ...o.archived]) map.set(`${s.profileId}:${s.id}`, s);
+  for (const s of [...o.chats, ...o.running]) map.set(`${s.profileId}:${s.id}`, s);
   return [...map.values()];
 }
 
-/** Every session of one project, including archived ones. */
+/** Every session of one project. */
 export function projectSessions(projectId: string): SessionSummary[] {
   buildOverview();
   return memoSessionsByProject(projectId);
@@ -485,7 +484,7 @@ function memoSessionsByProject(projectId: string): SessionSummary[] {
         const m = meta.sessions[key] ?? {};
         const ext = external.get(parsed.sessionId);
         const app = appLive.get(key);
-        let status: SessionSummary['status'] = m.archived ? 'archived' : 'idle';
+        let status: SessionSummary['status'] = 'idle';
         if (app && app.state !== 'stopped') status = app.waiting ? 'waiting' : 'running';
         else if (ext) status = /wait|permission|input/i.test(ext.status) ? 'waiting' : 'running';
         out.push({
@@ -515,7 +514,7 @@ function memoSessionsByProject(projectId: string): SessionSummary[] {
 
 export function findSession(profileId: string, sessionId: string): SessionSummary | undefined {
   const o = buildOverview();
-  const direct = [...o.chats, ...o.running, ...o.archived].find((s) => s.profileId === profileId && s.id === sessionId);
+  const direct = [...o.chats, ...o.running].find((s) => s.profileId === profileId && s.id === sessionId);
   if (direct) return direct;
   for (const proj of o.projects) {
     const s = memoSessionsByProject(proj.id).find((x) => x.profileId === profileId && x.id === sessionId);

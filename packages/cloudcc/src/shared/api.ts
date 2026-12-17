@@ -83,7 +83,7 @@ export interface Profile {
 
 // ---------- projects, chats, sessions ----------
 
-export type SessionStatus = 'running' | 'waiting' | 'idle' | 'archived';
+export type SessionStatus = 'running' | 'waiting' | 'idle';
 
 export interface SessionSummary {
   id: string;               // Claude session id (uuid)
@@ -124,9 +124,8 @@ export interface Project {
 export interface OverviewResponse {
   profiles: Profile[];
   projects: Project[];
-  chats: SessionSummary[];      // kind === 'chat', not archived
+  chats: SessionSummary[];      // kind === 'chat'
   running: SessionSummary[];    // status running | waiting
-  archived: SessionSummary[];
 }
 
 /** GET /api/projects/:projectId */
@@ -137,7 +136,7 @@ export interface ProjectDetailResponse {
 }
 
 /** PUT /api/projects/:projectId { name?, pinned?, kind?: 'project' | 'chat' } -> { ok: true } */
-/** PUT /api/sessions/:profileId/:sessionId { title?, archived?, pinned? } -> { ok: true } */
+/** PUT /api/sessions/:profileId/:sessionId { title?, pinned? } -> { ok: true } */
 
 // ---------- transcript ----------
 

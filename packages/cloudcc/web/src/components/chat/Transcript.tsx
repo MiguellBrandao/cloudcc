@@ -56,7 +56,7 @@ function lineCount(s: string) { return s ? s.split('\n').length : 0; }
 function EditDiff({ input }: { input: Record<string, unknown> }) {
   const edits: { old_string?: unknown; new_string?: unknown }[] = Array.isArray(input.edits) ? (input.edits as never[]) : [{ old_string: input.old_string, new_string: input.new_string }];
   return (
-    <div className="bg-[#0F1113] py-2 overflow-x-auto whitespace-pre font-mono text-[12px] leading-[1.7]">
+    <div className="bg-deep py-2 overflow-x-auto whitespace-pre font-mono text-[12px] leading-[1.7]">
       {edits.map((e, i) => (
         <div key={i}>
           {str(e.old_string).split('\n').filter((_, idx, a) => !(idx === a.length - 1 && a[idx] === '')).map((l, j) => <div key={'o' + j} className="px-3.5 bg-danger-bg text-[#F0A3A0]">− {l}</div>)}
@@ -98,9 +98,9 @@ function ToolCard({ block, result }: { block: Extract<Block, { type: 'tool_use' 
               ))}
             </ul>
           ) : block.name === 'Bash' ? (
-            <div className="px-3.5 py-2 bg-[#0F1113] text-fg whitespace-pre-wrap break-all">$ {str(block.input.command)}</div>
+            <div className="px-3.5 py-2 bg-deep text-fg whitespace-pre-wrap break-all">$ {str(block.input.command)}</div>
           ) : (
-            <pre className="m-0 px-3.5 py-2 bg-[#0F1113] text-soft whitespace-pre-wrap break-all max-h-[240px] overflow-auto">{JSON.stringify(block.input, null, 2)}</pre>
+            <pre className="m-0 px-3.5 py-2 bg-deep text-soft whitespace-pre-wrap break-all max-h-[240px] overflow-auto">{JSON.stringify(block.input, null, 2)}</pre>
           )}
           {result && result.content && (
             <pre className={cx('m-0 px-3.5 py-2 border-t border-line whitespace-pre-wrap break-all max-h-[320px] overflow-auto', result.isError ? 'text-[#F0A3A0] bg-danger-bg' : 'text-muted bg-[#0B0C0E]')}>
@@ -187,7 +187,7 @@ export function PermissionCard({ req, onRespond }: { req: PendingPermission; onR
       <div className="flex items-center gap-2 text-[14px] font-semibold"><ShieldCheck size={16} className="text-accent" />
         {isBash ? 'Claude wants to run a command' : `Claude wants to use ${req.toolName}`}</div>
       {req.reason && <div className="text-[13px] text-muted">{req.reason}</div>}
-      {detail && <div className="font-mono text-[13px] bg-[#0F1113] rounded-lg px-3 py-2.5 overflow-x-auto whitespace-pre-wrap break-all">{detail}</div>}
+      {detail && <div className="font-mono text-[13px] bg-deep rounded-lg px-3 py-2.5 overflow-x-auto whitespace-pre-wrap break-all">{detail}</div>}
       {/edit/i.test(req.toolName) && req.input.old_string !== undefined && <div className="rounded-lg overflow-hidden border border-line"><EditDiff input={req.input} /></div>}
       {!denying ? (
         <div className="flex flex-wrap gap-2">

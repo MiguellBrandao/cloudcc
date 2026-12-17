@@ -5,7 +5,7 @@ import type { Attachment, EffortLevel, GitStatusResponse, PermissionMode, Projec
 import { api, errMsg, qs } from '../lib/api';
 import { useApp } from '../lib/appContext';
 import { useLiveChat } from '../lib/useChatSocket';
-import { getDefaultView, getLastModel, setLastModel } from '../lib/prefs';
+import { getLastModel, getLastView, setLastModel, setLastView } from '../lib/prefs';
 import { shortPath } from '../lib/format';
 import { SessionBar, type SessionTab } from '../components/SessionBar';
 import { ChatView } from '../components/chat/ChatView';
@@ -89,8 +89,9 @@ export function SessionPage() {
   };
 
   // ---- tabs ----
-  const tab = (['chat', 'shell', 'files', 'git'].includes(params.get('view') || '') ? params.get('view') : (isNew ? (params.get('view') || 'chat') : getDefaultView())) as SessionTab;
-  const setTab = (t: SessionTab) => { const n = new URLSearchParams(params); n.set('view', t); setParams(n, { replace: true }); };
+  // Without ?view=, a session opens on the view (chat or shell) used last on this device.
+  const tab = (['chat', 'shell', 'files', 'git'].includes(params.get('view') || '') ? params.get('view') : (isNew ? 'chat' : getLastView())) as SessionTab;
+  const setTab = (t: SessionTab) => { setLastView(t); const n = new URLSearchParams(params); n.set('view', t); setParams(n, { replace: true }); };
   const [mounted, setMounted] = useState<Set<SessionTab>>(new Set([tab]));
   useEffect(() => { setMounted((m) => (m.has(tab) ? m : new Set(m).add(tab))); }, [tab]);
 
@@ -101,10 +102,9 @@ export function SessionPage() {
   }, [projectId, tab]);
 
   const statusInfo = useMemo(() => {
-    if (live.pending.length || session?.status === 'waiting') return { label: 'needs approval', color: '#F0883E', pulse: true };
+    if (live.pending.length || session?.status === 'waiting') return { label: 'needs approval', color: 'var(--color-accent)', pulse: true };
     if (live.state === 'running' || live.state === 'starting') return { label: 'running', color: '#3FB97A', pulse: true };
     if (external) return { label: 'running elsewhere', color: '#3FB97A', pulse: true };
-    if (session?.status === 'archived') return { label: 'archived', color: '#8A8D93' };
     if (isNew && !live.liveId) return { label: 'new', color: '#9A9DA3' };
     return { label: live.liveId && live.state === 'idle' ? 'idle' : 'stopped', color: '#9A9DA3' };
   }, [live.pending.length, live.state, live.liveId, session?.status, external, isNew]);
@@ -117,7 +117,7 @@ export function SessionPage() {
 
   const title = session?.title || (isNew ? (createdId ? 'New session' : 'New session') : 'Session');
   const ctxPct = live.usage && live.usage.contextWindow ? Math.round((live.usage.contextTokens / live.usage.contextWindow) * 100) : undefined;
-  const backTo = projectId ? `/p/${projectId}` : '/?tab=chats';
+  const backTo = projectId ? `/p/${projectId}` : '/chats';
   const sessionKey = createdId ?? routeSession;
   const shellTarget = { projectId: projectId ?? undefined, cwd, profileId };
   const shellMode: 'claude' | 'shell' = params.get('mode') === 'shell' ? 'shell' : 'claude';
@@ -129,8 +129,6 @@ export function SessionPage() {
     },
     onPin: async () => { await api.put(`/api/sessions/${routeProfile}/${routeSession}`, { pinned: !session.pinned }); await loadTranscript(); void refreshOverview(); },
     pinned: session.pinned,
-    onArchive: async () => { await api.put(`/api/sessions/${routeProfile}/${routeSession}`, { archived: session.status !== 'archived' }); await loadTranscript(); void refreshOverview(); },
-    archived: session.status === 'archived',
   } : undefined;
 
   return (

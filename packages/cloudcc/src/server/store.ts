@@ -59,7 +59,7 @@ export interface Config {
 }
 
 export interface Meta {
-  sessions: Record<string, { title?: string; archived?: boolean; pinned?: boolean }>; // key: profileId:sessionId
+  sessions: Record<string, { title?: string; pinned?: boolean }>; // key: profileId:sessionId
   projects: Record<string, { name?: string; pinned?: boolean; kind?: 'project' | 'chat' }>; // key: absolute path
 }
 

@@ -201,8 +201,8 @@ export function Composer(p: ComposerProps) {
           <span title={p.usage ? `${p.usage.contextTokens.toLocaleString()} / ${p.usage.contextWindow.toLocaleString()} tokens of context` : 'Context used'}
             className="inline-flex items-center gap-1.5 font-mono text-[12px] text-muted">
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 36 36"><circle cx="18" cy="18" r="14" fill="none" stroke="#2A2E33" strokeWidth="5" />
-              <circle cx="18" cy="18" r="14" fill="none" stroke="#F0883E" strokeWidth="5" strokeDasharray={`${(pct / 100) * circ} ${circ}`} transform="rotate(-90 18 18)" /></svg>
-            <span className="max-[899px]:hidden">{p.usage ? `${Math.round(p.usage.contextTokens / 1000)}k / ${Math.round(p.usage.contextWindow / 1000)}k` : '—'}</span>
+              <circle cx="18" cy="18" r="14" fill="none" stroke="var(--color-accent)" strokeWidth="5" strokeDasharray={`${(pct / 100) * circ} ${circ}`} transform="rotate(-90 18 18)" /></svg>
+            <span className="max-[899px]:hidden">{p.usage ? `${Math.round(p.usage.contextTokens / 1000)}k / ${Math.round(p.usage.contextWindow / 1000)}k` : 'Context'}</span>
           </span>
           <button type="button" onClick={() => setMenu((m) => (m === 'model' ? 'none' : 'model'))} aria-expanded={menu === 'model'}
             className="inline-flex items-center gap-1.5 h-9 rounded-lg px-2.5 border border-line2 bg-transparent text-fg text-[13px]">

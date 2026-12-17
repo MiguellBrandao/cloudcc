@@ -191,7 +191,7 @@ export function GitView({ root, onChange }: { root: string; onChange?: () => voi
               <span className="font-mono text-[13px] truncate min-w-0 flex-1">{selected.path}</span>
               <span className="text-[12px] text-muted">{selected.staged ? 'staged' : 'working tree'}</span>
             </div>
-            <div className="flex-1 bg-[#0A0B0D] overflow-auto">{diff === null ? <div className="p-6"><Spinner /></div> : <DiffView diff={diff} />}</div>
+            <div className="flex-1 bg-deep overflow-auto">{diff === null ? <div className="p-6"><Spinner /></div> : <DiffView diff={diff} />}</div>
           </>
         ) : (
           <div className="flex-1 flex items-center justify-center text-muted text-[14px] p-8 text-center">Select a file to see its diff.</div>
