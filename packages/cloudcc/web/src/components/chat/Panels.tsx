@@ -138,7 +138,7 @@ function InstructionEditor({ file, target, onClose, onSaved }: { file: Instructi
 
 const SCOPE_LABEL: Record<string, string> = { user: 'User', project: 'Project', local: 'Local', claudeai: 'claude.ai', plugin: 'Plugins', dynamic: 'Session', managed: 'Managed', enterprise: 'Enterprise', agent: 'Agents' };
 /** Built-in servers Claude Code adds itself, under their product names */
-const SERVER_LABEL: Record<string, string> = { 'claude-in-chrome': 'Claude in Chrome' };
+const SERVER_LABEL: Record<string, string> = { 'claude-in-chrome': 'Claude in Chrome', 'claude-artifacts': 'Claude artifacts' };
 const STATUS_UI: Record<McpServerInfo['status'], { label: string; cls: string }> = {
   connected: { label: 'Connected', cls: 'text-ok' },
   'needs-auth': { label: 'Needs sign-in', cls: 'text-accent' },
@@ -194,7 +194,7 @@ export function McpBox({ target, onClose }: { target: Target; onClose: () => voi
                       {s.status === 'needs-auth' && <span>Sign in from a terminal: run <span className="font-mono text-soft">claude</span>, then <span className="font-mono text-soft">/mcp</span>.</span>}
                       {s.status === 'connected' && !s.version && s.tools === undefined && <span>Ready to use in this session.</span>}
                       {s.status === 'pending' && <span>Still connecting. Refresh in a moment.</span>}
-                      {s.name === 'claude-in-chrome' && <span>Started by Claude Code for this profile. Turn it on or off for new chats in Settings, Profiles.</span>}
+                      {(s.name === 'claude-in-chrome' || s.name === 'claude-artifacts') && <span>Started by Claude Code for this profile. Turn it on or off for new chats in Settings, Claude profiles.</span>}
                     </div>
                   )}
                 </div>

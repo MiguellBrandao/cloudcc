@@ -312,7 +312,7 @@ export function createApp() {
   // ---- profiles ----
   app.get('/api/profiles', (c) => {
     syncProfiles();
-    return c.json(buildOverview().profiles.map((p) => ({ ...p, chrome: insight.chromeFor(p.id) })));
+    return c.json(buildOverview().profiles.map((p) => ({ ...p, chrome: insight.chromeFor(p.id), artifacts: insight.artifactsOn(p.id) })));
   });
   app.post('/api/profiles/rescan', (c) => {
     syncProfiles();
@@ -330,7 +330,7 @@ export function createApp() {
     return c.json(buildOverview().profiles);
   });
   app.put('/api/profiles/:id', async (c) => {
-    const patch = await c.req.json<{ label?: string; enabled?: boolean; isDefault?: boolean; chrome?: boolean | null }>();
+    const patch = await c.req.json<{ label?: string; enabled?: boolean; isDefault?: boolean; chrome?: boolean | null; artifacts?: boolean }>();
     const id = c.req.param('id');
     updateConfig((cf) => {
       const p = cf.profiles.find((x) => profileIdFor(x.dir) === id);
@@ -338,13 +338,14 @@ export function createApp() {
       if (patch.label !== undefined) p.label = patch.label.trim() || p.label;
       if (patch.enabled !== undefined) p.enabled = patch.enabled;
       if (patch.isDefault) cf.profiles.forEach((x) => (x.isDefault = x === p));
+      if (patch.artifacts !== undefined) p.artifacts = !!patch.artifacts;
       if (patch.chrome !== undefined) {
         if (patch.chrome === null) delete p.chrome;
         else p.chrome = !!patch.chrome;
       }
     });
     // idle probes keep the old --chrome choice; new chats and probes pick up the new one
-    if (patch.chrome !== undefined) insight.closeProbesFor(id);
+    if (patch.chrome !== undefined || patch.artifacts !== undefined) insight.closeProbesFor(id);
     invalidateOverview();
     return c.json({ ok: true });
   });

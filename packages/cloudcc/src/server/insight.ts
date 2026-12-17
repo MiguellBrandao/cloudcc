@@ -23,8 +23,19 @@ export function envFor(profileId: string) {
   const env: Record<string, string | undefined> = { ...process.env };
   if (prof && path.resolve(prof.dir) !== path.join(os.homedir(), '.claude')) env.CLAUDE_CONFIG_DIR = prof.dir;
   else delete env.CLAUDE_CONFIG_DIR;
-  env.CLAUDE_CODE_ENTRYPOINT = 'sdk-ts';
+  env.CLAUDE_CODE_ENTRYPOINT = entrypointFor(profileId);
   return env;
+}
+
+/**
+ * Claude Code serves its claude-artifacts MCP (and the artifact skills) only to IDE hosts. CloudCC is an editor-like
+ * host too, so with artifacts on it identifies as one (`claude-vscode`); nothing else changes for SDK sessions.
+ */
+export function artifactsOn(profileId: string) {
+  return profileById(profileId)?.artifacts !== false;
+}
+export function entrypointFor(profileId: string) {
+  return artifactsOn(profileId) ? 'claude-vscode' : 'sdk-ts';
 }
 
 // ---- Claude in Chrome ----

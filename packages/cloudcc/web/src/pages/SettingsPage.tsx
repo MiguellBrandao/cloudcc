@@ -533,6 +533,15 @@ function ProfilesSection({ toast }: { toast: (m: string) => void }) {
                 )}
               </div>
             )}
+            {p.enabled && (
+              <div className="basis-full flex flex-wrap items-center gap-3 pl-1 text-[13px] text-muted">
+                <Switch label={`Claude artifacts for ${p.label}`} checked={p.artifacts !== false}
+                  onChange={(v) => void update(p, { artifacts: v })} />
+                <span className="flex-1 min-w-[200px]">
+                  <span className="text-fg">Artifacts</span> in new chats: pages, slides and whiteboards Claude publishes to your claude.ai account, as in the VS Code extension.
+                </span>
+              </div>
+            )}
           </div>
         ))}
       </Card>

@@ -69,7 +69,7 @@ export interface Device { id: string; label: string; createdAt: number; lastSeen
 
 // ---------- profiles ----------
 
-/** GET /api/profiles -> Profile[] ; PUT /api/profiles/:id { label?, enabled?, isDefault?, chrome?: boolean | null } ; POST /api/profiles { dir } ; POST /api/profiles/rescan */
+/** GET /api/profiles -> Profile[] ; PUT /api/profiles/:id { label?, enabled?, isDefault?, chrome?: boolean | null; artifacts?: boolean } ; POST /api/profiles { dir } ; POST /api/profiles/rescan */
 export interface Profile {
   id: string;          // stable id derived from the folder name, e.g. "claude", "claude-gregoplay"
   dir: string;         // absolute path, e.g. /Users/x/.claude
@@ -81,6 +81,8 @@ export interface Profile {
   chatCount: number;
   /** Claude in Chrome for new chats: whether it is on, and whether that comes from Claude Code's setting or a CloudCC override */
   chrome?: { on: boolean; source: 'claude' | 'cloudcc'; installed: boolean };
+  /** Claude's artifacts tools in chats */
+  artifacts?: boolean;
 }
 
 // ---------- projects, chats, sessions ----------

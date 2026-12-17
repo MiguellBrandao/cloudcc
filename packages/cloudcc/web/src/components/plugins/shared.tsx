@@ -63,8 +63,7 @@ export function PluginIcon({ src, name, size = 34, className }: { src?: string; 
       {state !== 'ok' && letter}
       {src && state !== 'none' && (
         <img src={src} alt="" loading="lazy" decoding="async" draggable={false} onLoad={() => setState('ok')} onError={() => setState('none')}
-          className={cx('absolute object-contain', state === 'ok' ? 'opacity-100' : 'opacity-0')}
-          style={{ inset: Math.max(2, Math.round(size * 0.1)), width: `calc(100% - ${2 * Math.max(2, Math.round(size * 0.1))}px)`, height: `calc(100% - ${2 * Math.max(2, Math.round(size * 0.1))}px)` }} />
+          className={cx('absolute inset-0 w-full h-full object-cover', state === 'ok' ? 'opacity-100' : 'opacity-0')} />
       )}
     </span>
   );

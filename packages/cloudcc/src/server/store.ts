@@ -43,6 +43,8 @@ export interface ProfileSetting {
   dir: string; label: string; enabled: boolean; isDefault: boolean;
   /** Claude in Chrome in new chats; unset follows Claude Code's own "Enabled by default" setting */
   chrome?: boolean;
+  /** Claude's artifacts (claude-artifacts MCP) in chats; default on */
+  artifacts?: boolean;
 }
 
 export interface Config {

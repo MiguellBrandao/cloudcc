@@ -15,7 +15,7 @@ import type {
 import { appLive, invalidateOverview, profileById, profileIdFor } from './indexer.js';
 import { blocksFrom, notificationId, notificationLine } from './transcript.js';
 import { awakeHold, awakeRelease } from './system.js';
-import { chromeArgs } from './insight.js';
+import { chromeArgs, entrypointFor } from './insight.js';
 
 /** A push-based async iterable used as the streaming input of query(). */
 class Pushable<T> implements AsyncIterable<T> {
@@ -96,7 +96,7 @@ export class LiveSession {
     const defaultDir = path.join(os.homedir(), '.claude');
     if (prof && path.resolve(prof.dir) !== defaultDir) env.CLAUDE_CONFIG_DIR = prof.dir;
     else delete env.CLAUDE_CONFIG_DIR;
-    env.CLAUDE_CODE_ENTRYPOINT = 'sdk-ts';
+    env.CLAUDE_CODE_ENTRYPOINT = entrypointFor(profileId);
     if (resume) this.sessionId = resume;
     this.q = query({
       prompt: this.input,
