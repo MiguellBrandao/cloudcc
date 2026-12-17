@@ -1,7 +1,7 @@
 import { shortPath } from '../../lib/format';
 import { useState } from 'react';
 import {
-  Brain, Check, ChevronDown, ChevronRight, CircleStop, File as FileIcon, FilePlus, FileText, Globe, Image as ImageIcon, ListTodo, Pencil, Search, ShieldAlert, ShieldCheck, Sparkles, Terminal, TriangleAlert, Wrench,
+  Brain, Check, ChevronDown, ChevronRight, CircleStop, File as FileIcon, Image as ImageIcon, Pencil, ShieldAlert, ShieldCheck, Terminal, TriangleAlert,
 } from 'lucide-react';
 import type { Block, ChatMessage } from '@shared/api';
 import { Markdown } from '../../lib/markdown';
@@ -14,18 +14,6 @@ type ToolResult = Extract<Block, { type: 'tool_result' }>;
 
 const str = (v: unknown) => (typeof v === 'string' ? v : v === undefined || v === null ? '' : JSON.stringify(v));
 
-function toolIcon(name: string) {
-  const n = name.toLowerCase();
-  if (n === 'read' || n === 'notebookread') return <FileText size={14} />;
-  if (n === 'write') return <FilePlus size={14} />;
-  if (n.includes('edit')) return <Pencil size={14} />;
-  if (n === 'bash' || n === 'bashoutput' || n === 'killshell') return <Terminal size={14} />;
-  if (n === 'grep' || n === 'glob' || n === 'ls') return <Search size={14} />;
-  if (n.startsWith('web')) return <Globe size={14} />;
-  if (n === 'task' || n === 'agent') return <Sparkles size={14} />;
-  if (n === 'todowrite') return <ListTodo size={14} />;
-  return <Wrench size={14} />;
-}
 
 // Paths in tool cards are shown relative to the session folder (set by the session page).
 let baseDir = '';
@@ -92,32 +80,27 @@ function AgentCard({ block, result }: { block: Extract<Block, { type: 'tool_use'
   const report = info?.report ?? (result && !async ? result.content : '');
   const right = state === 'running' ? (info?.activity ?? (async ? 'Working in the background' : 'Starting…')) : info ? fmtDuration(agentElapsed(info, now)) : '';
   return (
-    <div className="border border-line rounded-xl overflow-hidden text-[13px]">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
-        className="w-full flex items-center gap-2.5 px-3.5 min-h-[38px] bg-surface text-soft text-left border-0">
-        <AgentDot state={state} />
-        <span className="shrink-0 text-muted">Agent</span>
-        <span className="font-semibold text-fg truncate min-w-0">{description}</span>
+    <div className="text-[13.5px] min-w-0">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={ROW}>
+        <span className="w-[15px] inline-flex justify-center shrink-0"><AgentDot state={state} className="!w-2 !h-2" /></span>
+        <span className="shrink-0 font-semibold text-fg">Agent</span>
+        <span className="text-soft truncate min-w-0">{description}</span>
         <span className={cx('flex-1 min-w-0 truncate text-right text-[12px]', state === 'running' ? 'text-muted font-mono' : state === 'finished' ? 'text-dim tabular-nums' : 'text-del')} title={right}>
           {state === 'failed' ? 'Failed' : state === 'stopped' ? `Stopped${right ? ` · ${right}` : ''}` : right}
         </span>
-        {open ? <ChevronDown size={14} className="shrink-0 text-dim" /> : <ChevronRight size={14} className="shrink-0 text-dim" />}
+        <ChevronRight size={14} className={cx('shrink-0 text-dim transition-transform', open ? 'rotate-90' : 'opacity-0 group-hover:opacity-100')} />
       </button>
       {open && (
-        <div className="border-t border-line bg-sunken">
+        <div className={BODY}>
           {prompt && (
-            <div className="px-3.5 py-2.5">
-              <div className="text-[11px] uppercase tracking-[.08em] text-dim mb-1">Prompt</div>
+            <div className="px-3 py-2.5">
+              <div className={LABEL}>Prompt</div>
               <div className="whitespace-pre-wrap break-words text-soft text-[13px] leading-relaxed max-h-[360px] overflow-y-auto">{shownPrompt}</div>
-              {lines.length > PROMPT_LINES && (
-                <button type="button" onClick={() => setFullPrompt((v) => !v)} className="mt-1 p-0 border-0 bg-transparent text-[12px] text-accent hover:underline">
-                  {fullPrompt ? 'Show less' : `${lines.length - PROMPT_LINES} more lines`}
-                </button>
-              )}
+              {lines.length > PROMPT_LINES && <MoreBtn open={fullPrompt} more={lines.length - PROMPT_LINES} onClick={() => setFullPrompt((v) => !v)} />}
             </div>
           )}
-          <div className="px-3.5 py-2.5 border-t border-line">
-            <div className="text-[11px] uppercase tracking-[.08em] text-dim mb-1">{info?.report ? 'Report' : 'Result'}</div>
+          <div className="px-3 py-2.5 border-t border-line">
+            <div className={LABEL}>{info?.report ? 'Report' : 'Result'}</div>
             {report
               ? <div className="max-h-[420px] overflow-y-auto text-[13.5px]"><Markdown text={report.length > 20000 ? report.slice(0, 20000) + '\n\n… (truncated)' : report} /></div>
               : <div className="text-[13px] text-dim">{state === 'running' ? 'The agent is still working. Its report shows here when it finishes.' : 'No report.'}</div>}
@@ -131,52 +114,90 @@ function AgentCard({ block, result }: { block: Extract<Block, { type: 'tool_use'
   );
 }
 
+// One look for every tool call, like the VS Code extension: a quiet row with a status dot, the tool name and
+// what it does; the details open in a light block underneath.
+const ROW = 'group w-full flex items-center gap-2 py-1 min-h-[30px] rounded-md bg-transparent border-0 text-left text-soft hover:text-fg';
+const BODY = 'ml-[23px] mt-1 mb-1 rounded-lg border border-line bg-sunken overflow-hidden';
+const LABEL = 'text-[10.5px] uppercase tracking-[.08em] text-dim mb-1 font-sans';
+
+function MoreBtn({ open, more, onClick }: { open: boolean; more: number; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="mt-1 p-0 border-0 bg-transparent text-[12px] font-sans text-muted hover:text-fg">
+      {open ? 'Show less' : `${more} more line${more === 1 ? '' : 's'}`}
+    </button>
+  );
+}
+
+/** Text clamped to a few lines with a "N more lines" toggle. */
+function Clamp({ text, lines, className }: { text: string; lines: number; className?: string }) {
+  const [full, setFull] = useState(false);
+  const all = text.split('\n');
+  const long = all.length > lines;
+  return (
+    <>
+      <div className={cx('whitespace-pre-wrap break-all', className, full && 'max-h-[420px] overflow-y-auto')}>{long && !full ? all.slice(0, lines).join('\n') : text}</div>
+      {long && <MoreBtn open={full} more={all.length - lines} onClick={() => setFull((v) => !v)} />}
+    </>
+  );
+}
+
 function PlainToolCard({ block, result }: { block: Extract<Block, { type: 'tool_use' }>; result?: ToolResult }) {
   const isEdit = /edit/i.test(block.name) && (block.input.old_string !== undefined || Array.isArray(block.input.edits));
   const isTodo = block.name === 'TodoWrite' && Array.isArray(block.input.todos);
-  const [open, setOpen] = useState(isEdit || isTodo);
+  const isBash = block.name === 'Bash';
+  const [open, setOpen] = useState(isTodo);
   const summary = toolSummary(block.name, block.input);
+  const description = isBash ? str(block.input.description) : '';
   const added = isEdit ? (Array.isArray(block.input.edits) ? (block.input.edits as { new_string?: string }[]).reduce((a, e) => a + lineCount(str(e.new_string)), 0) : lineCount(str(block.input.new_string))) : 0;
   const removed = isEdit ? (Array.isArray(block.input.edits) ? (block.input.edits as { old_string?: string }[]).reduce((a, e) => a + lineCount(str(e.old_string)), 0) : lineCount(str(block.input.old_string))) : 0;
   const pending = !result;
   const blocked = !!result?.isError && DENIED.test(result.content);
+  const name = block.name.startsWith('mcp__') ? block.name.split('__').slice(-1)[0] : block.name;
+  const output = result?.content ? (result.content.length > 8000 ? result.content.slice(0, 8000) + '\n… (truncated)' : result.content) : '';
   return (
-    <div className="border border-line rounded-xl overflow-hidden font-mono text-[12px]">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
-        className="w-full flex items-center gap-2.5 px-3.5 min-h-[38px] bg-surface text-soft text-left border-0">
-        <span className={cx('inline-flex shrink-0', blocked ? 'text-accent' : result?.isError ? 'text-danger' : pending ? 'text-accent animate-pulse' : 'text-ok')}>
-          {blocked ? <ShieldAlert size={14} /> : result?.isError ? <TriangleAlert size={14} /> : pending ? toolIcon(block.name) : <Check size={14} />}
+    <div className="text-[13.5px] min-w-0">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={ROW} title={block.name}>
+        <span className="w-[15px] inline-flex justify-center shrink-0">
+          <span className={cx('w-2 h-2 rounded-full', blocked ? 'bg-accent' : result?.isError ? 'bg-del' : pending ? 'border-2 border-accent animate-pulse' : 'bg-ok')} />
         </span>
-        <span className="text-fg shrink-0">{block.name}</span>
-        <span className="text-dim truncate min-w-0 flex-1">{summary}</span>
-        {blocked && <span className="shrink-0 font-sans text-[11px] text-accent border border-accent-line rounded px-1.5">Blocked</span>}
-        {isEdit && <span className="shrink-0 whitespace-nowrap"><span className="text-ok">+{added}</span> <span className="text-danger">−{removed}</span></span>}
-        {open ? <ChevronDown size={14} className="shrink-0 text-dim" /> : <ChevronRight size={14} className="shrink-0 text-dim" />}
+        <span className="shrink-0 font-semibold text-fg">{name}</span>
+        {description
+          ? <span className="text-soft truncate min-w-0">{description}</span>
+          : <span className="font-mono text-[12.5px] text-muted truncate min-w-0">{summary}</span>}
+        <span className="flex-1" />
+        {blocked && <span className="shrink-0 text-[11px] text-accent border border-accent-line rounded px-1.5">Blocked</span>}
+        {isEdit && <span className="shrink-0 whitespace-nowrap font-mono text-[12px]"><span className="text-ok">+{added}</span> <span className="text-danger">−{removed}</span></span>}
+        <ChevronRight size={14} className={cx('shrink-0 text-dim transition-transform', open ? 'rotate-90' : 'opacity-0 group-hover:opacity-100')} />
       </button>
       {open && (
-        <div className="border-t border-line">
+        <div className={cx(BODY, 'font-mono text-[12px]')}>
           {isEdit ? <EditDiff input={block.input} /> : isTodo ? (
-            <ul className="list-none m-0 px-3.5 py-2.5 flex flex-col gap-1.5 font-sans text-[13px]">
+            <ul className="list-none m-0 px-3 py-2.5 flex flex-col gap-1.5 font-sans text-[13px]">
               {(block.input.todos as { content?: string; status?: string }[]).map((t, i) => (
                 <li key={i} className={cx('flex gap-2 items-start', t.status === 'completed' ? 'text-dim line-through' : t.status === 'in_progress' ? 'text-fg' : 'text-soft')}>
                   <span className={cx('mt-0.5 w-3.5 h-3.5 rounded border shrink-0 inline-flex items-center justify-center', t.status === 'completed' ? 'border-ok text-ok' : t.status === 'in_progress' ? 'border-accent' : 'border-line3')}>{t.status === 'completed' && <Check size={10} />}</span>{t.content}
                 </li>
               ))}
             </ul>
-          ) : block.name === 'Bash' ? (
-            <div className="px-3.5 py-2 bg-deep text-fg whitespace-pre-wrap break-all">$ {str(block.input.command)}</div>
+          ) : isBash ? (
+            <div className="px-3 py-2 text-fg leading-relaxed"><Clamp text={'$ ' + str(block.input.command)} lines={4} /></div>
           ) : (
-            <pre className="m-0 px-3.5 py-2 bg-deep text-soft whitespace-pre-wrap break-all max-h-[240px] overflow-auto">{JSON.stringify(block.input, null, 2)}</pre>
+            <div className="px-3 py-2 text-soft leading-relaxed"><Clamp text={inputText(block.input)} lines={6} /></div>
           )}
-          {result && result.content && (
-            <pre className={cx('m-0 px-3.5 py-2 border-t border-line whitespace-pre-wrap break-all max-h-[320px] overflow-auto', result.isError ? 'text-del bg-danger-bg' : 'text-muted bg-sunken')}>
-              {result.content.length > 8000 ? result.content.slice(0, 8000) + '\n… (truncated)' : result.content}
-            </pre>
+          {output && !isTodo && (
+            <div className={cx('px-3 py-2 border-t border-line leading-relaxed', result?.isError ? 'text-del bg-danger-bg' : 'text-muted')}>
+              <Clamp text={output} lines={8} />
+            </div>
           )}
         </div>
       )}
     </div>
   );
+}
+
+/** Tool input as "key: value" lines, short values first. */
+function inputText(input: Record<string, unknown>) {
+  return Object.entries(input).map(([k, v]) => `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`).join('\n');
 }
 
 function cleanUserText(t: string): string | null {
@@ -235,8 +256,10 @@ export function MessageList({ messages, streamingId }: { messages: ChatMessage[]
             </div>
           );
         }
+        // a message that is only tool calls sits close to its neighbours, like one list of steps
+        const onlyTools = m.blocks.every((b) => b.type === 'tool_use' || b.type === 'tool_result' || (b.type === 'text' && !b.text.trim()) || (b.type === 'thinking' && !b.text.trim()));
         return (
-          <div key={m.id} className="flex flex-col gap-3 text-[15px] leading-relaxed min-w-0">
+          <div key={m.id} className={cx('flex flex-col text-[15px] leading-relaxed min-w-0', onlyTools ? 'gap-0 -my-[7px]' : 'gap-3')}>
             {m.blocks.map((b, i) => {
               if (b.type === 'text') return b.text.trim() ? <Markdown key={i} text={b.text} /> : null;
               if (b.type === 'thinking') return b.text.trim() ? <Thinking key={i} text={b.text} live={streamingId === m.id && i === m.blocks.length - 1} /> : null;
