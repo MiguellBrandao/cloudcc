@@ -1,9 +1,16 @@
 // The application menu (standard roles, labels in the app's language).
 import { app, Menu, shell, type MenuItemConstructorOptions } from 'electron';
-import { engineOrigin } from './config';
 import { t } from './i18n';
 
-export function buildMenu(actions: { checkUpdates: () => void }) {
+export interface MenuActions {
+  checkUpdates: () => void;
+  /** Back to the start screen: this computer or another one. */
+  switchConnection: () => void;
+  /** The origin the window shows (the local engine or the remote CloudCC). */
+  origin: () => string;
+}
+
+export function buildMenu(actions: MenuActions) {
   const mac = process.platform === 'darwin';
   const template: MenuItemConstructorOptions[] = [];
   if (mac) {
@@ -12,6 +19,7 @@ export function buildMenu(actions: { checkUpdates: () => void }) {
       submenu: [
         { role: 'about', label: t('menu.about') },
         { label: t('menu.checkUpdates'), click: actions.checkUpdates },
+        { label: t('menu.switch'), click: actions.switchConnection },
         { type: 'separator' },
         { role: 'services', label: t('menu.services') },
         { type: 'separator' },
@@ -27,7 +35,8 @@ export function buildMenu(actions: { checkUpdates: () => void }) {
     {
       label: t('menu.file'),
       submenu: [
-        { label: t('menu.openBrowser'), accelerator: 'CmdOrCtrl+Shift+O', click: () => void shell.openExternal(engineOrigin()) },
+        { label: t('menu.openBrowser'), accelerator: 'CmdOrCtrl+Shift+O', click: () => void shell.openExternal(actions.origin()) },
+        ...(mac ? [] : ([{ label: t('menu.switch'), click: actions.switchConnection }] as MenuItemConstructorOptions[])),
         { type: 'separator' },
         { role: 'close', label: t('menu.closeWindow') },
         ...(mac ? [] : ([{ type: 'separator' }, { role: 'quit', label: t('menu.quit') }] as MenuItemConstructorOptions[])),

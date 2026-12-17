@@ -1,4 +1,5 @@
-// The app window: the CloudCC web app from the local engine, and a small start screen while the engine starts.
+// The app window: the CloudCC web app (from the local engine, or from a CloudCC on another computer), the start
+// screen that chooses between the two, and a small status screen while the engine starts.
 import fs from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow, ipcMain, screen, session, shell, type Rectangle } from 'electron';
@@ -7,13 +8,22 @@ import { currentLang } from './i18n';
 
 let win: BrowserWindow | undefined;
 let quitting = false;
-let onAction: (name: string) => void = () => {};
+let onAction: (name: SplashAction) => void = () => {};
 let onCreated: () => void = () => {};
+/** The origin of a CloudCC on another computer, when the app is connected to one. Unset: the local engine. */
+let remote: string | undefined;
+
+export function setRemoteOrigin(origin: string | undefined) {
+  remote = origin;
+}
+export const remoteOrigin = () => remote;
+/** Where the web app comes from right now. */
+export const currentOrigin = () => remote ?? `http://localhost:${enginePort()}`;
 
 export const setQuitting = () => (quitting = true);
 export const isQuitting = () => quitting;
 export const mainWindow = () => win;
-export function onSplashAction(fn: (name: string) => void) {
+export function onSplashAction(fn: (name: SplashAction) => void) {
   onAction = fn;
 }
 /** Called when the window had to be created again (it was destroyed), so it can load the right page. */
@@ -23,25 +33,32 @@ export function onWindowRecreated(fn: () => void) {
 
 const assets = () => path.join(__dirname, '..', 'assets');
 const splashFile = () => path.join(assets(), 'splash.html');
+const startFile = () => path.join(assets(), 'start.html');
 
-/** Only the local engine loads inside the window (both spellings of loopback). */
+/**
+ * Only the CloudCC the app is connected to loads inside the window: the remote origin exactly, or the local engine
+ * (both spellings of loopback).
+ */
 export function isEngineUrl(raw: string): boolean {
   try {
     const u = new URL(raw);
+    if (remote) return u.origin === remote;
     return u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1') && Number(u.port) === enginePort();
   } catch {
     return false;
   }
 }
 
-function isSplashUrl(raw: string) {
+function isFile(raw: string, file: string) {
   try {
     const u = new URL(raw);
-    return u.protocol === 'file:' && path.resolve(decodeURIComponent(u.pathname)) === path.resolve(splashFile());
+    return u.protocol === 'file:' && path.resolve(decodeURIComponent(u.pathname)) === path.resolve(file);
   } catch {
     return false;
   }
 }
+const isSplashUrl = (raw: string) => isFile(raw, splashFile());
+export const isStartUrl = (raw: string) => isFile(raw, startFile());
 
 function openExternal(raw: string) {
   try {
@@ -160,7 +177,7 @@ export function createWindow(show: boolean): BrowserWindow {
     return { action: 'deny' };
   });
   const guard = (e: Electron.Event, url: string) => {
-    if (isEngineUrl(url) || isSplashUrl(url)) return;
+    if (isEngineUrl(url) || isSplashUrl(url) || isStartUrl(url)) return;
     e.preventDefault();
     openExternal(url);
   };
@@ -185,8 +202,12 @@ export interface SplashOptions {
   title: string;
   hint?: string;
   busy?: boolean;
-  action?: { name: 'resume' | 'retry'; label: string };
+  action?: { name: SplashAction; label: string };
+  /** A second, quieter button. */
+  action2?: { name: SplashAction; label: string };
 }
+
+export type SplashAction = 'resume' | 'retry' | 'switch';
 
 export async function showSplash(o: SplashOptions) {
   const w = win;
@@ -198,16 +219,28 @@ export async function showSplash(o: SplashOptions) {
     query.action = o.action.name;
     query.label = o.action.label;
   }
+  if (o.action2) {
+    query.action2 = o.action2.name;
+    query.label2 = o.action2.label;
+  }
   await w.loadFile(splashFile(), { query }).catch(() => {});
+}
+
+/** The start screen: use this computer, or connect to another one. */
+export async function showStart() {
+  const w = win;
+  if (!w) return;
+  await w.loadFile(startFile(), { query: { lang: currentLang() } }).catch(() => {});
 }
 
 export async function loadEngine(pathAndQuery = '/') {
   const w = win;
   if (!w) return;
-  await w.loadURL(`http://localhost:${enginePort()}${pathAndQuery}`).catch(() => {});
+  await w.loadURL(`${currentOrigin()}${pathAndQuery}`).catch(() => {});
 }
 
 export const showingEngine = () => !!win && isEngineUrl(win.webContents.getURL());
+export const showingStart = () => !!win && isStartUrl(win.webContents.getURL());
 
 // ---------------- permissions and the preload bridge ----------------
 
@@ -222,6 +255,16 @@ export function setupSession() {
     if (isEngineUrl(e.senderFrame?.url ?? '')) showWindow();
   });
   ipcMain.on('cloudcc:action', (e, name: unknown) => {
-    if (isSplashUrl(e.senderFrame?.url ?? '') && (name === 'resume' || name === 'retry')) onAction(name);
+    if (isSplashUrl(e.senderFrame?.url ?? '') && (name === 'resume' || name === 'retry' || name === 'switch')) onAction(name);
   });
+}
+
+/** The start screen's calls. Only the start screen file may make them. */
+export function handleStart(handlers: Record<'init' | 'check' | 'choose' | 'forget', (arg: unknown) => unknown>) {
+  for (const [name, fn] of Object.entries(handlers)) {
+    ipcMain.handle(`cloudcc:start:${name}`, (e, arg: unknown) => {
+      if (!isStartUrl(e.senderFrame?.url ?? '')) throw new Error('Not allowed');
+      return fn(arg);
+    });
+  }
 }

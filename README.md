@@ -210,7 +210,23 @@ If you started CloudCC with `npx`, installing the service first installs CloudCC
 ## Desktop app
 
 CloudCC also comes as an app for macOS, Windows and Linux (`apps/desktop`, Electron). It is a native window and a
-tray (menu bar) icon on top of the background service. It never runs a second server:
+tray (menu bar) icon on top of the background service. It never runs a second server.
+
+The first launch asks where CloudCC runs, and remembers the answer (change it later with **Switch Connection…** in the
+app menu or the tray):
+
+- **Use this computer:** the app runs CloudCC here, as described below. If CloudCC is already running, the start
+  screen says so and picks this option.
+- **Connect to another computer:** enter the address of a CloudCC running elsewhere (a Tailscale address such as
+  `https://my-pc.tailnet.ts.net`, a public URL, or `http://192.168.1.64:4317` on the LAN). The app checks that a
+  CloudCC answers there (`/api/status`), warns before using plain http over the internet, and then shows it in the
+  window, where you sign in as in a browser. Nothing is installed or started on this computer. Only that address
+  loads inside the window (other links open in the browser), certificate errors are never bypassed, and
+  notifications work as they do locally. The tray shows which computer you are connected to; chat counts and service
+  controls are only there for this computer. If the other computer cannot be reached at launch, the app offers Try
+  Again or Switch Connection. The last few addresses are kept for one-click reuse.
+
+On this computer:
 
 - **No CloudCC yet:** the app installs the background service itself, running the copy of CloudCC bundled inside the
   app, then opens the setup in its window. No Node.js install needed.
