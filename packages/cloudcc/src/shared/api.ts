@@ -436,7 +436,13 @@ export interface InstructionFile {
 }
 
 /** GET /api/commands?profileId=&projectId=|cwd= -> CommandInfo[] */
-export interface CommandInfo { name: string; description: string; argumentHint?: string }
+export interface CommandInfo {
+  name: string;
+  description: string;
+  argumentHint?: string;
+  /** where it comes from: the project's .claude folder, the user's ~/.claude, a plugin, or Claude Code itself */
+  source?: 'project' | 'user' | 'plugin' | 'builtin';
+}
 
 // ---------- plugins, skills and connectors (/api/plugins/*) ----------
 // Every route takes profileId (default profile when left out) and an optional projectId. With a projectId the

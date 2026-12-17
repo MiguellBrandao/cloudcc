@@ -56,6 +56,9 @@ export interface ComposerProps {
 type Panel = 'none' | 'commands' | 'mention' | 'model' | 'mcp' | 'slash-list' | 'status' | 'agents' | 'usage' | 'instructions';
 type LocalAction = Panel | 'new' | 'export' | 'help';
 
+const SOURCE_GROUP: Record<NonNullable<CommandInfo['source']>, string> = { project: 'This project', user: 'Your skills and commands', plugin: 'Plugins', builtin: 'Claude Code' };
+const SOURCE_ORDER: NonNullable<CommandInfo['source']>[] = ['project', 'user', 'plugin', 'builtin'];
+
 interface MenuItem { id: string; group: string; label: string; hint?: React.ReactNode; keywords?: string; run: () => void; right?: React.ReactNode }
 
 // Commands typed in full that CloudCC answers itself with a panel, like the VS Code extension does.
@@ -210,9 +213,16 @@ export function Composer(p: ComposerProps) {
     ];
     const match = (i: MenuItem) => !q || i.label.toLowerCase().includes(q) || i.id.includes(q) || (i.keywords ?? '').includes(q);
     const out = base.filter(match);
+    const cmdItem = (c: CommandInfo): MenuItem => ({ id: 'cmd-' + c.name, group: SOURCE_GROUP[c.source ?? 'builtin'], label: '/' + c.name, hint: c.description, run: () => insertCommand(c.name) });
     if (q) {
-      const extra = mergeCommands(cmds ?? []).filter((c) => !LOCAL[c.name] && c.name.toLowerCase().includes(q)).slice(0, 14);
-      out.push(...extra.map((c) => ({ id: 'cmd-' + c.name, group: 'Commands', label: '/' + c.name, hint: c.description, run: () => insertCommand(c.name) })));
+      // the folder's own skills and commands first, then the user's, plugins and Claude Code's
+      const extra = mergeCommands(cmds ?? []).filter((c) => !LOCAL[c.name] && c.name.toLowerCase().includes(q))
+        .sort((a, b) => SOURCE_ORDER.indexOf(a.source ?? 'builtin') - SOURCE_ORDER.indexOf(b.source ?? 'builtin')).slice(0, 16);
+      out.push(...extra.map(cmdItem));
+    } else {
+      // just "/": the project's skills and commands are listed straight away, above the rest
+      const project = (cmds ?? []).filter((c) => c.source === 'project' && !LOCAL[c.name]);
+      out.unshift(...project.map(cmdItem));
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -355,7 +365,7 @@ export function Composer(p: ComposerProps) {
                 <div role="option" aria-selected={i === sel} onMouseMove={() => setSel(i)} onClick={() => it.run()}
                   onMouseDown={(e) => e.preventDefault()}
                   className={cx('flex items-center gap-3 px-2.5 min-h-9 rounded-lg cursor-pointer text-[14px]', i === sel ? 'bg-raised text-fg ring-1 ring-line3' : 'text-soft')}>
-                  <span className={cx('shrink-0', it.group === 'Commands' && 'font-mono text-accent')}>{it.label}</span>
+                  <span className={cx('shrink-0', it.id.startsWith('cmd-') && 'font-mono text-accent')}>{it.label}</span>
                   <span className="text-[12.5px] text-dim truncate flex-1 min-w-0">{it.hint}</span>
                   {it.right}
                 </div>

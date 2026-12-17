@@ -185,7 +185,12 @@ export async function commands(profileId: string, cwd: string): Promise<CommandI
   const hit = commandCache.get(key);
   if (hit && Date.now() - hit.at < 120_000) return hit.data;
   const list = await withTimeout(probe(profileId, cwd).supportedCommands(), 30_000, 'Reading commands');
-  const data = list.map((c) => ({ name: c.name, description: c.description, argumentHint: (c as { argumentHint?: string }).argumentHint }));
+  const data: CommandInfo[] = list.map((c) => {
+    // Claude Code tags custom ones at the end of the description: "… (project)", "… (user)"
+    const tag = /\s*\((project|user)\)\s*$/.exec(c.description);
+    const source: CommandInfo['source'] = tag ? (tag[1] as 'project' | 'user') : c.name.includes(':') ? 'plugin' : 'builtin';
+    return { name: c.name, description: tag ? c.description.slice(0, tag.index) : c.description, argumentHint: (c as { argumentHint?: string }).argumentHint, source };
+  });
   commandCache.set(key, { at: Date.now(), data });
   return data;
 }

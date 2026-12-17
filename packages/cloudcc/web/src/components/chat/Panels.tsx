@@ -229,7 +229,9 @@ export function SlashCommandsBox({ cmds, onPick, onClose }: { cmds: CommandInfo[
   const [sel, setSel] = useState(0);
   const all = cmds ? mergeCommands(cmds) : null;
   const needle = q.toLowerCase().replace(/^\//, '');
-  const shown = (all ?? []).filter((c) => !needle || c.name.toLowerCase().includes(needle) || c.description.toLowerCase().includes(needle));
+  const ORDER = ['project', 'user', 'plugin', 'builtin'] as const;
+  const shown = (all ?? []).filter((c) => !needle || c.name.toLowerCase().includes(needle) || c.description.toLowerCase().includes(needle))
+    .sort((a, b) => ORDER.indexOf(a.source ?? 'builtin') - ORDER.indexOf(b.source ?? 'builtin') || a.name.localeCompare(b.name));
   useEffect(() => setSel(0), [q]);
   return (
     <FloatBox title="Slash commands" onClose={onClose} place="center" width={640} tall>
@@ -244,7 +246,11 @@ export function SlashCommandsBox({ cmds, onPick, onClose }: { cmds: CommandInfo[
         {!all && <div className="flex items-center gap-2 px-3 py-4 text-[13px] text-muted"><Spinner size={14} />Loading…</div>}
         {all && shown.length === 0 && <div className="px-3 py-4 text-[13px] text-muted">No commands found.</div>}
         {shown.map((c, i) => (
-          <button key={c.name} type="button" onClick={() => onPick(c.name)} onMouseMove={() => setSel(i)}
+          <div key={c.name}>
+          {(i === 0 || (shown[i - 1].source ?? 'builtin') !== (c.source ?? 'builtin')) && (
+            <div className={cx('px-2.5 pb-1 text-[12px] text-dim', i > 0 && 'pt-3')}>{GROUP_TITLE[c.source ?? 'builtin']}</div>
+          )}
+          <button type="button" onClick={() => onPick(c.name)} onMouseMove={() => setSel(i)}
             className={cx('w-full grid grid-cols-[minmax(0,170px)_1fr] max-[600px]:grid-cols-1 gap-x-4 gap-y-0.5 px-2.5 py-2 rounded-lg border-0 text-left', i === sel ? 'bg-raised' : 'bg-transparent')}>
             <span className="min-w-0 flex flex-col">
               <span className="font-semibold text-[13.5px] text-fg break-words">/{c.name}</span>
@@ -252,15 +258,23 @@ export function SlashCommandsBox({ cmds, onPick, onClose }: { cmds: CommandInfo[
             </span>
             <span className="text-[13px] text-muted line-clamp-2 min-w-0">{c.description || 'Custom command'}</span>
           </button>
+          </div>
         ))}
       </div>
     </FloatBox>
   );
 }
 
+const GROUP_TITLE: Record<NonNullable<CommandInfo['source']>, string> = {
+  project: 'This project (.claude in this folder)',
+  user: 'Yours (~/.claude, every project)',
+  plugin: 'From plugins',
+  builtin: 'Claude Code',
+};
+
 export function mergeCommands(cmds: CommandInfo[]) {
   const map = new Map<string, CommandInfo>();
-  for (const c of BUILTIN_COMMANDS) map.set(c.name, c);
+  for (const c of BUILTIN_COMMANDS) map.set(c.name, { ...c, source: 'builtin' });
   for (const c of cmds) if (!map.has(c.name) && !c.name.startsWith('_')) map.set(c.name, c);
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
