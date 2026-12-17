@@ -79,5 +79,11 @@
   },
   "app": {
     "unreachable": "CloudCC-Server nicht erreichbar: {{error}}"
+  },
+  "desktopApp": {
+    "banner": "Nutze CloudCC als App auf deinem Computer",
+    "download": "Herunterladen",
+    "dismiss": "Ausblenden",
+    "bannerLabel": "CloudCC-Desktop-App"
   }
 }

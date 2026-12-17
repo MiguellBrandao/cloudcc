@@ -9,6 +9,7 @@ import { BottomNav, MobileFab, MobileTopBar } from './components/MobileNav';
 import { CommandPalette } from './components/CommandPalette';
 import { LocalFileHost } from './components/LocalFile';
 import { NotificationHost } from './components/Notifications';
+import { DesktopBanner } from './components/DesktopBanner';
 import { ErrorNote, Loading, LogoMark } from './components/ui';
 import { SetupPage } from './pages/Setup';
 import { LoginPage } from './pages/Login';
@@ -123,7 +124,9 @@ function Shell({ status }: { status: StatusResponse }) {
 
   return (
     <AppContext.Provider value={ctx}>
-      <div className="ui-zoom flex flex-col min-[900px]:flex-row bg-bg overflow-hidden">
+      <div className="ui-zoom flex flex-col bg-bg overflow-hidden">
+      <DesktopBanner />
+      <div className="flex-1 min-h-0 flex flex-col min-[900px]:flex-row overflow-hidden">
         <Sidebar />
         <MobileTopBar />
         {/* The scroll area sits inside a fixed frame, so the phone's create button stays put while the page scrolls. */}
@@ -134,6 +137,7 @@ function Shell({ status }: { status: StatusResponse }) {
           <MobileFab />
         </div>
         <BottomNav />
+      </div>
       </div>
       <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} overview={overview} profileFilter={effectiveFilter} />
       <LocalFileHost />

@@ -36,6 +36,7 @@
     "enable": "Benachrichtigungen einschalten",
     "enabling": "Wird eingeschaltet…",
     "deniedHelp": "Benachrichtigungen sind für diese Seite blockiert. Erlaube sie in den Website-Einstellungen deines Browsers und lade die Seite neu.",
+    "deniedHelpApp": "Mitteilungen sind für CloudCC blockiert. Erlaube sie in den Mitteilungseinstellungen deines Systems und lade neu.",
     "unsupportedHelp": "Dieser Browser kann keine Benachrichtigungen anzeigen.",
     "iosHelp": "Auf iPhone und iPad funktionieren Benachrichtigungen nur in der App auf dem Home-Bildschirm. Füge CloudCC zum Home-Bildschirm hinzu, öffne es von dort und schalte sie ein.",
     "httpsHelp": "Benachrichtigungen auf dem Handy brauchen eine sichere Adresse (HTTPS). Öffne CloudCC über Tailscale oder deine eigene Domain.",
@@ -43,6 +44,7 @@
     "pushOn": "Dieses Handy bekommt Benachrichtigungen, auch wenn CloudCC geschlossen ist.",
     "pushOff": "Auf diesem Gerät beenden",
     "openOnly": "Du bekommst Benachrichtigungen, solange CloudCC in einem Tab geöffnet ist.",
+    "openApp": "Du bekommst Mitteilungen, solange die CloudCC-App läuft, auch wenn sie nur im Tray ist.",
     "eventsTitle": "Benachrichtige mich, wenn",
     "events": {
       "approval": "Claude eine Freigabe braucht",

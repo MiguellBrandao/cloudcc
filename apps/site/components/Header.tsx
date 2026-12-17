@@ -15,6 +15,7 @@ export function Header({ locale, path, t }: { locale: Locale; path: string; t: D
     { href: `${home}#features`, label: t.features },
     { href: `${home}#how`, label: t.how },
     { href: `${home}#remote`, label: t.remote },
+    { href: localePath(locale, '/download/'), label: t.download },
     { href: localePath(locale, '/docs/'), label: t.docs },
   ];
   return (

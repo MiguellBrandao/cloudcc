@@ -13,6 +13,7 @@ export function Footer({ locale, path, t }: { locale: Locale; path: string; t: D
           <span>{t.footer.legal}</span>
         </div>
         <div className="flex flex-wrap items-center gap-5">
+          <Link href={localePath(locale, '/download/')} className="text-muted hover:text-accent">{t.nav.download}</Link>
           <Link href={localePath(locale, '/docs/')} className="text-muted hover:text-accent">{t.footer.docs}</Link>
           <a href={GITHUB} className="text-muted hover:text-accent">GitHub</a>
           <a href={`${GITHUB}/releases`} className="text-muted hover:text-accent">{t.footer.changelog}</a>

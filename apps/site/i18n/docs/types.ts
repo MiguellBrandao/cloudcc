@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export const docIds = ['install', 'first-run', 'onboarding', 'using', 'remote', 'service', 'cli', 'security', 'troubleshooting', 'faq'] as const;
+export const docIds = ['install', 'desktop', 'first-run', 'onboarding', 'using', 'remote', 'service', 'cli', 'security', 'troubleshooting', 'faq'] as const;
 export type DocId = (typeof docIds)[number];
 
 export type DocsContent = {

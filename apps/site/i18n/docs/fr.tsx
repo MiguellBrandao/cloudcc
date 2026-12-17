@@ -4,6 +4,7 @@ import type { DocsContent } from './types';
 
 const toc: DocsContent['toc'] = {
   install: 'Installation',
+  desktop: 'App de bureau',
   'first-run': 'Premier lancement',
   onboarding: 'Configuration initiale',
   using: 'Utiliser CloudCC',
@@ -49,6 +50,24 @@ const docs: DocsContent = {
       <p>Installe Node.js avec winget s’il manque, puis CloudCC. CloudCC lui-même ne demande aucun droit administrateur.</p>
       <h3>Installation globale</h3>
       <GlobalInstallBlock />
+
+      <h2 id="desktop">{toc.desktop}</h2>
+      <p>
+        CloudCC existe aussi en app pour macOS, Windows et Linux : une fenêtre native et une icône dans la barre, au-dessus
+        du service en arrière-plan. Téléchargez-la depuis la <a href="/fr/download/">page de téléchargement</a>.
+      </p>
+      <ul>
+        <li><strong>Pas encore de CloudCC :</strong> l&apos;app installe le service en arrière-plan avec sa propre copie de CloudCC, puis ouvre la configuration dans sa fenêtre. Pas besoin de Node.js.</li>
+        <li><strong>CloudCC déjà installé avec npm :</strong> l&apos;app trouve le service en cours et s&apos;y connecte.</li>
+        <li><strong>Fermer la fenêtre</strong> garde CloudCC dans la barre (la barre des menus sur macOS), votre téléphone peut donc toujours joindre votre ordinateur.</li>
+      </ul>
+      <h3>Premier lancement</h3>
+      <p>L&apos;app n&apos;est pas encore signée, votre système demande donc une fois avant de l&apos;ouvrir :</p>
+      <ul>
+        <li><strong>macOS :</strong> clic droit sur CloudCC dans Applications › Ouvrir, puis Ouvrir à nouveau. Ou ouvrez-la une fois, puis allez dans Réglages Système › Confidentialité et sécurité › Ouvrir quand même.</li>
+        <li><strong>Windows :</strong> si SmartScreen affiche « Windows a protégé votre ordinateur », cliquez sur Informations complémentaires › Exécuter quand même.</li>
+        <li><strong>Linux :</strong> rendez l&apos;AppImage exécutable (<code>chmod +x CloudCC-linux-x86_64.AppImage</code>) et lancez-la, ou installez le deb (<code>sudo apt install ./CloudCC-linux-amd64.deb</code>).</li>
+      </ul>
 
       <h2 id="first-run">{toc['first-run']}</h2>
       <p>

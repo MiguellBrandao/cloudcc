@@ -36,6 +36,7 @@
     "enable": "開啟通知",
     "enabling": "開啟中…",
     "deniedHelp": "此網站的通知已被封鎖。請在瀏覽器的網站設定中允許，然後重新載入頁面。",
+    "deniedHelpApp": "CloudCC 的通知已被封鎖。請在系統的通知設定中允許，然後重新載入。",
     "unsupportedHelp": "這個瀏覽器無法顯示通知。",
     "iosHelp": "在 iPhone 和 iPad 上，只有主畫面上的 App 才能收到通知。請將 CloudCC 加入主畫面，從那裡開啟並開啟通知。",
     "httpsHelp": "手機通知需要安全位址 (HTTPS)。請透過 Tailscale 或你自己的網域開啟 CloudCC。",
@@ -43,6 +44,7 @@
     "pushOn": "即使 CloudCC 已關閉，這支手機也會收到通知。",
     "pushOff": "在這部裝置上停止",
     "openOnly": "CloudCC 在分頁中開啟時，你會收到通知。",
+    "openApp": "只要 CloudCC App 在執行，即使只在系統匣中也會收到通知。",
     "eventsTitle": "通知我的時機",
     "events": {
       "approval": "Claude 需要核准",

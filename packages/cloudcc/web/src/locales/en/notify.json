@@ -36,6 +36,7 @@
     "enable": "Turn on notifications",
     "enabling": "Turning on…",
     "deniedHelp": "Notifications are blocked for this site. Allow them in your browser's site settings, then reload.",
+    "deniedHelpApp": "Notifications are blocked for CloudCC. Allow them in your system's notification settings, then reload.",
     "unsupportedHelp": "This browser cannot show notifications.",
     "iosHelp": "On iPhone and iPad, notifications only work in the app on your Home Screen. Add CloudCC to your Home Screen, open it from there and turn them on.",
     "httpsHelp": "Notifications on your phone need a secure address (HTTPS). Open CloudCC through Tailscale or your own domain.",
@@ -43,6 +44,7 @@
     "pushOn": "This phone gets notifications even when CloudCC is closed.",
     "pushOff": "Stop on this device",
     "openOnly": "You get notifications while CloudCC is open in a tab.",
+    "openApp": "You get notifications while the CloudCC app is running, also when it is only in the tray.",
     "eventsTitle": "Tell me when",
     "events": {
       "approval": "Claude needs approval",

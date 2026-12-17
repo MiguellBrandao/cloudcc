@@ -4,6 +4,7 @@ import type { DocsContent } from './types';
 
 const toc: DocsContent['toc'] = {
   install: 'Instalación',
+  desktop: 'App de escritorio',
   'first-run': 'Primer arranque',
   onboarding: 'Configuración inicial',
   using: 'Usar CloudCC',
@@ -48,6 +49,24 @@ const docs: DocsContent = {
       <p>Instala Node.js con winget si falta y después CloudCC. CloudCC no necesita permisos de administrador.</p>
       <h3>Instalación global</h3>
       <GlobalInstallBlock />
+
+      <h2 id="desktop">{toc.desktop}</h2>
+      <p>
+        CloudCC también está disponible como app para macOS, Windows y Linux: una ventana nativa y un icono en la bandeja
+        sobre el servicio en segundo plano. Descárgala en la <a href="/es/download/">página de descargas</a>.
+      </p>
+      <ul>
+        <li><strong>Sin CloudCC todavía:</strong> la app instala el servicio en segundo plano con su propia copia de CloudCC y abre la configuración en su ventana. No necesitas Node.js.</li>
+        <li><strong>CloudCC ya instalado con npm:</strong> la app encuentra el servicio en marcha y se conecta a él.</li>
+        <li><strong>Cerrar la ventana</strong> deja CloudCC en la bandeja (la barra de menús en macOS), así que tu móvil puede seguir llegando a tu ordenador.</li>
+      </ul>
+      <h3>Primer inicio</h3>
+      <p>La app aún no está firmada, así que tu sistema pregunta una vez antes de abrirla:</p>
+      <ul>
+        <li><strong>macOS:</strong> haz clic derecho en CloudCC en Aplicaciones › Abrir y luego Abrir otra vez. O ábrela una vez y ve a Ajustes del Sistema › Privacidad y seguridad › Abrir igualmente.</li>
+        <li><strong>Windows:</strong> si SmartScreen dice &quot;Windows protegió su PC&quot;, haz clic en Más información › Ejecutar de todas formas.</li>
+        <li><strong>Linux:</strong> haz ejecutable el AppImage (<code>chmod +x CloudCC-linux-x86_64.AppImage</code>) y ábrelo, o instala el deb (<code>sudo apt install ./CloudCC-linux-amd64.deb</code>).</li>
+      </ul>
 
       <h2 id="first-run">{toc['first-run']}</h2>
       <p>

@@ -4,6 +4,7 @@ import type { DocsContent } from './types';
 
 const toc: DocsContent['toc'] = {
   install: 'Installation',
+  desktop: 'Desktop-App',
   'first-run': 'Erster Start',
   onboarding: 'Einrichtung',
   using: 'CloudCC verwenden',
@@ -48,6 +49,24 @@ const docs: DocsContent = {
       <p>Installiert Node.js mit winget, falls es fehlt, und danach CloudCC. CloudCC selbst braucht keine Administratorrechte.</p>
       <h3>Globale Installation</h3>
       <GlobalInstallBlock />
+
+      <h2 id="desktop">{toc.desktop}</h2>
+      <p>
+        CloudCC gibt es auch als App für macOS, Windows und Linux: ein natives Fenster und ein Tray-Symbol über dem
+        Hintergrunddienst. Du bekommst sie auf der <a href="/de/download/">Download-Seite</a>.
+      </p>
+      <ul>
+        <li><strong>Noch kein CloudCC:</strong> Die App installiert den Hintergrunddienst mit ihrer eigenen Kopie von CloudCC und öffnet dann die Einrichtung in ihrem Fenster. Kein Node.js nötig.</li>
+        <li><strong>CloudCC schon mit npm installiert:</strong> Die App findet den laufenden Dienst und verbindet sich damit.</li>
+        <li><strong>Wenn du das Fenster schließt</strong>, bleibt CloudCC im Tray (in der Menüleiste unter macOS), dein Handy erreicht den Computer also weiterhin.</li>
+      </ul>
+      <h3>Erster Start</h3>
+      <p>Die App ist noch nicht signiert, daher fragt dein System einmal, bevor es sie öffnet:</p>
+      <ul>
+        <li><strong>macOS:</strong> Rechtsklick auf CloudCC in Programme › Öffnen, dann noch einmal Öffnen. Oder öffne sie einmal und geh zu Systemeinstellungen › Datenschutz &amp; Sicherheit › Dennoch öffnen.</li>
+        <li><strong>Windows:</strong> Wenn SmartScreen &quot;Der Computer wurde durch Windows geschützt&quot; meldet, klick auf Weitere Informationen › Trotzdem ausführen.</li>
+        <li><strong>Linux:</strong> Mach die AppImage ausführbar (<code>chmod +x CloudCC-linux-x86_64.AppImage</code>) und starte sie, oder installiere das deb (<code>sudo apt install ./CloudCC-linux-amd64.deb</code>).</li>
+      </ul>
 
       <h2 id="first-run">{toc['first-run']}</h2>
       <p>

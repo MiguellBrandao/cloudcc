@@ -18,9 +18,11 @@ import {
 } from 'lucide-react';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
+import { DownloadButton } from '@/components/DownloadButton';
 import { InstallBox } from '@/components/InstallBox';
 import { GITHUB, type Locale, localePath } from '@/i18n/config';
 import { getDict } from '@/i18n';
+import { DESKTOP_RELEASED } from '@/lib/download';
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return <div className="font-mono text-[13px] text-accent">{children}</div>;
@@ -109,7 +111,20 @@ export function HomePage({ locale }: { locale: Locale }) {
         <p className="m-0 max-w-[640px] text-[clamp(17px,2.2vw,20px)] leading-[1.55] text-muted">
           {t.hero.lead}
         </p>
-        <InstallBox t={t.install} />
+        {DESKTOP_RELEASED ? (
+          <>
+            <DownloadButton locale={locale} t={t.download} variant="hero" />
+            <div className="mt-2 flex w-full flex-col items-center gap-2.5">
+              <div className="text-[13px] text-faint">{t.download.devs}</div>
+              <InstallBox t={t.install} />
+            </div>
+          </>
+        ) : (
+          <>
+            <InstallBox t={t.install} />
+            <DownloadButton locale={locale} t={t.download} variant="hero" />
+          </>
+        )}
         <div className="flex flex-wrap justify-center gap-3">
           <Link
             href={docsHref}

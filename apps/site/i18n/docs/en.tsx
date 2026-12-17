@@ -4,6 +4,7 @@ import type { DocsContent } from './types';
 
 const toc: DocsContent['toc'] = {
   install: 'Install',
+  desktop: 'Desktop app',
   'first-run': 'First run',
   onboarding: 'Onboarding',
   using: 'Using CloudCC',
@@ -48,6 +49,24 @@ const docs: DocsContent = {
       <p>Installs Node.js with winget if it is missing, then CloudCC. No admin rights needed for CloudCC itself.</p>
       <h3>Global install</h3>
       <GlobalInstallBlock />
+
+      <h2 id="desktop">{toc.desktop}</h2>
+      <p>
+        CloudCC also comes as an app for macOS, Windows and Linux: a native window and a tray icon on top of the
+        background service. Get it from the <a href="/download/">download page</a>.
+      </p>
+      <ul>
+        <li><strong>No CloudCC yet:</strong> the app installs the background service with its own copy of CloudCC, then opens the setup in its window. No Node.js needed.</li>
+        <li><strong>CloudCC already installed with npm:</strong> the app finds the running service and connects to it.</li>
+        <li><strong>Closing the window</strong> keeps CloudCC in the tray (the menu bar on macOS), so your phone can still reach your computer.</li>
+      </ul>
+      <h3>First launch</h3>
+      <p>The app isn&apos;t signed yet, so your system asks once before opening it:</p>
+      <ul>
+        <li><strong>macOS:</strong> right-click CloudCC in Applications › Open, then Open again. Or open it once, then go to System Settings › Privacy &amp; Security › Open Anyway.</li>
+        <li><strong>Windows:</strong> if SmartScreen says &quot;Windows protected your PC&quot;, click More info › Run anyway.</li>
+        <li><strong>Linux:</strong> make the AppImage executable (<code>chmod +x CloudCC-linux-x86_64.AppImage</code>) and run it, or install the deb (<code>sudo apt install ./CloudCC-linux-amd64.deb</code>).</li>
+      </ul>
 
       <h2 id="first-run">{toc['first-run']}</h2>
       <p>

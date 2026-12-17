@@ -44,7 +44,7 @@ export function isLocale(v: string): v is Locale {
 }
 
 /** Pages of the site, as paths without a locale prefix (trailing slash, as exported). */
-export const pages = ['/', '/docs/'] as const;
+export const pages = ['/', '/download/', '/docs/'] as const;
 export type PagePath = (typeof pages)[number];
 
 /** `/docs/` in `pt-PT` becomes `/pt-PT/docs/`; English stays at the root. */

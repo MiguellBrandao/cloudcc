@@ -36,6 +36,7 @@
     "enable": "Aktifkan notifikasi",
     "enabling": "Mengaktifkan…",
     "deniedHelp": "Notifikasi diblokir untuk situs ini. Izinkan di pengaturan situs browsermu, lalu muat ulang halaman.",
+    "deniedHelpApp": "Notifikasi diblokir untuk CloudCC. Izinkan di pengaturan notifikasi sistem, lalu muat ulang.",
     "unsupportedHelp": "Browser ini tidak bisa menampilkan notifikasi.",
     "iosHelp": "Di iPhone dan iPad, notifikasi hanya berfungsi di aplikasi pada Layar Utama. Tambahkan CloudCC ke Layar Utama, buka dari sana, lalu aktifkan notifikasi.",
     "httpsHelp": "Notifikasi di ponsel butuh alamat aman (HTTPS). Buka CloudCC lewat Tailscale atau domainmu sendiri.",
@@ -43,6 +44,7 @@
     "pushOn": "Ponsel ini menerima notifikasi meski CloudCC ditutup.",
     "pushOff": "Hentikan di perangkat ini",
     "openOnly": "Kamu menerima notifikasi selama CloudCC terbuka di tab.",
+    "openApp": "Kamu menerima notifikasi selama aplikasi CloudCC berjalan, juga saat hanya ada di tray.",
     "eventsTitle": "Beri tahu saya saat",
     "events": {
       "approval": "Claude butuh persetujuan",

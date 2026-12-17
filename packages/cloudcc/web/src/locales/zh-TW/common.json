@@ -79,5 +79,11 @@
   },
   "app": {
     "unreachable": "無法連線到 CloudCC 伺服器：{{error}}"
+  },
+  "desktopApp": {
+    "banner": "在電腦上以 App 使用 CloudCC",
+    "download": "下載",
+    "dismiss": "隱藏",
+    "bannerLabel": "CloudCC 桌面 App"
   }
 }

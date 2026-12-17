@@ -4,6 +4,7 @@ import type { DocsContent } from './types';
 
 const toc: DocsContent['toc'] = {
   install: 'Instalação',
+  desktop: 'App para computador',
   'first-run': 'Primeira execução',
   onboarding: 'Configuração inicial',
   using: 'Usando o CloudCC',
@@ -49,6 +50,24 @@ const docs: DocsContent = {
       <p>Instala o Node.js com o winget se ele estiver faltando e depois o CloudCC. O CloudCC em si não precisa de permissão de administrador.</p>
       <h3>Instalação global</h3>
       <GlobalInstallBlock />
+
+      <h2 id="desktop">{toc.desktop}</h2>
+      <p>
+        O CloudCC também vem como app para macOS, Windows e Linux: uma janela nativa e um ícone na bandeja por cima do
+        serviço em segundo plano. Baixe na <a href="/pt-BR/download/">página de downloads</a>.
+      </p>
+      <ul>
+        <li><strong>Ainda sem CloudCC:</strong> o app instala o serviço em segundo plano com a própria cópia do CloudCC e depois abre a configuração na janela dele. Não precisa de Node.js.</li>
+        <li><strong>CloudCC já instalado com npm:</strong> o app encontra o serviço rodando e se conecta a ele.</li>
+        <li><strong>Fechar a janela</strong> mantém o CloudCC na bandeja (a barra de menus no macOS), então o celular continua acessando o computador.</li>
+      </ul>
+      <h3>Primeira abertura</h3>
+      <p>O app ainda não é assinado, então o sistema pergunta uma vez antes de abri-lo:</p>
+      <ul>
+        <li><strong>macOS:</strong> clique com o botão direito no CloudCC em Aplicativos › Abrir e depois Abrir de novo. Ou abra uma vez e vá em Ajustes do Sistema › Privacidade e Segurança › Abrir Mesmo Assim.</li>
+        <li><strong>Windows:</strong> se o SmartScreen disser &quot;O Windows protegeu o computador&quot;, clique em Mais informações › Executar assim mesmo.</li>
+        <li><strong>Linux:</strong> torne o AppImage executável (<code>chmod +x CloudCC-linux-x86_64.AppImage</code>) e rode, ou instale o deb (<code>sudo apt install ./CloudCC-linux-amd64.deb</code>).</li>
+      </ul>
 
       <h2 id="first-run">{toc['first-run']}</h2>
       <p>

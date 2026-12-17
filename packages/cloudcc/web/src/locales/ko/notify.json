@@ -36,6 +36,7 @@
     "enable": "알림 켜기",
     "enabling": "켜는 중…",
     "deniedHelp": "이 사이트의 알림이 차단되어 있어요. 브라우저의 사이트 설정에서 허용한 뒤 페이지를 새로고침하세요.",
+    "deniedHelpApp": "CloudCC 알림이 차단되어 있습니다. 시스템 알림 설정에서 허용한 뒤 새로고침하세요.",
     "unsupportedHelp": "이 브라우저는 알림을 표시할 수 없어요.",
     "iosHelp": "iPhone과 iPad에서는 홈 화면의 앱에서만 알림이 작동해요. CloudCC를 홈 화면에 추가하고, 거기서 열어 알림을 켜세요.",
     "httpsHelp": "휴대폰 알림에는 보안 주소(HTTPS)가 필요해요. Tailscale이나 내 도메인으로 CloudCC를 여세요.",
@@ -43,6 +44,7 @@
     "pushOn": "이 휴대폰은 CloudCC가 닫혀 있어도 알림을 받아요.",
     "pushOff": "이 기기에서 중지",
     "openOnly": "CloudCC가 탭에 열려 있는 동안 알림을 받아요.",
+    "openApp": "CloudCC 앱이 실행 중이면 트레이에만 있을 때도 알림을 받습니다.",
     "eventsTitle": "알림 받을 때",
     "events": {
       "approval": "Claude가 승인이 필요할 때",

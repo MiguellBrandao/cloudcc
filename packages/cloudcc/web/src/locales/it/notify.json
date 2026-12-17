@@ -36,6 +36,7 @@
     "enable": "Attiva le notifiche",
     "enabling": "Attivazione…",
     "deniedHelp": "Le notifiche sono bloccate per questo sito. Consentile nelle impostazioni del sito del browser, poi ricarica la pagina.",
+    "deniedHelpApp": "Le notifiche sono bloccate per CloudCC. Consentile nelle impostazioni delle notifiche del sistema, poi ricarica.",
     "unsupportedHelp": "Questo browser non può mostrare notifiche.",
     "iosHelp": "Su iPhone e iPad le notifiche funzionano solo nell'app sulla schermata Home. Aggiungi CloudCC alla schermata Home, aprilo da lì e attivale.",
     "httpsHelp": "Le notifiche sul telefono richiedono un indirizzo sicuro (HTTPS). Apri CloudCC tramite Tailscale o il tuo dominio.",
@@ -43,6 +44,7 @@
     "pushOn": "Questo telefono riceve notifiche anche quando CloudCC è chiuso.",
     "pushOff": "Disattiva su questo dispositivo",
     "openOnly": "Ricevi notifiche finché CloudCC è aperto in una scheda.",
+    "openApp": "Ricevi notifiche finché l’app CloudCC è in esecuzione, anche quando è solo nella barra.",
     "eventsTitle": "Avvisami quando",
     "events": {
       "approval": "Claude ha bisogno di approvazione",

@@ -4,6 +4,7 @@ import type { DocsContent } from './types';
 
 const toc: DocsContent['toc'] = {
   install: '安裝',
+  desktop: '桌面 App',
   'first-run': '首次執行',
   onboarding: '初始設定',
   using: '使用 CloudCC',
@@ -46,6 +47,23 @@ const docs: DocsContent = {
       <p>如果沒有 Node.js，會先用 winget 安裝，再安裝 CloudCC。CloudCC 本身不需要系統管理員權限。</p>
       <h3>全域安裝</h3>
       <GlobalInstallBlock />
+
+      <h2 id="desktop">{toc.desktop}</h2>
+      <p>
+        CloudCC 也有適用於 macOS、Windows 和 Linux 的 App：在背景服務之上提供原生視窗與系統匣圖示。請到<a href="/zh-TW/download/">下載頁面</a>取得。
+      </p>
+      <ul>
+        <li><strong>還沒有 CloudCC：</strong>App 會用內建的 CloudCC 安裝背景服務，然後在自己的視窗中開啟設定。不需要 Node.js。</li>
+        <li><strong>已用 npm 安裝 CloudCC：</strong>App 會找到正在執行的服務並連線。</li>
+        <li><strong>關閉視窗</strong>後 CloudCC 仍留在系統匣（macOS 為選單列），所以手機仍然可以連到你的電腦。</li>
+      </ul>
+      <h3>第一次開啟</h3>
+      <p>App 尚未簽署，因此系統會在開啟前詢問一次：</p>
+      <ul>
+        <li><strong>macOS：</strong>在「應用程式」中以右鍵按一下 CloudCC ›「打開」，再按一次「打開」。或先開啟一次，然後前往「系統設定」›「隱私權與安全性」›「強制打開」。</li>
+        <li><strong>Windows：</strong>如果 SmartScreen 顯示「Windows 已保護您的電腦」，請按「其他資訊」›「仍要執行」。</li>
+        <li><strong>Linux：</strong>將 AppImage 設為可執行（<code>chmod +x CloudCC-linux-x86_64.AppImage</code>）後執行，或安裝 deb（<code>sudo apt install ./CloudCC-linux-amd64.deb</code>）。</li>
+      </ul>
 
       <h2 id="first-run">{toc['first-run']}</h2>
       <p>

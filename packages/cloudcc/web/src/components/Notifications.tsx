@@ -7,6 +7,7 @@ import { Bell, Bot, CircleCheck, Gauge, MessageCircleQuestion, ShieldAlert, Squa
 import type { AppNotification } from '@shared/api';
 import i18n from '../i18n';
 import { bumpUnread, clearUnread, eventsSocket, notificationText, notifyPermission, pushEndpoint, syncPush } from '../lib/notify';
+import { isDesktopApp } from '../lib/desktop';
 import { swRegistration } from '../lib/pwa';
 import { cx } from './ui';
 
@@ -21,11 +22,14 @@ const ICONS: Record<AppNotification['kind'], React.ReactNode> = {
   test: <Bell size={18} className="text-accent" />,
 };
 
-/** The browser's own notification. Android only allows them through the service worker. */
+/**
+ * The browser's own notification. Android only allows them through the service worker. The desktop app always
+ * uses `new Notification()`, which Electron shows as a native one (its preload brings the window back on a click).
+ */
 async function showSystem(n: AppNotification, open: (url: string) => void) {
   const { title, body } = notificationText(n);
   const tag = n.sessionId ? `${n.profileId}:${n.sessionId}` : n.terminalId ?? n.id;
-  const reg = await swRegistration();
+  const reg = isDesktopApp() ? null : await swRegistration();
   if (reg) { await reg.showNotification(title, { body, tag, icon: '/icon-192.png', data: { url: n.url } }).catch(() => undefined); return; }
   try {
     const note = new Notification(title, { body, tag, icon: '/icon-192.png' });

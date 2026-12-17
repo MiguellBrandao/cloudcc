@@ -36,6 +36,7 @@
     "enable": "Ativar notificações",
     "enabling": "Ativando…",
     "deniedHelp": "As notificações estão bloqueadas para este site. Permita nas configurações do site no navegador e recarregue a página.",
+    "deniedHelpApp": "As notificações estão bloqueadas para o CloudCC. Permita nas configurações de notificação do sistema e recarregue.",
     "unsupportedHelp": "Este navegador não consegue mostrar notificações.",
     "iosHelp": "No iPhone e no iPad, as notificações só funcionam no app da Tela de Início. Adicione o CloudCC à Tela de Início, abra por lá e ative as notificações.",
     "httpsHelp": "As notificações no celular precisam de um endereço seguro (HTTPS). Abra o CloudCC pelo Tailscale ou pelo seu próprio domínio.",
@@ -43,6 +44,7 @@
     "pushOn": "Este celular recebe notificações mesmo com o CloudCC fechado.",
     "pushOff": "Parar neste dispositivo",
     "openOnly": "Você recebe notificações enquanto o CloudCC estiver aberto em uma aba.",
+    "openApp": "Você recebe notificações enquanto o app CloudCC estiver rodando, mesmo quando ele está só na bandeja.",
     "eventsTitle": "Me avise quando",
     "events": {
       "approval": "O Claude precisar de aprovação",

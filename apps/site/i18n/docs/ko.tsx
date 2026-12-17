@@ -4,6 +4,7 @@ import type { DocsContent } from './types';
 
 const toc: DocsContent['toc'] = {
   install: '설치',
+  desktop: '데스크톱 앱',
   'first-run': '처음 실행하기',
   onboarding: '초기 설정',
   using: 'CloudCC 사용하기',
@@ -48,6 +49,23 @@ const docs: DocsContent = {
       <p>Node.js가 없으면 winget으로 설치한 다음 CloudCC를 설치합니다. CloudCC 자체에는 관리자 권한이 필요 없습니다.</p>
       <h3>전역 설치</h3>
       <GlobalInstallBlock />
+
+      <h2 id="desktop">{toc.desktop}</h2>
+      <p>
+        CloudCC는 macOS, Windows, Linux용 앱으로도 제공됩니다. 백그라운드 서비스 위에서 동작하는 네이티브 창과 트레이 아이콘입니다. <a href="/ko/download/">다운로드 페이지</a>에서 받으세요.
+      </p>
+      <ul>
+        <li><strong>아직 CloudCC가 없다면:</strong> 앱이 내장된 CloudCC로 백그라운드 서비스를 설치한 뒤 자체 창에서 설정을 엽니다. Node.js가 필요 없습니다.</li>
+        <li><strong>npm으로 CloudCC를 이미 설치했다면:</strong> 앱이 실행 중인 서비스를 찾아 연결합니다.</li>
+        <li><strong>창을 닫아도</strong> CloudCC는 트레이(macOS에서는 메뉴 막대)에 남아 있어 휴대폰에서 계속 컴퓨터에 접속할 수 있습니다.</li>
+      </ul>
+      <h3>처음 실행하기</h3>
+      <p>앱이 아직 서명되지 않아서, 처음 열 때 시스템이 한 번 확인합니다.</p>
+      <ul>
+        <li><strong>macOS:</strong> 응용 프로그램에서 CloudCC를 오른쪽 클릭 › 열기를 선택한 뒤 다시 열기를 누르세요. 또는 한 번 연 다음 시스템 설정 › 개인정보 보호 및 보안 › 그래도 열기를 누르세요.</li>
+        <li><strong>Windows:</strong> SmartScreen에 &quot;Windows의 PC 보호&quot;가 나오면 추가 정보 › 실행을 누르세요.</li>
+        <li><strong>Linux:</strong> AppImage에 실행 권한을 주고(<code>chmod +x CloudCC-linux-x86_64.AppImage</code>) 실행하거나, deb를 설치하세요(<code>sudo apt install ./CloudCC-linux-amd64.deb</code>).</li>
+      </ul>
 
       <h2 id="first-run">{toc['first-run']}</h2>
       <p>

@@ -4,6 +4,7 @@ import type { DocsContent } from './types';
 
 const toc: DocsContent['toc'] = {
   install: 'Instalasi',
+  desktop: 'Aplikasi desktop',
   'first-run': 'Menjalankan pertama kali',
   onboarding: 'Penyiapan awal',
   using: 'Memakai CloudCC',
@@ -48,6 +49,24 @@ const docs: DocsContent = {
       <p>Menginstal Node.js dengan winget kalau belum ada, lalu CloudCC. CloudCC sendiri tidak butuh hak admin.</p>
       <h3>Instalasi global</h3>
       <GlobalInstallBlock />
+
+      <h2 id="desktop">{toc.desktop}</h2>
+      <p>
+        CloudCC juga tersedia sebagai aplikasi untuk macOS, Windows, dan Linux: jendela native dan ikon tray di atas
+        layanan latar belakang. Dapatkan dari <a href="/id/download/">halaman unduhan</a>.
+      </p>
+      <ul>
+        <li><strong>Belum ada CloudCC:</strong> aplikasi memasang layanan latar belakang dengan salinan CloudCC miliknya sendiri, lalu membuka penyiapan di jendelanya. Tidak perlu Node.js.</li>
+        <li><strong>CloudCC sudah dipasang dengan npm:</strong> aplikasi menemukan layanan yang berjalan dan tersambung ke sana.</li>
+        <li><strong>Menutup jendela</strong> membuat CloudCC tetap di tray (bilah menu di macOS), jadi ponselmu tetap bisa menjangkau komputermu.</li>
+      </ul>
+      <h3>Peluncuran pertama</h3>
+      <p>Aplikasi ini belum ditandatangani, jadi sistemmu akan bertanya sekali sebelum membukanya:</p>
+      <ul>
+        <li><strong>macOS:</strong> klik kanan CloudCC di Aplikasi › Buka, lalu Buka lagi. Atau buka sekali, lalu masuk ke Pengaturan Sistem › Privasi &amp; Keamanan › Tetap Buka.</li>
+        <li><strong>Windows:</strong> jika SmartScreen menampilkan &quot;Windows melindungi PC Anda&quot;, klik Info selengkapnya › Tetap jalankan.</li>
+        <li><strong>Linux:</strong> jadikan AppImage dapat dieksekusi (<code>chmod +x CloudCC-linux-x86_64.AppImage</code>) lalu jalankan, atau pasang deb (<code>sudo apt install ./CloudCC-linux-amd64.deb</code>).</li>
+      </ul>
 
       <h2 id="first-run">{toc['first-run']}</h2>
       <p>

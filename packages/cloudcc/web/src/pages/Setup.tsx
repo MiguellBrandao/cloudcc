@@ -2,7 +2,7 @@ import { useTranslation, Trans } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
-  ArrowLeft, Check, ChevronRight, CircleCheck, Eye, EyeOff, Fingerprint, GitBranch, GitPullRequest, Globe, Info, Lock, Monitor,
+  ArrowLeft, Check, ChevronRight, CircleCheck, Download, Eye, EyeOff, Fingerprint, GitBranch, GitPullRequest, Globe, Info, Lock, Monitor,
   Smartphone, Terminal, Wifi,
 } from 'lucide-react';
 import type {
@@ -10,6 +10,7 @@ import type {
 } from '@shared/api';
 import { api, errMsg, qs } from '../lib/api';
 import { Passkeys } from '../components/Passkeys';
+import { canOfferDesktopApp, desktopDownloadUrl, desktopOs, isDesktopApp, OS_LABEL } from '../lib/desktop';
 import { Badge, Button, CheckRow, cx, ErrorNote, Loading, Logo, Notice, Spinner, TextInput } from '../components/ui';
 
 // Labels: auth:setup.steps.<key>
@@ -21,6 +22,12 @@ const STEPS = [
   { key: 'alwaysOn', optional: false },
   { key: 'done', optional: false },
 ] as const;
+type StepKey = (typeof STEPS)[number]['key'] | 'app';
+type Step = { key: StepKey; optional: boolean };
+/** With the desktop app on offer, an optional step for it comes right before Done. */
+const withApp = (offer: boolean): readonly Step[] => offer
+  ? [...STEPS.slice(0, -1), { key: 'app', optional: true }, STEPS[STEPS.length - 1]]
+  : STEPS;
 
 const H1 = 'm-0 font-display text-[clamp(28px,4vw,40px)] tracking-tight leading-tight';
 
@@ -31,6 +38,10 @@ export function SetupPage({ status, onStatus }: { status: StatusResponse; onStat
   const navigate = useNavigate();
   const [tokenValid, setTokenValid] = useState<boolean | null>(status.authenticated ? true : null);
   const [step, setStep] = useState(status.authenticated ? 2 : 1);
+  const [steps] = useState(() => withApp(canOfferDesktopApp()));
+  const total = steps.length;
+  const key = steps[step - 1].key;
+  const inApp = isDesktopApp();
 
   useEffect(() => {
     if (status.authenticated) return;
@@ -84,8 +95,8 @@ export function SetupPage({ status, onStatus }: { status: StatusResponse; onStat
           autostart, keepAwake, lan,
         };
         await api.post('/api/setup/complete', body);
-        setStep(6);
-      } else setStep((s) => Math.min(6, s + 1));
+        setStep(step + 1);
+      } else setStep((s) => Math.min(total, s + 1));
     } catch (e) {
       setError(errMsg(e));
     } finally {
@@ -104,7 +115,7 @@ export function SetupPage({ status, onStatus }: { status: StatusResponse; onStat
         <Logo />
         <div className="hidden min-[900px]:block text-[14px] text-muted">{t('setup.duration')}</div>
         <ol className="hidden min-[900px]:flex list-none m-0 p-0 flex-col gap-1">
-          {STEPS.map((s, i) => {
+          {steps.map((s, i) => {
             const n = i + 1, cur = n === step, done = n < step;
             return (
               <li key={s.key} className={cx('flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-[15px]', cur ? 'bg-raised text-fg' : done ? 'text-fg' : 'text-muted')}>
@@ -118,19 +129,19 @@ export function SetupPage({ status, onStatus }: { status: StatusResponse; onStat
           })}
         </ol>
         <div className="min-[900px]:hidden flex flex-col gap-2">
-          <div className="flex justify-between text-[13px] text-muted"><span>{t('setup.stepOf', { step, total: 6 })}</span><span>{t(`setup.steps.${STEPS[step - 1].key}`)}</span></div>
-          <div className="h-1 bg-line rounded"><div className="h-1 bg-accent rounded transition-all" style={{ width: `${(step / 6) * 100}%` }} /></div>
+          <div className="flex justify-between text-[13px] text-muted"><span>{t('setup.stepOf', { step, total })}</span><span>{t(`setup.steps.${key}`)}</span></div>
+          <div className="h-1 bg-line rounded"><div className="h-1 bg-accent rounded transition-all" style={{ width: `${(step / total) * 100}%` }} /></div>
         </div>
         <div className="hidden min-[900px]:flex mt-auto gap-2.5 items-start text-[12px] text-muted leading-relaxed">
           <Lock size={14} className="shrink-0 mt-0.5" />
-          <span>{t('setup.linkNote')}</span>
+          <span>{inApp ? t('setup.linkNoteApp') : t('setup.linkNote')}</span>
         </div>
       </aside>
 
       <main className="flex-1 min-w-0 px-5 py-8 min-[900px]:px-16 min-[900px]:py-14 box-border flex justify-center">
         {/* Centered column: on wide screens the form sits in the middle of the free space, not against the sidebar. */}
         <div className={cx('w-full flex flex-col gap-6 min-[900px]:my-auto', step === 1 ? 'max-w-[420px]' : 'max-w-[640px]')}>
-        <div className="hidden min-[900px]:block font-mono text-[13px] text-accent">{t('setup.stepOf', { step, total: 6 })}</div>
+        <div className="hidden min-[900px]:block font-mono text-[13px] text-accent">{t('setup.stepOf', { step, total })}</div>
 
         {step === 1 && (
           <div className="flex flex-col gap-5">
@@ -209,15 +220,17 @@ export function SetupPage({ status, onStatus }: { status: StatusResponse; onStat
           </div>
         )}
 
-        {step === 6 && <DoneStep onOpen={async () => { await onStatus(); navigate('/'); }} />}
+        {key === 'app' && <AppStep />}
+
+        {key === 'done' && <DoneStep onOpen={async () => { await onStatus(); navigate('/'); }} />}
 
         {error && <ErrorNote>{error}</ErrorNote>}
 
-        {step < 6 && (
+        {key !== 'done' && (
           <div className="flex flex-wrap gap-3 mt-2 items-center">
-            {step > 2 && <Button variant="ghost" onClick={() => setStep((s) => s - 1)}><ArrowLeft size={16} /> {t('setup.back')}</Button>}
+            {step > 2 && key !== 'app' && <Button variant="ghost" onClick={() => setStep((s) => s - 1)}><ArrowLeft size={16} /> {t('setup.back')}</Button>}
             <Button variant="primary" size={step === 1 ? 'lg' : undefined} className={step === 1 ? 'w-full' : undefined} onClick={next} disabled={!canNext} loading={busy}>{nextLabel}</Button>
-            {(step === 2 || step === 4) && (
+            {(step === 2 || step === 4 || key === 'app') && (
               <button type="button" onClick={() => setStep((s) => s + 1)} className="bg-transparent border-0 text-muted underline min-h-11 px-2 text-[14px]">{t('setup.skip')}</button>
             )}
           </div>
@@ -345,6 +358,26 @@ function ProviderRow({ icon, name, cli, user, cmd }: { icon: React.ReactNode; na
   );
 }
 
+function AppStep() {
+  const { t } = useTranslation('auth');
+  const os = desktopOs();
+  const points = [t('setup.app.window'), t('setup.app.tray'), t('setup.app.notify')];
+  return (
+    <div className="flex flex-col gap-5">
+      <h1 className={H1}>{t('setup.app.title')}</h1>
+      <p className="m-0 text-[16px] leading-relaxed text-soft">{t('setup.app.body')}</p>
+      <ul className="list-none m-0 p-0 flex flex-col gap-2.5 text-[15px] text-soft">
+        {points.map((p) => <li key={p} className="flex gap-2.5 items-start"><CircleCheck size={17} className="text-ok shrink-0 mt-0.5" />{p}</li>)}
+      </ul>
+      <a href={desktopDownloadUrl()} target="_blank" rel="noopener"
+        className="self-start inline-flex items-center gap-2 min-h-12 px-5 rounded-[10px] text-[15px] bg-accent text-bg font-semibold hover:brightness-110 no-underline">
+        <Download size={18} /> {os ? t('setup.app.downloadFor', { os: OS_LABEL[os] }) : t('setup.app.download')}
+      </a>
+      <p className="m-0 text-[13px] text-muted">{t('setup.app.later')}</p>
+    </div>
+  );
+}
+
 function DoneStep({ onOpen }: { onOpen: () => Promise<void> }) {
   const { t } = useTranslation('auth');
   const [sys, setSys] = useState<SystemResponse | null>(null);
@@ -380,14 +413,21 @@ function DoneStep({ onOpen }: { onOpen: () => Promise<void> }) {
 
 function NoToken() {
   const { t } = useTranslation('auth');
+  const inApp = isDesktopApp();
   return (
     <div className="min-h-full flex items-center justify-center p-6">
       <div className="flex flex-col gap-5">
         <Logo size={32} />
-        <h1 className={H1}>{t('setup.noToken.title')}</h1>
-        <p className="m-0 text-[16px] leading-relaxed text-soft">{t('setup.noToken.body')}</p>
-        <div className="font-mono text-[13px] bg-surface border border-line2 rounded-xl px-4 py-3 break-all">http://localhost:4317/setup?token=…</div>
-        <p className="m-0 text-[14px] text-muted"><Trans t={t} i18nKey="setup.noToken.closed" components={[<span className="font-mono text-fg" />]} /></p>
+        <h1 className={H1}>{inApp ? t('setup.noToken.titleApp') : t('setup.noToken.title')}</h1>
+        <p className="m-0 text-[16px] leading-relaxed text-soft">{inApp ? t('setup.noToken.bodyApp') : t('setup.noToken.body')}</p>
+        {inApp ? (
+          <p className="m-0 text-[14px] text-muted">{t('setup.noToken.closedApp')}</p>
+        ) : (
+          <>
+            <div className="font-mono text-[13px] bg-surface border border-line2 rounded-xl px-4 py-3 break-all">http://localhost:4317/setup?token=…</div>
+            <p className="m-0 text-[14px] text-muted"><Trans t={t} i18nKey="setup.noToken.closed" components={[<span className="font-mono text-fg" />]} /></p>
+          </>
+        )}
       </div>
     </div>
   );

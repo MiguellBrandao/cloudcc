@@ -79,5 +79,11 @@
   },
   "app": {
     "unreachable": "Tidak dapat menjangkau server CloudCC: {{error}}"
+  },
+  "desktopApp": {
+    "banner": "Pakai CloudCC sebagai aplikasi di komputermu",
+    "download": "Unduh",
+    "dismiss": "Sembunyikan",
+    "bannerLabel": "Aplikasi desktop CloudCC"
   }
 }

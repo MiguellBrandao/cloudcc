@@ -79,5 +79,11 @@
   },
   "app": {
     "unreachable": "CloudCC 서버에 연결할 수 없어요: {{error}}"
+  },
+  "desktopApp": {
+    "banner": "CloudCC를 컴퓨터에서 앱으로 사용하세요",
+    "download": "다운로드",
+    "dismiss": "숨기기",
+    "bannerLabel": "CloudCC 데스크톱 앱"
   }
 }

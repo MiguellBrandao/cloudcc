@@ -2,7 +2,12 @@
 appId: dev.cloudcc.app
 productName: CloudCC
 copyright: Copyright © 2026 Miguel Brandão
-artifactName: CloudCC-${version}-${os}-${arch}.${ext}
+# No version in the file names: cloudcc.dev links to github.com/.../releases/latest/download/<name>, which needs names
+# that stay the same from one release to the next. ${arch} is arm64 or x64 on macOS, x64 for the Windows installer,
+# x86_64 for the AppImage and amd64 for the deb, so the files are CloudCC-mac-arm64.dmg, CloudCC-mac-x64.dmg,
+# CloudCC-win-x64.exe, CloudCC-linux-x86_64.AppImage and CloudCC-linux-amd64.deb (apps/site/lib/download.ts).
+# The auto-updater reads the exact names from latest*.yml, so it does not mind.
+artifactName: CloudCC-${os}-${arch}.${ext}
 
 directories:
   output: release

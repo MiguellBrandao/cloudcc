@@ -13,6 +13,7 @@ import {
 import { installPlatform, isMobileDevice, isStandalone, secureContext } from '../lib/pwa';
 import { Badge, Button, Card, ErrorNote, Loading, Notice, Switch } from './ui';
 import { InstallModal } from './InstallGuide';
+import { isDesktopApp } from '../lib/desktop';
 
 export function NotificationsSection({ toast }: { toast: (m: string) => void }) {
   const { t } = useTranslation('notify');
@@ -36,6 +37,7 @@ export function NotificationsSection({ toast }: { toast: (m: string) => void }) 
 
   const ios = installPlatform().startsWith('ios');
   const mobile = isMobileDevice();
+  const inApp = isDesktopApp();
   const needsHome = ios && !isStandalone();
   const needsHttps = mobile && !secureContext();
 
@@ -96,12 +98,12 @@ export function NotificationsSection({ toast }: { toast: (m: string) => void }) 
         ) : perm === 'unsupported' ? (
           <p className="m-0 text-[13.5px] text-muted">{t('settings.unsupportedHelp')}</p>
         ) : perm === 'denied' ? (
-          <p className="m-0 text-[13.5px] text-muted">{t('settings.deniedHelp')}</p>
+          <p className="m-0 text-[13.5px] text-muted">{inApp ? t('settings.deniedHelpApp') : t('settings.deniedHelp')}</p>
         ) : perm === 'default' || (pushCapable() && !hasPush) ? (
           <Button variant="accent" className="self-start" loading={busy === 'enable'} onClick={() => void enable()}><Bell size={15} />{t('settings.enable')}</Button>
         ) : (
           <div className="flex flex-wrap items-center gap-3">
-            <p className="m-0 flex-1 min-w-[200px] text-[13.5px] text-muted">{hasPush ? t('settings.pushOn') : t('settings.openOnly')}</p>
+            <p className="m-0 flex-1 min-w-[200px] text-[13.5px] text-muted">{hasPush ? t('settings.pushOn') : inApp ? t('settings.openApp') : t('settings.openOnly')}</p>
             {hasPush && <Button size="sm" variant="ghost" loading={busy === 'stop'} onClick={() => void stopPush()}>{t('settings.pushOff')}</Button>}
           </div>
         )}

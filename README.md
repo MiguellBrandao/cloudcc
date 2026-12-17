@@ -256,6 +256,12 @@ them to a **draft** GitHub Release with the `latest*.yml` files the auto-updater
 The updater reads the latest release of this repository, so keep GitHub Releases for the desktop app (or mark other
 releases as pre-releases).
 
+The file names carry no version (`CloudCC-mac-arm64.dmg`, `CloudCC-mac-x64.dmg`, `CloudCC-win-x64.exe`,
+`CloudCC-linux-x86_64.AppImage`, `CloudCC-linux-amd64.deb`), so cloudcc.dev/download links straight to
+`releases/latest/download/<file>`. Until the first release is published, the site and the web app say "Coming soon":
+after publishing it, set `DESKTOP_RELEASED = true` in `apps/site/lib/download.ts` (download buttons) and in
+`packages/cloudcc/web/src/lib/desktop.ts` (the download banner and the setup step in desktop browsers).
+
 The builds are **unsigned** for now:
 
 - **macOS:** the app is signed ad hoc. The first launch needs right-click › Open (or

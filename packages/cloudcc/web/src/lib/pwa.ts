@@ -2,8 +2,9 @@
 // gets no manifest and no service worker, and Chrome shows no install button there.
 import { useEffect, useState } from 'react';
 
-/** A phone or a tablet, iPad included (it says "Macintosh" but has touch). */
+/** A phone or a tablet, iPad included (it says "Macintosh" but has touch). Never the desktop app. */
 export function isMobileDevice(): boolean {
+  if (window.cloudccDesktop) return false;
   const ua = navigator.userAgent;
   const uaData = (navigator as Navigator & { userAgentData?: { mobile?: boolean } }).userAgentData;
   if (uaData?.mobile) return true;

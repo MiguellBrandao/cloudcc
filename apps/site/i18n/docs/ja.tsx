@@ -4,6 +4,7 @@ import type { DocsContent } from './types';
 
 const toc: DocsContent['toc'] = {
   install: 'インストール',
+  desktop: 'デスクトップアプリ',
   'first-run': '初回起動',
   onboarding: '初期設定',
   using: 'CloudCC の使い方',
@@ -46,6 +47,23 @@ const docs: DocsContent = {
       <p>Node.js がなければ winget でインストールし、続けて CloudCC をインストールします。CloudCC 自体に管理者権限は不要です。</p>
       <h3>グローバルインストール</h3>
       <GlobalInstallBlock />
+
+      <h2 id="desktop">{toc.desktop}</h2>
+      <p>
+        CloudCC には macOS、Windows、Linux 向けのアプリもあります。バックグラウンドサービスの上で動く、ネイティブウィンドウとトレイアイコンです。<a href="/ja/download/">ダウンロードページ</a>から入手できます。
+      </p>
+      <ul>
+        <li><strong>CloudCC がまだない場合:</strong> アプリが内蔵の CloudCC でバックグラウンドサービスをインストールし、自身のウィンドウでセットアップを開きます。Node.js は不要です。</li>
+        <li><strong>npm で CloudCC をインストール済みの場合:</strong> アプリが動作中のサービスを見つけて接続します。</li>
+        <li><strong>ウィンドウを閉じても</strong> CloudCC はトレイ (macOS ではメニューバー) に残るので、スマートフォンから引き続きアクセスできます。</li>
+      </ul>
+      <h3>初回起動</h3>
+      <p>アプリはまだ署名されていないため、開く前にシステムが一度だけ確認します。</p>
+      <ul>
+        <li><strong>macOS:</strong> 「アプリケーション」の CloudCC を右クリック ›「開く」を選び、もう一度「開く」をクリックします。または一度開いてから「システム設定」›「プライバシーとセキュリティ」›「このまま開く」をクリックします。</li>
+        <li><strong>Windows:</strong> SmartScreen に「Windows によって PC が保護されました」と表示されたら、「詳細情報」›「実行」をクリックします。</li>
+        <li><strong>Linux:</strong> AppImage に実行権限を付けて (<code>chmod +x CloudCC-linux-x86_64.AppImage</code>) 起動するか、deb をインストールします (<code>sudo apt install ./CloudCC-linux-amd64.deb</code>)。</li>
+      </ul>
 
       <h2 id="first-run">{toc['first-run']}</h2>
       <p>
