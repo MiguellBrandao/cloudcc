@@ -1,5 +1,5 @@
 import { shortPath } from '../../lib/format';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import {
   Brain, Check, ChevronDown, ChevronRight, CircleStop, File as FileIcon, Image as ImageIcon, Pencil, ShieldAlert, ShieldCheck, Terminal, TriangleAlert,
 } from 'lucide-react';
@@ -83,8 +83,8 @@ function AgentCard({ block, result }: { block: Extract<Block, { type: 'tool_use'
     <div className="text-[13.5px] min-w-0">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={ROW}>
         <span className="w-[15px] inline-flex justify-center shrink-0"><AgentDot state={state} className="!w-2 !h-2 ring-[3px] ring-bg bg-clip-padding" /></span>
-        <span className="shrink-0 font-semibold text-fg">Agent</span>
-        <span className="text-soft truncate min-w-0">{description}</span>
+        <span className="shrink-0 text-muted">Agent</span>
+        <span className="font-semibold text-fg truncate min-w-0">{description}</span>
         <span className={cx('flex-1 min-w-0 truncate text-right text-[12px]', state === 'running' ? 'text-muted font-mono' : state === 'finished' ? 'text-dim tabular-nums' : 'text-del')} title={right}>
           {state === 'failed' ? 'Failed' : state === 'stopped' ? `Stopped${right ? ` · ${right}` : ''}` : right}
         </span>
@@ -116,8 +116,8 @@ function AgentCard({ block, result }: { block: Extract<Block, { type: 'tool_use'
 
 // One look for every tool call, like the VS Code extension: a quiet row with a status dot, the tool name and
 // what it does; the details open in a light block underneath.
-const ROW = 'group w-full flex items-center gap-2 py-1 min-h-[30px] rounded-md bg-transparent border-0 text-left text-soft hover:text-fg';
-const BODY = 'ml-[23px] mt-1 mb-1 rounded-lg border border-line bg-sunken overflow-hidden';
+const ROW = 'group w-full flex items-center gap-2 min-h-[24px] bg-transparent border-0 p-0 text-left text-soft';
+const BODY = 'ml-[23px] mt-2 rounded-lg border border-line bg-sunken overflow-hidden';
 const LABEL = 'text-[10.5px] uppercase tracking-[.08em] text-dim mb-1 font-sans';
 
 function MoreBtn({ open, more, onClick }: { open: boolean; more: number; onClick: () => void }) {
@@ -128,15 +128,26 @@ function MoreBtn({ open, more, onClick }: { open: boolean; more: number; onClick
   );
 }
 
-/** Text clamped to a few lines with a "N more lines" toggle. */
+/** Text clamped to a few visual lines (wrapped lines count too) with a "more" toggle. */
 function Clamp({ text, lines, className }: { text: string; lines: number; className?: string }) {
   const [full, setFull] = useState(false);
+  const [over, setOver] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
   const all = text.split('\n');
-  const long = all.length > lines;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el && !full) setOver(el.scrollHeight > el.clientHeight + 2);
+  }, [text, full]);
+  const hidden = all.length - lines;
   return (
     <>
-      <div className={cx('whitespace-pre-wrap break-all', className, full && 'max-h-[420px] overflow-y-auto')}>{long && !full ? all.slice(0, lines).join('\n') : text}</div>
-      {long && <MoreBtn open={full} more={all.length - lines} onClick={() => setFull((v) => !v)} />}
+      <div ref={ref} className={cx('whitespace-pre-wrap break-all', className, full ? 'max-h-[420px] overflow-y-auto' : 'overflow-hidden')}
+        style={full ? undefined : { maxHeight: `${lines * 1.625}em` }}>{text}</div>
+      {(over || full) && (
+        <button type="button" onClick={() => setFull((v) => !v)} className="mt-1 p-0 border-0 bg-transparent text-[12px] font-sans text-muted hover:text-fg">
+          {full ? 'Show less' : hidden > 0 ? `${hidden} more line${hidden === 1 ? '' : 's'}` : 'Show more'}
+        </button>
+      )}
     </>
   );
 }
@@ -145,6 +156,8 @@ function PlainToolCard({ block, result }: { block: Extract<Block, { type: 'tool_
   const isEdit = /edit/i.test(block.name) && (block.input.old_string !== undefined || Array.isArray(block.input.edits));
   const isTodo = block.name === 'TodoWrite' && Array.isArray(block.input.todos);
   const isBash = block.name === 'Bash';
+  const filePath = str(block.input.file_path || block.input.notebook_path);
+  const isFile = !!filePath && !isEdit;
   const [open, setOpen] = useState(isTodo);
   const summary = toolSummary(block.name, block.input);
   const description = isBash ? str(block.input.description) : '';
@@ -152,25 +165,30 @@ function PlainToolCard({ block, result }: { block: Extract<Block, { type: 'tool_
   const removed = isEdit ? (Array.isArray(block.input.edits) ? (block.input.edits as { old_string?: string }[]).reduce((a, e) => a + lineCount(str(e.old_string)), 0) : lineCount(str(block.input.old_string))) : 0;
   const pending = !result;
   const blocked = !!result?.isError && DENIED.test(result.content);
+  const failed = !!result?.isError && !blocked;
   const name = block.name.startsWith('mcp__') ? block.name.split('__').slice(-1)[0] : block.name;
   const output = result?.content ? (result.content.length > 8000 ? result.content.slice(0, 8000) + '\n… (truncated)' : result.content) : '';
+  // Bash shows its command and output straight away, like the VS Code extension; other tools open on click
+  const showBody = isBash || open;
+  const file = isFile ? splitPath(rel(filePath)) : null;
   return (
-    <div className="text-[13.5px] min-w-0">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={ROW} title={block.name}>
+    <div className="text-[14px] min-w-0">
+      <button type="button" onClick={() => !isBash && setOpen((v) => !v)} aria-expanded={showBody} className={cx(ROW, isBash && 'cursor-default')} title={block.name}>
         <span className="w-[15px] inline-flex justify-center shrink-0">
-          <span className={cx('w-2 h-2 rounded-full ring-[3px] ring-bg', blocked ? 'bg-accent' : result?.isError ? 'bg-del' : pending ? 'border-2 border-accent bg-bg animate-pulse' : 'bg-ok')} />
+          <span className={cx('w-2 h-2 rounded-full ring-[3px] ring-bg', blocked ? 'bg-accent' : failed ? 'bg-del' : pending ? 'border-2 border-accent bg-bg animate-pulse' : 'bg-ok')} />
         </span>
-        <span className="shrink-0 font-semibold text-fg">{name}</span>
-        {description
-          ? <span className="text-soft truncate min-w-0">{description}</span>
-          : <span className="font-mono text-[12.5px] text-muted truncate min-w-0">{summary}</span>}
+        <span className="shrink-0 text-muted">{name}</span>
+        {description ? <span className="font-semibold text-fg truncate min-w-0">{description}</span>
+          : file ? <span className="truncate min-w-0"><span className="text-info">{file.name}</span>{file.dir && <span className="text-dim text-[12.5px] ml-2">{file.dir}</span>}</span>
+            : <span className="font-mono text-[12.5px] text-soft truncate min-w-0">{summary}</span>}
         <span className="flex-1" />
-        {blocked && <span className="shrink-0 text-[11px] text-accent border border-accent-line rounded px-1.5">Blocked</span>}
+        {blocked && <span className="shrink-0 text-[11.5px] text-accent bg-accent-bg rounded-md px-2 py-0.5">Blocked</span>}
+        {failed && <span className="shrink-0 text-[11.5px] text-del bg-danger-bg rounded-md px-2 py-0.5">Failed</span>}
         {isEdit && <span className="shrink-0 whitespace-nowrap font-mono text-[12px]"><span className="text-ok">+{added}</span> <span className="text-danger">−{removed}</span></span>}
-        <ChevronRight size={14} className={cx('shrink-0 text-dim transition-transform', open ? 'rotate-90' : 'opacity-0 group-hover:opacity-100')} />
+        {!isBash && <ChevronRight size={14} className={cx('shrink-0 text-dim transition-transform', open ? 'rotate-90' : 'opacity-0 group-hover:opacity-100')} />}
       </button>
-      {open && (
-        <div className={cx(BODY, 'font-mono text-[12px]')}>
+      {showBody && (
+        <div className={cx(BODY, 'font-mono text-[12.5px]')}>
           {isEdit ? <EditDiff input={block.input} /> : isTodo ? (
             <ul className="list-none m-0 px-3 py-2.5 flex flex-col gap-1.5 font-sans text-[13px]">
               {(block.input.todos as { content?: string; status?: string }[]).map((t, i) => (
@@ -180,19 +198,24 @@ function PlainToolCard({ block, result }: { block: Extract<Block, { type: 'tool_
               ))}
             </ul>
           ) : isBash ? (
-            <div className="px-3 py-2 text-fg leading-relaxed"><Clamp text={'$ ' + str(block.input.command)} lines={4} /></div>
+            <div className="px-3.5 py-2.5 text-fg leading-relaxed"><Clamp text={'$ ' + str(block.input.command)} lines={3} /></div>
           ) : (
-            <div className="px-3 py-2 text-soft leading-relaxed"><Clamp text={inputText(block.input)} lines={6} /></div>
+            <div className="px-3.5 py-2.5 text-soft leading-relaxed"><Clamp text={inputText(block.input)} lines={6} /></div>
           )}
           {output && !isTodo && (
-            <div className={cx('px-3 py-2 border-t border-line leading-relaxed', result?.isError ? 'text-del bg-danger-bg' : 'text-muted')}>
-              <Clamp text={output} lines={8} />
+            <div className={cx('px-3.5 py-2.5 border-t border-line leading-relaxed', result?.isError ? 'text-del' : 'text-muted')}>
+              <Clamp text={output} lines={isBash ? 5 : 8} />
             </div>
           )}
         </div>
       )}
     </div>
   );
+}
+
+function splitPath(p: string) {
+  const i = p.lastIndexOf('/');
+  return i < 0 ? { name: p, dir: '' } : { name: p.slice(i + 1), dir: p.slice(0, i) };
 }
 
 /** Tool input as "key: value" lines, short values first. */
@@ -277,7 +300,7 @@ export function MessageList({ messages, streamingId }: { messages: ChatMessage[]
 }
 
 // vertical centre of each kind's first line, where its dot sits
-const DOT_Y: Record<TurnItem['kind'], number> = { text: 12, thinking: 10, tool: 15, notice: 9 };
+const DOT_Y: Record<TurnItem['kind'], number> = { text: 12, thinking: 10, tool: 12, notice: 9 };
 
 function Timeline({ items }: { items: TurnItem[] }) {
   return (
@@ -286,7 +309,7 @@ function Timeline({ items }: { items: TurnItem[] }) {
       {items.map((it, i) => {
         const y = DOT_Y[it.kind];
         const prev = items[i - 1];
-        const gap = i === 0 ? 0 : it.kind === 'tool' && (prev.kind === 'tool' || prev.kind === 'thinking') ? 0 : it.kind === 'notice' ? 4 : 10;
+        const gap = i === 0 ? 0 : it.kind === 'notice' || prev.kind === 'notice' ? 8 : 16;
         return (
           <div key={it.key} className="relative min-w-0" style={{ marginTop: gap }}>
             {/* the line starts at the first dot and stops at the last one */}
