@@ -82,7 +82,7 @@ function AgentCard({ block, result }: { block: Extract<Block, { type: 'tool_use'
   return (
     <div className="text-[13.5px] min-w-0">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={ROW}>
-        <span className="w-[15px] inline-flex justify-center shrink-0"><AgentDot state={state} className="!w-2 !h-2" /></span>
+        <span className="w-[15px] inline-flex justify-center shrink-0"><AgentDot state={state} className="!w-2 !h-2 ring-[3px] ring-bg bg-clip-padding" /></span>
         <span className="shrink-0 font-semibold text-fg">Agent</span>
         <span className="text-soft truncate min-w-0">{description}</span>
         <span className={cx('flex-1 min-w-0 truncate text-right text-[12px]', state === 'running' ? 'text-muted font-mono' : state === 'finished' ? 'text-dim tabular-nums' : 'text-del')} title={right}>
@@ -158,7 +158,7 @@ function PlainToolCard({ block, result }: { block: Extract<Block, { type: 'tool_
     <div className="text-[13.5px] min-w-0">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={ROW} title={block.name}>
         <span className="w-[15px] inline-flex justify-center shrink-0">
-          <span className={cx('w-2 h-2 rounded-full', blocked ? 'bg-accent' : result?.isError ? 'bg-del' : pending ? 'border-2 border-accent animate-pulse' : 'bg-ok')} />
+          <span className={cx('w-2 h-2 rounded-full ring-[3px] ring-bg', blocked ? 'bg-accent' : result?.isError ? 'bg-del' : pending ? 'border-2 border-accent bg-bg animate-pulse' : 'bg-ok')} />
         </span>
         <span className="shrink-0 font-semibold text-fg">{name}</span>
         {description
@@ -225,51 +225,81 @@ function NoticeLine({ tone, text }: { tone: 'info' | 'warn' | 'error'; text: str
 
 const DENIED = /denied|doesn't want|does not want|rejected|Interrupted by the user|blocked/i;
 
+type TurnItem = { key: string; kind: 'text' | 'thinking' | 'tool' | 'notice'; node: React.ReactNode };
+
 export function MessageList({ messages, streamingId }: { messages: ChatMessage[]; streamingId?: string }) {
   const results = new Map<string, ToolResult>();
   for (const m of messages) for (const b of m.blocks) if (b.type === 'tool_result') results.set(b.toolUseId, b);
 
+  // Claude's side of the conversation is grouped into turns (everything between two user messages) and drawn as one
+  // timeline, like the VS Code extension: a dot per step and a line that runs from the first step to the answer.
+  const out: React.ReactNode[] = [];
+  let turn: TurnItem[] = [];
+  const flush = () => { if (turn.length) out.push(<Timeline key={'t-' + turn[0].key} items={turn} />); turn = []; };
+
+  for (const m of messages) {
+    if (m.role === 'system') {
+      const notices = m.blocks.filter((b): b is Extract<Block, { type: 'notice' }> => b.type === 'notice');
+      if (notices.length) { notices.forEach((n, i) => turn.push({ key: m.id + i, kind: 'notice', node: <NoticeLine tone={n.tone} text={n.text} /> })); continue; }
+      const lines = m.blocks.map((b) => (b.type === 'text' ? b.text.trim() : '')).filter(Boolean);
+      if (lines.length) turn.push({ key: m.id, kind: 'notice', node: (
+        <div className="flex flex-col gap-0.5">
+          {lines.map((t, i) => <div key={i} className="flex items-center gap-2 text-[12.5px] text-dim pl-1"><span className="font-mono select-none">⎿</span><span className="truncate min-w-0">{t}</span></div>)}
+        </div>
+      ) });
+      continue;
+    }
+    if (m.role === 'user') {
+      const raw = m.blocks.filter((b): b is Extract<Block, { type: 'text' }> => b.type === 'text').map((b) => b.text.trim()).join(' ');
+      if (/^\[Request interrupted by user/.test(raw)) { turn.push({ key: m.id, kind: 'notice', node: <NoticeLine tone="info" text="Interrupted. Tell Claude what to do instead." /> }); continue; }
+      const texts = m.blocks.filter((b): b is Extract<Block, { type: 'text' }> => b.type === 'text').map((b) => cleanUserText(b.text)).filter(Boolean) as string[];
+      const imgs = m.blocks.filter((b): b is Extract<Block, { type: 'image' }> => b.type === 'image');
+      const files = m.blocks.filter((b): b is Extract<Block, { type: 'file' }> => b.type === 'file');
+      if (!texts.length && !imgs.length && !files.length) continue;
+      flush();
+      out.push(
+        <div key={m.id} className="self-end max-w-[85%] bg-raised rounded-[14px] px-4 py-3 text-[15px] leading-relaxed whitespace-pre-wrap break-words">
+          {texts.join('\n')}
+          {(imgs.length > 0 || files.length > 0) && <AttachmentChips imgs={imgs} files={files} spaced={texts.length > 0} />}
+        </div>,
+      );
+      continue;
+    }
+    m.blocks.forEach((b, i) => {
+      const key = m.id + ':' + i;
+      if (b.type === 'text' && b.text.trim()) turn.push({ key, kind: 'text', node: <div className="text-[15px] leading-relaxed min-w-0"><Markdown text={b.text} /></div> });
+      else if (b.type === 'thinking' && b.text.trim()) turn.push({ key, kind: 'thinking', node: <Thinking text={b.text} live={streamingId === m.id && i === m.blocks.length - 1} /> });
+      else if (b.type === 'tool_use') turn.push({ key: b.id, kind: 'tool', node: <ToolCard block={b} result={results.get(b.id)} /> });
+    });
+  }
+  flush();
+  return <>{out}</>;
+}
+
+// vertical centre of each kind's first line, where its dot sits
+const DOT_Y: Record<TurnItem['kind'], number> = { text: 12, thinking: 10, tool: 15, notice: 9 };
+
+function Timeline({ items }: { items: TurnItem[] }) {
   return (
-    <>
-      {messages.map((m) => {
-        if (m.role === 'system') {
-          const notices = m.blocks.filter((b): b is Extract<Block, { type: 'notice' }> => b.type === 'notice');
-          if (notices.length) return notices.map((n, i) => <NoticeLine key={m.id + i} tone={n.tone} text={n.text} />);
-          const lines = m.blocks.map((b) => (b.type === 'text' ? b.text.trim() : '')).filter(Boolean);
-          return lines.length ? (
-            <div key={m.id} className="flex flex-col gap-0.5">
-              {lines.map((t, i) => <div key={i} className="flex items-center gap-2 text-[12.5px] text-dim pl-1"><span className="font-mono select-none">⎿</span><span className="truncate min-w-0">{t}</span></div>)}
-            </div>
-          ) : null;
-        }
-        if (m.role === 'user') {
-          const raw = m.blocks.filter((b): b is Extract<Block, { type: 'text' }> => b.type === 'text').map((b) => b.text.trim()).join(' ');
-          if (/^\[Request interrupted by user/.test(raw)) return <NoticeLine key={m.id} tone="info" text="Interrupted. Tell Claude what to do instead." />;
-          const texts = m.blocks.filter((b): b is Extract<Block, { type: 'text' }> => b.type === 'text').map((b) => cleanUserText(b.text)).filter(Boolean) as string[];
-          const imgs = m.blocks.filter((b): b is Extract<Block, { type: 'image' }> => b.type === 'image');
-          const files = m.blocks.filter((b): b is Extract<Block, { type: 'file' }> => b.type === 'file');
-          if (!texts.length && !imgs.length && !files.length) return null;
-          return (
-            <div key={m.id} className="self-end max-w-[85%] bg-raised rounded-[14px] px-4 py-3 text-[15px] leading-relaxed whitespace-pre-wrap break-words">
-              {texts.join('\n')}
-              {(imgs.length > 0 || files.length > 0) && <AttachmentChips imgs={imgs} files={files} spaced={texts.length > 0} />}
-            </div>
-          );
-        }
-        // a message that is only tool calls sits close to its neighbours, like one list of steps
-        const onlyTools = m.blocks.every((b) => b.type === 'tool_use' || b.type === 'tool_result' || (b.type === 'text' && !b.text.trim()) || (b.type === 'thinking' && !b.text.trim()));
+    <div className="relative flex flex-col min-w-0">
+      {items.length > 1 && <span aria-hidden className="absolute left-[7px] top-0 bottom-0 w-px bg-line2" />}
+      {items.map((it, i) => {
+        const y = DOT_Y[it.kind];
+        const prev = items[i - 1];
+        const gap = i === 0 ? 0 : it.kind === 'tool' && (prev.kind === 'tool' || prev.kind === 'thinking') ? 0 : it.kind === 'notice' ? 4 : 10;
         return (
-          <div key={m.id} className={cx('flex flex-col text-[15px] leading-relaxed min-w-0', onlyTools ? 'gap-0 -my-[7px]' : 'gap-3')}>
-            {m.blocks.map((b, i) => {
-              if (b.type === 'text') return b.text.trim() ? <Markdown key={i} text={b.text} /> : null;
-              if (b.type === 'thinking') return b.text.trim() ? <Thinking key={i} text={b.text} live={streamingId === m.id && i === m.blocks.length - 1} /> : null;
-              if (b.type === 'tool_use') return <ToolCard key={b.id} block={b} result={results.get(b.id)} />;
-              return null;
-            })}
+          <div key={it.key} className="relative min-w-0" style={{ marginTop: gap }}>
+            {/* the line starts at the first dot and stops at the last one */}
+            {i === 0 && <span aria-hidden className="absolute left-0 top-0 w-[15px] bg-bg" style={{ height: y }} />}
+            {i === items.length - 1 && <span aria-hidden className="absolute left-0 bottom-0 w-[15px] bg-bg" style={{ top: y }} />}
+            {(it.kind === 'text' || it.kind === 'thinking') && (
+              <span aria-hidden className="absolute left-[4px] w-[7px] h-[7px] rounded-full bg-muted ring-[3px] ring-bg z-[1]" style={{ top: y - 3.5 }} />
+            )}
+            <div className={cx('relative min-w-0', it.kind !== 'tool' && 'pl-[23px]')}>{it.node}</div>
           </div>
         );
       })}
-    </>
+    </div>
   );
 }
 
