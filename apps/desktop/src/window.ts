@@ -1,0 +1,227 @@
+// The app window: the CloudCC web app from the local engine, and a small start screen while the engine starts.
+import fs from 'node:fs';
+import path from 'node:path';
+import { app, BrowserWindow, ipcMain, screen, session, shell, type Rectangle } from 'electron';
+import { enginePort } from './config';
+import { currentLang } from './i18n';
+
+let win: BrowserWindow | undefined;
+let quitting = false;
+let onAction: (name: string) => void = () => {};
+let onCreated: () => void = () => {};
+
+export const setQuitting = () => (quitting = true);
+export const isQuitting = () => quitting;
+export const mainWindow = () => win;
+export function onSplashAction(fn: (name: string) => void) {
+  onAction = fn;
+}
+/** Called when the window had to be created again (it was destroyed), so it can load the right page. */
+export function onWindowRecreated(fn: () => void) {
+  onCreated = fn;
+}
+
+const assets = () => path.join(__dirname, '..', 'assets');
+const splashFile = () => path.join(assets(), 'splash.html');
+
+/** Only the local engine loads inside the window (both spellings of loopback). */
+export function isEngineUrl(raw: string): boolean {
+  try {
+    const u = new URL(raw);
+    return u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1') && Number(u.port) === enginePort();
+  } catch {
+    return false;
+  }
+}
+
+function isSplashUrl(raw: string) {
+  try {
+    const u = new URL(raw);
+    return u.protocol === 'file:' && path.resolve(decodeURIComponent(u.pathname)) === path.resolve(splashFile());
+  } catch {
+    return false;
+  }
+}
+
+function openExternal(raw: string) {
+  try {
+    const u = new URL(raw);
+    if (u.protocol === 'https:' || u.protocol === 'http:' || u.protocol === 'mailto:') void shell.openExternal(u.toString());
+  } catch {
+    /* not a URL */
+  }
+}
+
+// ---------------- size and position ----------------
+
+interface WindowState extends Partial<Rectangle> {
+  maximized?: boolean;
+}
+const stateFile = () => path.join(app.getPath('userData'), 'window-state.json');
+
+function loadState(): WindowState {
+  try {
+    const s = JSON.parse(fs.readFileSync(stateFile(), 'utf8')) as WindowState;
+    if (s.x !== undefined && s.y !== undefined && s.width && s.height) {
+      // Forget a position on a display that is gone.
+      const area = screen.getDisplayMatching(s as Rectangle).workArea;
+      const visible = s.x < area.x + area.width && s.x + s.width > area.x && s.y < area.y + area.height && s.y + s.height > area.y;
+      if (!visible) return { width: s.width, height: s.height, maximized: s.maximized };
+    }
+    return s;
+  } catch {
+    return {};
+  }
+}
+
+function saveState(w: BrowserWindow) {
+  try {
+    const b = w.getNormalBounds();
+    fs.mkdirSync(path.dirname(stateFile()), { recursive: true });
+    fs.writeFileSync(stateFile(), JSON.stringify({ ...b, maximized: w.isMaximized() }));
+  } catch {
+    /* not important */
+  }
+}
+
+// ---------------- the window ----------------
+
+export function createWindow(show: boolean): BrowserWindow {
+  const s = loadState();
+  const w = new BrowserWindow({
+    x: s.x,
+    y: s.y,
+    width: s.width ?? 1280,
+    height: s.height ?? 820,
+    minWidth: 380,
+    minHeight: 520,
+    show: false,
+    title: 'CloudCC',
+    backgroundColor: '#0C0D0F',
+    icon: process.platform === 'linux' ? path.join(assets(), 'icon.png') : undefined,
+    autoHideMenuBar: process.platform !== 'darwin',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      webviewTag: false,
+      spellcheck: true,
+      // Keep chats, timers and notifications alive while the window is hidden in the tray.
+      backgroundThrottling: false,
+    },
+  });
+  win = w;
+  if (s.maximized) w.maximize();
+
+  w.once('ready-to-show', () => {
+    if (show) w.show();
+  });
+
+  let saveTimer: NodeJS.Timeout | undefined;
+  const queueSave = () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => saveState(w), 400);
+  };
+  w.on('resize', queueSave);
+  w.on('move', queueSave);
+
+  // Closing the window keeps the app (and the engine) running in the tray or menu bar.
+  w.on('close', (e) => {
+    saveState(w);
+    if (quitting) return;
+    e.preventDefault();
+    if (w.isFullScreen()) {
+      w.once('leave-full-screen', () => w.hide());
+      w.setFullScreen(false);
+    } else {
+      w.hide();
+    }
+    if (process.platform === 'darwin') app.dock?.hide();
+  });
+  w.on('closed', () => {
+    if (win === w) win = undefined;
+  });
+
+  const wc = w.webContents;
+  // Links to anything but the engine open in the default browser.
+  wc.setWindowOpenHandler(({ url }) => {
+    if (isEngineUrl(url)) {
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          backgroundColor: '#0C0D0F',
+          autoHideMenuBar: true,
+          webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+        },
+      };
+    }
+    openExternal(url);
+    return { action: 'deny' };
+  });
+  const guard = (e: Electron.Event, url: string) => {
+    if (isEngineUrl(url) || isSplashUrl(url)) return;
+    e.preventDefault();
+    openExternal(url);
+  };
+  wc.on('will-navigate', guard);
+  wc.on('will-redirect', guard);
+  return w;
+}
+
+export function showWindow() {
+  let w = win;
+  if (!w) {
+    w = createWindow(true);
+    onCreated();
+  }
+  if (process.platform === 'darwin') void app.dock?.show();
+  if (w.isMinimized()) w.restore();
+  w.show();
+  w.focus();
+}
+
+export interface SplashOptions {
+  title: string;
+  hint?: string;
+  busy?: boolean;
+  action?: { name: 'resume' | 'retry'; label: string };
+}
+
+export async function showSplash(o: SplashOptions) {
+  const w = win;
+  if (!w) return;
+  const query: Record<string, string> = { title: o.title, lang: currentLang() };
+  if (o.hint) query.hint = o.hint;
+  if (o.busy) query.busy = '1';
+  if (o.action) {
+    query.action = o.action.name;
+    query.label = o.action.label;
+  }
+  await w.loadFile(splashFile(), { query }).catch(() => {});
+}
+
+export async function loadEngine(pathAndQuery = '/') {
+  const w = win;
+  if (!w) return;
+  await w.loadURL(`http://localhost:${enginePort()}${pathAndQuery}`).catch(() => {});
+}
+
+export const showingEngine = () => !!win && isEngineUrl(win.webContents.getURL());
+
+// ---------------- permissions and the preload bridge ----------------
+
+export function setupSession() {
+  const allowed = new Set(['notifications', 'clipboard-sanitized-write', 'clipboard-read', 'fullscreen']);
+  session.defaultSession.setPermissionRequestHandler((wc, permission, done) => {
+    done(isEngineUrl(wc.getURL()) && allowed.has(permission));
+  });
+  session.defaultSession.setPermissionCheckHandler((wc, permission) => !!wc && isEngineUrl(wc.getURL()) && allowed.has(permission));
+
+  ipcMain.on('cloudcc:focus', (e) => {
+    if (isEngineUrl(e.senderFrame?.url ?? '')) showWindow();
+  });
+  ipcMain.on('cloudcc:action', (e, name: unknown) => {
+    if (isSplashUrl(e.senderFrame?.url ?? '') && (name === 'resume' || name === 'retry')) onAction(name);
+  });
+}

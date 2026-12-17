@@ -22,6 +22,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter cloudcc typecheck
+      - run: pnpm --filter cloudcc-desktop typecheck
       - run: pnpm --filter cloudcc build
       - name: CLI smoke test
         run: node packages/cloudcc/dist/cli.js --version

@@ -1,0 +1,93 @@
+name: Desktop release
+
+# Builds the CloudCC desktop app for macOS, Windows and Linux when a tag like `desktop-v0.2.0` is pushed, and attaches
+# the installers (plus the latest*.yml files the auto-updater reads) to a draft GitHub Release. Publishing the draft
+# is a manual step. The tag must match apps/desktop/package.json "version".
+
+on:
+  push:
+    tags: ['desktop-v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing desktop-v* tag to build
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  release:
+    name: Draft release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: Check the tag matches the app version
+        run: |
+          version=$(node -p "require('./apps/desktop/package.json').version")
+          if [ "desktop-v$version" != "$TAG" ]; then
+            echo "::error::Tag $TAG does not match apps/desktop/package.json version $version"
+            exit 1
+          fi
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --draft --title "CloudCC desktop ${TAG#desktop-v}" \
+              --notes "CloudCC for macOS, Windows and Linux. Unsigned build: see the README for the first launch."
+          fi
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: release
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # One job for both Mac architectures, so electron-builder writes a single latest-mac.yml for the updater.
+          - name: macOS
+            os: macos-latest
+            args: --mac --arm64 --x64
+          - name: Windows
+            os: windows-latest
+            args: --win --x64
+          - name: Linux
+            os: ubuntu-latest
+            args: --linux --x64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter cloudcc build
+      - run: pnpm --filter cloudcc-desktop build:main
+      - name: Package
+        working-directory: apps/desktop
+        env:
+          # Unsigned: no certificate lookup on macOS ("-" in electron-builder.yml signs ad hoc).
+          # To sign, add CSC_LINK / CSC_KEY_PASSWORD (and APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID for
+          # notarization) as secrets, pass them here, and set CLOUDCC_MAC_SIGNED=1 for the build:main step.
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: pnpm exec electron-builder ${{ matrix.args }} --publish never
+      - name: Upload to the draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(apps/desktop/release/*.dmg apps/desktop/release/*.zip apps/desktop/release/*.exe \
+                 apps/desktop/release/*.AppImage apps/desktop/release/*.deb \
+                 apps/desktop/release/*.blockmap apps/desktop/release/latest*.yml)
+          gh release upload "$TAG" "${files[@]}" --clobber

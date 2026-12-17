@@ -7,6 +7,8 @@
     "build": "pnpm --filter cloudcc build",
     "site:dev": "pnpm --filter cloudcc-site dev",
     "site:build": "pnpm --filter cloudcc-site build",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "desktop:dev": "pnpm --filter cloudcc-desktop dev",
+    "desktop:build": "pnpm --filter cloudcc-desktop dist"
   }
 }

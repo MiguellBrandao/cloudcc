@@ -122,14 +122,38 @@ async function stableCliPath(): Promise<string> {
 
 const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+/**
+ * Extra environment the service keeps. The CloudCC desktop app runs the engine with its own runtime
+ * (Electron's Node, ELECTRON_RUN_AS_NODE=1) through a small launcher, and says so with CLOUDCC_SERVICE_EXEC and
+ * CLOUDCC_SERVICE_ENTRY. They stay in the service definition so a reinstall from inside the service (Settings)
+ * writes the same thing again.
+ */
+function serviceEnv(): Record<string, string> {
+  const env: Record<string, string> = {};
+  if (process.versions.electron) env.ELECTRON_RUN_AS_NODE = '1';
+  for (const k of ['CLOUDCC_HOME', 'CLOUDCC_SERVICE_EXEC', 'CLOUDCC_SERVICE_ENTRY']) {
+    const v = process.env[k];
+    if (v) env[k] = v;
+  }
+  return env;
+}
+
+/** Marker of a service installed by the desktop app: its launcher file name. */
+export const DESKTOP_LAUNCHER = 'desktop-engine.mjs';
+
 export async function installService() {
-  const cli = await stableCliPath();
-  const node = process.execPath;
+  if (process.env.CLOUDCC_NO_SERVICE) throw new Error('The background service is turned off for this run (CLOUDCC_NO_SERVICE).');
+  const cli = process.env.CLOUDCC_SERVICE_ENTRY || (await stableCliPath());
+  const node = process.env.CLOUDCC_SERVICE_EXEC || process.execPath;
+  const extra = serviceEnv();
   fs.mkdirSync(logDir, { recursive: true });
   const m = serviceManager();
   if (m === 'launchd') {
     fs.mkdirSync(path.dirname(plistPath), { recursive: true });
     const envPath = process.env.PATH ?? '/usr/bin:/bin';
+    const extraXml = Object.entries(extra)
+      .map(([k, v]) => `<key>${xml(k)}</key><string>${xml(v)}</string>`)
+      .join('');
     fs.writeFileSync(
       plistPath,
       `<?xml version="1.0" encoding="UTF-8"?>
@@ -140,7 +164,7 @@ export async function installService() {
   <key>ProgramArguments</key>
   <array><string>${xml(node)}</string><string>${xml(cli)}</string><string>start</string><string>--no-open</string></array>
   <key>EnvironmentVariables</key>
-  <dict><key>CLOUDCC_SERVICE</key><string>1</string><key>PATH</key><string>${xml(envPath)}</string></dict>
+  <dict><key>CLOUDCC_SERVICE</key><string>1</string><key>PATH</key><string>${xml(envPath)}</string>${extraXml}</dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
   <key>ThrottleInterval</key><integer>10</integer>
@@ -155,6 +179,9 @@ export async function installService() {
     await run('launchctl', ['bootstrap', `gui/${uid}`, plistPath]);
   } else if (m === 'systemd') {
     fs.mkdirSync(path.dirname(unitPath), { recursive: true });
+    const extraLines = Object.entries(extra)
+      .map(([k, v]) => `Environment="${k}=${v}"\n`)
+      .join('');
     fs.writeFileSync(
       unitPath,
       `[Unit]
@@ -165,7 +192,7 @@ After=network-online.target
 ExecStart="${node}" "${cli}" start --no-open
 Environment=CLOUDCC_SERVICE=1
 Environment=PATH=${process.env.PATH ?? '/usr/bin:/bin'}
-Restart=always
+${extraLines}Restart=always
 RestartSec=5
 
 [Install]
@@ -174,19 +201,107 @@ WantedBy=default.target
     );
     await run('systemctl', ['--user', 'daemon-reload']);
     await run('systemctl', ['--user', 'enable', '--now', 'cloudcc.service']);
+    // A reinstall over a running unit (not from inside it) must pick up the new definition.
+    if (!process.env.CLOUDCC_SERVICE) await run('systemctl', ['--user', 'restart', 'cloudcc.service']).catch(() => {});
     await run('loginctl', ['enable-linger', os.userInfo().username]).catch(() => {});
   } else {
     fs.mkdirSync(DATA_DIR, { recursive: true });
-    fs.writeFileSync(
-      vbsPath,
-      `Set sh = CreateObject("WScript.Shell")\r\nsh.Environment("PROCESS")("CLOUDCC_SERVICE") = "1"\r\nsh.Run """${node}"" ""${cli}"" start --no-open", 0, False\r\n`,
-    );
+    const vbsEnv = Object.entries({ CLOUDCC_SERVICE: '1', ...extra })
+      .map(([k, v]) => `sh.Environment("PROCESS")("${k}") = "${v.replace(/"/g, '""')}"\r\n`)
+      .join('');
+    fs.writeFileSync(vbsPath, `Set sh = CreateObject("WScript.Shell")\r\n${vbsEnv}sh.Run """${node}"" ""${cli}"" start --no-open", 0, False\r\n`);
     await run('schtasks', ['/Create', '/TN', 'CloudCC', '/TR', `wscript.exe "${vbsPath}"`, '/SC', 'ONLOGON', '/RL', 'LIMITED', '/F']);
   }
   updateConfig({ autostart: true });
 }
 
+/** Text of the service definition (plist, unit or launcher script), to tell who installed it. */
+function serviceDefinition(): string {
+  const file = { launchd: plistPath, systemd: unitPath, schtasks: vbsPath }[serviceManager()];
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch {
+    return '';
+  }
+}
+
+/** 'desktop' when the CloudCC app installed the service, 'cli' when `cloudcc service install` (npm) did. */
+export async function serviceOwner(): Promise<'desktop' | 'cli' | undefined> {
+  if (!(await serviceInstalled())) return undefined;
+  return serviceDefinition().includes(DESKTOP_LAUNCHER) ? 'desktop' : 'cli';
+}
+
+async function waitUntil(check: () => Promise<boolean>, ms: number) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (await check()) return true;
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  return false;
+}
+
+async function portAnswers(port: number) {
+  try {
+    const r = await fetch(`http://127.0.0.1:${port}/api/status`, { signal: AbortSignal.timeout(1000) });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
+/** Starts the installed service. It keeps its definition, so it also starts at the next login. */
+export async function startService() {
+  if (process.env.CLOUDCC_NO_SERVICE) throw new Error('The background service is turned off for this run (CLOUDCC_NO_SERVICE).');
+  const m = serviceManager();
+  if (m === 'launchd') {
+    const uid = process.getuid?.() ?? 501;
+    // bootstrap fails when the job is already loaded; kickstart then makes sure it runs.
+    await run('launchctl', ['bootstrap', `gui/${uid}`, plistPath]).catch(() => {});
+    await run('launchctl', ['kickstart', `gui/${uid}/${LABEL}`]).catch(() => {});
+  } else if (m === 'systemd') {
+    await run('systemctl', ['--user', 'start', 'cloudcc.service']);
+  } else {
+    await run('schtasks', ['/Run', '/TN', 'CloudCC']);
+  }
+  await waitUntil(() => portAnswers(getConfig().port), 15_000);
+}
+
+/**
+ * Stops the service until it is started again or the user logs in again. Chats and terminals running inside
+ * CloudCC stop with it. On Windows the scheduled task only launches the server, so the server is asked to quit.
+ */
+export async function stopService(shutdownRequest?: () => Promise<void>) {
+  if (process.env.CLOUDCC_NO_SERVICE) throw new Error('The background service is turned off for this run (CLOUDCC_NO_SERVICE).');
+  const m = serviceManager();
+  if (m === 'launchd') {
+    const uid = process.getuid?.() ?? 501;
+    await run('launchctl', ['bootout', `gui/${uid}/${LABEL}`]).catch(() => {});
+  } else if (m === 'systemd') {
+    await run('systemctl', ['--user', 'stop', 'cloudcc.service']);
+  } else {
+    await shutdownRequest?.().catch(() => {});
+    // Older servers have no shutdown request: end whatever listens on the port.
+    if (!(await waitUntil(async () => !(await portAnswers(getConfig().port)), 5_000))) await killPortOwnerWindows(getConfig().port);
+  }
+  await waitUntil(async () => !(await portAnswers(getConfig().port)), 10_000);
+}
+
+async function killPortOwnerWindows(port: number) {
+  try {
+    const { stdout } = await run('netstat', ['-ano', '-p', 'TCP']);
+    const pids = new Set<string>();
+    for (const line of stdout.split(/\r?\n/)) {
+      const cols = line.trim().split(/\s+/);
+      if (cols[3] === 'LISTENING' && /[:.]\d+$/.test(cols[1]) && cols[1].endsWith(`:${port}`)) pids.add(cols[4]);
+    }
+    for (const pid of pids) if (pid !== String(process.pid)) await run('taskkill', ['/PID', pid, '/T', '/F']).catch(() => {});
+  } catch {
+    /* netstat not available */
+  }
+}
+
 export async function uninstallService() {
+  if (process.env.CLOUDCC_NO_SERVICE) throw new Error('The background service is turned off for this run (CLOUDCC_NO_SERVICE).');
   const m = serviceManager();
   if (m === 'launchd') {
     const uid = process.getuid?.() ?? 501;
