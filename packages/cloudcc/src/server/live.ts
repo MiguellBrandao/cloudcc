@@ -13,8 +13,10 @@ import type {
   PermissionMode,
   MessageParams,
   NoticeCode,
+  NotifyKind,
 } from '../shared/api.js';
-import { appLive, invalidateOverview, profileById, profileIdFor } from './indexer.js';
+import { appLive, findProject, findSession, invalidateOverview, profileById, profileIdFor } from './indexer.js';
+import { notify } from './notify.js';
 import { blocksFrom, notificationId, notificationLine, notificationTask } from './transcript.js';
 import { awakeHold, awakeRelease } from './system.js';
 import { chromeArgs, entrypointFor } from './insight.js';
@@ -145,6 +147,35 @@ export class LiveSession {
     return this.sessionId ? `${this.profileId}:${this.sessionId}` : undefined;
   }
 
+  /** Tells the user's devices about this chat (they skip it when someone is looking at it). */
+  private notifyUser(kind: NotifyKind, extra: { detail?: string; code?: string; params?: MessageParams } = {}) {
+    if (!this.sessionId) return;
+    let chat: string | undefined;
+    let project: string | undefined;
+    try {
+      const s = findSession(this.profileId, this.sessionId);
+      chat = s?.title;
+      project = s?.projectId ? findProject(s.projectId)?.name : undefined;
+    } catch { /* a name is a nicety */ }
+    if (!chat || chat === 'Untitled session') chat = this.firstPrompt;
+    void notify({ kind, profileId: this.profileId, sessionId: this.sessionId, chat, project, url: `/s/${this.profileId}/${this.sessionId}?view=chat`, ...extra });
+  }
+  private firstPrompt?: string;
+  /** one error notification per turn */
+  private turnErrored = false;
+
+  /** The last text Claude wrote in this process, for the "finished" notification. */
+  private lastReply(): string | undefined {
+    for (let i = this.order.length - 1; i >= 0; i--) {
+      const m = this.messages.get(this.order[i]);
+      if (m?.role === 'user' && m.blocks.some((b) => b.type === 'text')) return undefined;
+      if (m?.role !== 'assistant') continue;
+      const text = m.blocks.filter((b) => b.type === 'text').map((b) => (b as { text: string }).text).join(' ').replace(/\s+/g, ' ').trim();
+      if (text) return text.slice(0, 200);
+    }
+    return undefined;
+  }
+
   private register() {
     const k = this.key();
     if (k) appLive.set(k, { liveId: this.liveId, profileId: this.profileId, state: this.state, waiting: this.pending.size > 0 });
@@ -185,6 +216,8 @@ export class LiveSession {
     const uuid = crypto.randomUUID() as `${string}-${string}-${string}-${string}-${string}`;
     const content = contentFor(text, attachments);
     this.emit({ kind: 'message', message: { id: uuid, role: 'user', blocks: blocksFrom(content, 'user'), ts: Date.now() } });
+    if (!this.firstPrompt && text.trim()) this.firstPrompt = text.trim().split('\n')[0].slice(0, 80);
+    this.turnErrored = false;
     this.input.push({ type: 'user', message: { role: 'user', content }, parent_tool_use_id: null, uuid });
     // a new turn: the next Stop may interrupt again
     this.lastInterruptAt = 0;
@@ -198,6 +231,10 @@ export class LiveSession {
   /** A status line in the conversation, like Claude Code shows. */
   notice(tone: 'info' | 'warn' | 'error', text: string, code?: NoticeCode, params?: MessageParams) {
     this.emit({ kind: 'message', message: { id: `notice-${crypto.randomBytes(6).toString('hex')}`, role: 'system', blocks: [{ type: 'notice', tone, text, ...(code ? { code } : {}), ...(params ? { params } : {}) }], ts: Date.now() } });
+    if (tone === 'error' && !this.turnErrored) {
+      this.turnErrored = true;
+      this.notifyUser('error', { detail: text, code, params });
+    } else if (code === 'limitWarning') this.notifyUser('usage', { code, params });
   }
 
   /** when the last interrupt landed, to quiet the error result it produces */
@@ -320,6 +357,13 @@ export class LiveSession {
       });
       this.emit(event);
       this.register();
+      if (toolName === 'AskUserQuestion') {
+        const qs = (input as { questions?: { question?: string }[] }).questions;
+        this.notifyUser('question', { detail: String(qs?.[0]?.question ?? '') });
+      } else {
+        const what = String(input.description ?? input.command ?? input.file_path ?? input.url ?? '').split('\n')[0];
+        this.notifyUser('approval', { detail: what ? `${toolName}: ${what}` : toolName });
+      }
     });
   }
 
@@ -345,6 +389,7 @@ export class LiveSession {
               const summary = launch ? `${launch.kind} "${launch.label}" ${verb}` : `Background task ${verb}`;
               const n = { taskId: m.task_id, status: m.status, summary, durationMs: m.usage?.duration_ms ?? m.duration_ms };
               this.emit({ kind: 'message', message: { id: notificationId(n), role: 'system', blocks: [{ type: 'text', text: notificationLine(n), task: notificationTask(n) }], ts: Date.now() } });
+              if (launch?.kind === 'Agent') this.notifyUser('agent', { detail: launch.label, params: { status: m.status } });
             }
             break;
           case 'stream_event': {
@@ -403,6 +448,7 @@ export class LiveSession {
             if (m.subtype === 'error_max_turns') this.notice('warn', 'Stopped: the maximum number of turns was reached.', 'maxTurns');
             else if (!justInterrupted && m.subtype !== 'success' && (m as any).is_error && errs.length && !/interrupt|abort/i.test(errs.join(' '))) this.notice('error', errs.join('\n'));
             this.setState('idle');
+            if (m.subtype === 'success' && !justInterrupted && !this.turnErrored) this.notifyUser('finished', { detail: this.lastReply() });
             break;
           }
           case 'rate_limit_event': {
@@ -424,6 +470,7 @@ export class LiveSession {
       }
       if (this.state !== 'stopped') this.stop();
     } catch (e) {
+      if (!this.turnErrored) { this.turnErrored = true; this.notifyUser('error', { detail: (e as Error).message }); }
       this.setState('error', (e as Error).message);
       this.stop();
     }

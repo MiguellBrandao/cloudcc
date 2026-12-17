@@ -1,9 +1,11 @@
 import { Passkeys } from '../components/Passkeys';
+import { NotificationsSection } from '../components/NotificationSettings';
+import { InstallRow } from '../components/InstallGuide';
 import { useIsMobile } from '../lib/useMedia';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
-  ArrowLeft, Check, ChevronDown, ChevronRight, Puzzle, Copy, ExternalLink, Gauge, Fingerprint, FolderPlus, GitBranch, GitPullRequest, Globe, KeyRound, Laptop, LogOut, Monitor, Power, RefreshCw, Server,
+  ArrowLeft, Bell, Check, ChevronDown, ChevronRight, Puzzle, Copy, ExternalLink, Gauge, Fingerprint, FolderPlus, GitBranch, GitPullRequest, Globe, KeyRound, Laptop, LogOut, Monitor, Power, RefreshCw, Server,
   Settings, ShieldCheck, Smartphone, Terminal, Users, Wifi,
 } from 'lucide-react';
 import type {
@@ -25,6 +27,7 @@ import { Badge, Button, Card, cx, ErrorNote, Loading, Modal, Notice, Spinner, Sw
 const SECTIONS = [
   { k: 'remote', icon: <Globe size={16} /> },
   { k: 'security', icon: <ShieldCheck size={16} /> },
+  { k: 'notifications', icon: <Bell size={16} /> },
   { k: 'profiles', icon: <Users size={16} /> },
   { k: 'git', icon: <GitBranch size={16} /> },
   { k: 'service', icon: <Server size={16} /> },
@@ -59,6 +62,7 @@ export function SettingsPage() {
           <span className="flex-1 min-w-0"><span className="block text-[15.5px] font-medium">{t('links.plugins')}</span><span className="block text-[13px] text-muted truncate">{t('links.pluginsDesc')}</span></span>
           <ChevronRight size={18} className="text-dim shrink-0" />
         </Link>
+        <InstallRow />
       </main>
     );
   }
@@ -86,6 +90,7 @@ export function SettingsPage() {
         <div className="flex-1 min-w-0 flex flex-col gap-4">
           {current.k === 'remote' && <RemoteSection toast={setToast} />}
           {current.k === 'security' && <SecuritySection toast={setToast} />}
+          {current.k === 'notifications' && <NotificationsSection toast={setToast} />}
           {current.k === 'profiles' && <ProfilesSection toast={setToast} />}
           {current.k === 'git' && <GitSection />}
           {current.k === 'service' && <ServiceSection toast={setToast} />}

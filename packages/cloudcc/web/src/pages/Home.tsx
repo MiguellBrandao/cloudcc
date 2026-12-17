@@ -7,6 +7,7 @@ import { useApp } from '../lib/appContext';
 import { greeting, timeAgo, tintFor } from '../lib/format';
 import { cx, EmptyState, Loading } from '../components/ui';
 import { UsageStrip } from '../components/UsageWidgets';
+import { InstallCard } from '../components/InstallGuide';
 import {
   Page, PageHeader, ProjectCard, ProjectGrid, RunningCard, RunningGrid, SearchBox, SectionTitle, SeeAll, SessionRows,
 } from '../components/lists';
@@ -126,6 +127,8 @@ function MobileHome({ projects, chats, running, projectName }: { projects: Proje
       ))}
 
       <UsageStrip />
+
+      <InstallCard />
 
       {working.length > 0 && (
         <MobileSection title={t('runningNow')} to="/running" more={working.length > 3}>

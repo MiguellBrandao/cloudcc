@@ -1,0 +1,118 @@
+{
+  "title": {
+    "approval": "Claude が承認を求めています",
+    "question": "Claude から質問があります",
+    "finished": "Claude が完了しました",
+    "error": "Claude がエラーで停止しました",
+    "agent": "サブエージェントが完了しました",
+    "terminal": "コマンドが完了しました",
+    "usage": "使用量が上限に近づいています",
+    "test": "CloudCC の通知は正常に動作しています"
+  },
+  "testBody": "このデバイスにこのような通知が届きます。",
+  "usageBody": "上限の {{percent}}% を使用済み",
+  "untitled": "チャット",
+  "error": {
+    "limitReached": "使用量の上限に達しました。",
+    "rateLimit": "使用量の上限に達しました。",
+    "authFailed": "このプロファイルでは Claude Code にサインインしていません。",
+    "billing": "このアカウントの請求に問題があります。",
+    "overloaded": "Claude は現在混み合っています。",
+    "apiError": "Claude がエラーを返しました。"
+  },
+  "toast": {
+    "open": "開く",
+    "dismiss": "閉じる"
+  },
+  "settings": {
+    "intro": "Claude が確認を求めたときや完了したときに、このコンピュータやスマートフォンに通知します。CloudCC を閉じていても届きます。",
+    "thisDevice": "このデバイス",
+    "state": {
+      "granted": "オン",
+      "denied": "ブロック中",
+      "default": "オフ",
+      "unsupported": "利用不可"
+    },
+    "enable": "通知をオンにする",
+    "enabling": "オンにしています…",
+    "deniedHelp": "このサイトの通知はブロックされています。ブラウザのサイト設定で許可してから、ページを再読み込みしてください。",
+    "unsupportedHelp": "このブラウザは通知を表示できません。",
+    "iosHelp": "iPhone と iPad では、通知はホーム画面のアプリでのみ動作します。CloudCC をホーム画面に追加し、そこから開いて通知をオンにしてください。",
+    "httpsHelp": "スマートフォンで通知を受け取るには安全なアドレス (HTTPS) が必要です。Tailscale または独自ドメイン経由で CloudCC を開いてください。",
+    "httpsLink": "リモートアクセスを設定",
+    "pushOn": "このスマートフォンは CloudCC を閉じていても通知を受け取ります。",
+    "pushOff": "このデバイスで停止",
+    "openOnly": "CloudCC をタブで開いている間、通知を受け取ります。",
+    "eventsTitle": "通知するタイミング",
+    "events": {
+      "approval": "Claude が承認を求めたとき",
+      "question": "Claude が質問したとき",
+      "finished": "Claude が返答を終えたとき",
+      "error": "Claude がエラーで停止したとき",
+      "agent": "サブエージェントが完了したとき",
+      "terminal": "ターミナルで長いコマンドが完了したとき",
+      "usage": "使用量が上限に近づいたとき"
+    },
+    "eventsHint": {
+      "approval": "許可または拒否できるように",
+      "question": "回答できるように",
+      "finished": "表示中のチャットは除く",
+      "error": "使用量の上限、サインインの問題、その他のエラー",
+      "agent": "Claude がタスクの一部のために起動した各ヘルパー",
+      "terminal": "15 秒以上実行されたコマンド",
+      "usage": "プランの上限をほぼ使い切ったとき"
+    },
+    "devicesTitle": "通知を受け取るスマートフォン",
+    "devicesEmpty": "まだスマートフォンはありません。スマートフォンで CloudCC を開き、ホーム画面に追加して、そこで通知をオンにしてください。",
+    "current": "このデバイス",
+    "added": "{{ago}}に追加",
+    "lastUsed": "最終通知 {{ago}}",
+    "remove": "削除",
+    "removed": "デバイスを削除しました",
+    "test": "テスト通知を送信",
+    "testSent": "テストを送信しました",
+    "testSentCount_one": "{{count}} 台のスマートフォンにテストを送信しました",
+    "testSentCount_other": "{{count}} 台のスマートフォンにテストを送信しました",
+    "saved": "保存しました"
+  },
+  "install": {
+    "cardTitle": "スマートフォンに CloudCC をインストール",
+    "cardText": "ホーム画面からアプリのように、全画面で通知付きで開けます。",
+    "cardAction": "方法を見る",
+    "dismiss": "後で",
+    "rowTitle": "アプリをインストール",
+    "rowDesc": "CloudCC をホーム画面に追加",
+    "installed": "CloudCC はこのデバイスにインストール済みです。",
+    "guideTitle": "CloudCC をインストール",
+    "installButton": "インストール",
+    "oneTap": "このブラウザならワンタップで CloudCC をインストールできます。",
+    "orManually": "または手動で:",
+    "iosSafari": {
+      "step1": "Safari のツールバーにある<b>共有</b>ボタンをタップします。",
+      "step2": "下にスクロールして<b>ホーム画面に追加</b>をタップします。",
+      "step3": "<b>追加</b>をタップします。その後、ホーム画面から CloudCC を開きます。"
+    },
+    "iosOther": {
+      "intro": "iPhone と iPad では、アプリは Safari からホーム画面に追加します。",
+      "step1": "このアドレスをコピーします。",
+      "step2": "<b>Safari</b> で開きます。",
+      "step3": "<b>共有</b>をタップし、<b>ホーム画面に追加</b>をタップします。",
+      "copy": "アドレスをコピー",
+      "copied": "コピーしました"
+    },
+    "android": {
+      "step1": "Chrome の右上にある <b>⋮</b> メニューをタップします。",
+      "step2": "<b>アプリをインストール</b>または<b>ホーム画面に追加</b>をタップします。",
+      "step3": "<b>インストール</b>をタップします。CloudCC が他のアプリと一緒に表示されます。"
+    },
+    "other": {
+      "step1": "ブラウザのメニューを開きます。",
+      "step2": "<b>アプリをインストール</b>または<b>ホーム画面に追加</b>をタップします。",
+      "step3": "見つからない場合は、Chrome (Android) または Safari (iPhone) で CloudCC を開いてください。"
+    },
+    "notifyTip": "インストール後、ホーム画面から CloudCC を開き、設定で通知をオンにしてください。",
+    "httpsTitle": "まず安全なアドレスが必要です",
+    "httpsText": "CloudCC を通常の http:// アドレスで開いています。アプリのインストールと通知には HTTPS が必要です。コンピュータで Tailscale または Cloudflare Tunnel を設定し、スマートフォンで https:// のアドレスを開いてください。",
+    "httpsAction": "リモートアクセスを開く"
+  }
+}

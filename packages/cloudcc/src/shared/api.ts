@@ -674,3 +674,58 @@ export interface PluginValidation { ok: boolean; errors: string[]; warnings: str
 
 /** POST /api/plugins/upload (multipart "file") -> a preview; POST /api/plugins/upload/confirm { token, confirm: true } installs it */
 export interface PluginUploadPreview { token: string; name: string; description?: string; version?: string; files: number; bytes: number; validation: PluginValidation; exists: boolean }
+
+// ---------- notifications ----------
+// The server raises an AppNotification where the fact happens (live.ts, shell.ts). Open pages get it over
+// /ws/events and show it in the user's language; closed ones get a Web Push whose text the server fills from
+// templates the device sent in its own language when it subscribed.
+
+export type NotifyKind = 'approval' | 'question' | 'finished' | 'error' | 'agent' | 'terminal' | 'usage';
+export type NotifyPrefs = Record<NotifyKind, boolean>;
+
+export interface AppNotification {
+  id: string;
+  kind: NotifyKind | 'test';
+  ts: number;
+  profileId?: string;
+  sessionId?: string;
+  terminalId?: string;
+  /** the chat title or the terminal name */
+  chat?: string;
+  project?: string;
+  /** what it is about: the tool and command, the question, the start of the reply, the agent, the command */
+  detail?: string;
+  /** error and usage: the notice code and its params (see NoticeCode) */
+  code?: string;
+  params?: MessageParams;
+  /** where a click goes: /s/<profile>/<session>?view=chat or a terminal link */
+  url: string;
+}
+
+/** Templates in the device's language, for the push text: keys like 'title.finished', 'error.limitReached'. */
+export type NotifyStrings = Record<string, string>;
+
+export interface PushDevice { id: string; label: string; userAgent: string; createdAt: number; lastUsed?: number; current: boolean }
+
+/** GET /api/notify?endpoint= */
+export interface NotifySettingsResponse { prefs: NotifyPrefs; publicKey: string; devices: PushDevice[] }
+/** PUT /api/notify/prefs { prefs: Partial<NotifyPrefs> } -> NotifySettingsResponse */
+/** POST /api/notify/subscribe */
+export interface PushSubscribeRequest {
+  subscription: { endpoint: string; keys: { p256dh: string; auth: string } };
+  strings: NotifyStrings;
+  lang: string;
+}
+/** DELETE /api/notify/devices/:id; POST /api/notify/unsubscribe { endpoint }; POST /api/notify/test -> { sent: number } */
+
+/** /ws/events: the page tells the server what it shows, so the server knows who already sees an event. */
+export type EventsClientMessage = {
+  type: 'viewing';
+  visible: boolean;
+  focused: boolean;
+  profileId?: string;
+  sessionId?: string;
+  /** this device's push endpoint, if it has one */
+  endpoint?: string;
+};
+export type EventsServerMessage = { type: 'notify'; notification: AppNotification };
