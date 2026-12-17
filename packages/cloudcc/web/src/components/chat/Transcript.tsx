@@ -160,13 +160,14 @@ function PlainToolCard({ block, result }: { block: Extract<Block, { type: 'tool_
   const isFile = !!filePath && !isEdit;
   const [open, setOpen] = useState(isTodo);
   const summary = toolSummary(block.name, block.input);
-  const description = isBash ? str(block.input.description) : '';
+  const firstQuestion = block.name === 'AskUserQuestion' && Array.isArray(block.input.questions) ? str((block.input.questions as { question?: string }[])[0]?.question) : '';
+  const description = isBash ? str(block.input.description) : firstQuestion;
   const added = isEdit ? (Array.isArray(block.input.edits) ? (block.input.edits as { new_string?: string }[]).reduce((a, e) => a + lineCount(str(e.new_string)), 0) : lineCount(str(block.input.new_string))) : 0;
   const removed = isEdit ? (Array.isArray(block.input.edits) ? (block.input.edits as { old_string?: string }[]).reduce((a, e) => a + lineCount(str(e.old_string)), 0) : lineCount(str(block.input.old_string))) : 0;
   const pending = !result;
   const blocked = !!result?.isError && DENIED.test(result.content);
   const failed = !!result?.isError && !blocked;
-  const name = block.name.startsWith('mcp__') ? block.name.split('__').slice(-1)[0] : block.name;
+  const name = block.name === 'AskUserQuestion' ? 'Question' : block.name.startsWith('mcp__') ? block.name.split('__').slice(-1)[0] : block.name;
   const output = result?.content ? (result.content.length > 8000 ? result.content.slice(0, 8000) + '\n… (truncated)' : result.content) : '';
   // Bash shows its command and output straight away, like the VS Code extension; other tools open on click
   const showBody = isBash || open;

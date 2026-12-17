@@ -245,6 +245,11 @@ export function useLiveChat(initialLiveId?: string) {
     chatSocket.send({ type: 'permission', liveId: liveRef.current, requestId, decision, message });
     setPending((p) => p.filter((x) => x.requestId !== requestId));
   }, []);
+  const answer = useCallback((requestId: string, answers: Record<string, string>, notes?: Record<string, string>) => {
+    if (!liveRef.current) return;
+    chatSocket.send({ type: 'answer', liveId: liveRef.current, requestId, answers, notes });
+    setPending((p) => p.filter((x) => x.requestId !== requestId));
+  }, []);
 
-  return { liveId, messages, pending, state, error, sessionId, mode, model, usage, connected, interrupting, start, send, interrupt, stop, setMode, setModel, setFlags, respond, setError };
+  return { liveId, messages, pending, state, error, sessionId, mode, model, usage, connected, interrupting, start, send, interrupt, stop, setMode, setModel, setFlags, respond, answer, setError };
 }

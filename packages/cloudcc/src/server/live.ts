@@ -252,6 +252,20 @@ export class LiveSession {
     this.register();
   }
 
+  /** AskUserQuestion is not an action to approve: it carries questions, and the answers go back in its input. */
+  answerQuestion(requestId: string, answers: Record<string, string>, notes?: Record<string, string>) {
+    const p = this.pending.get(requestId);
+    if (!p || p.event.toolName !== 'AskUserQuestion') return;
+    this.pending.delete(requestId);
+    const clean: Record<string, string> = {};
+    for (const [q, a] of Object.entries(answers ?? {})) if (typeof a === 'string') clean[q] = a.slice(0, 4000);
+    const annotations: Record<string, { notes: string }> = {};
+    for (const [q, n] of Object.entries(notes ?? {})) if (typeof n === 'string' && n.trim()) annotations[q] = { notes: n.slice(0, 4000) };
+    p.resolve({ behavior: 'allow', updatedInput: { ...p.input, answers: clean, ...(Object.keys(annotations).length ? { annotations } : {}) } });
+    this.emit({ kind: 'permission_resolved', requestId, decision: 'answer' });
+    this.register();
+  }
+
   stop() {
     if (this.state === 'stopped') return;
     for (const p of this.pending.values()) p.resolve({ behavior: 'deny', message: 'Session stopped.' });
@@ -444,6 +458,9 @@ export function handleChatSocket(ws: WebSocket) {
           break;
         case 'permission':
           live.resolvePermission(msg.requestId, msg.decision, msg.message);
+          break;
+        case 'answer':
+          live.answerQuestion(msg.requestId, msg.answers, msg.notes);
           break;
       }
     } catch (e) {

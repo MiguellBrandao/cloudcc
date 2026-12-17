@@ -236,7 +236,9 @@ export type ChatClientMessage =
   | { type: 'set_mode'; liveId: string; mode: PermissionMode }
   | { type: 'set_model'; liveId: string; model: string }  // '' = Claude Code's default model
   | { type: 'set_flags'; liveId: string; effort: EffortLevel; ultracode: boolean }
-  | { type: 'permission'; liveId: string; requestId: string; decision: 'allow' | 'allow_always' | 'deny'; message?: string };
+  | { type: 'permission'; liveId: string; requestId: string; decision: 'allow' | 'allow_always' | 'deny'; message?: string }
+  /** the answer to an AskUserQuestion request: question text -> answer (several choices comma-separated) */
+  | { type: 'answer'; liveId: string; requestId: string; answers: Record<string, string>; notes?: Record<string, string> };
 
 export type ChatEvent =
   | { kind: 'init'; sessionId: string; model: string; permissionMode: PermissionMode; commands: string[] }
@@ -244,7 +246,7 @@ export type ChatEvent =
   | { kind: 'thinking_delta'; messageId: string; text: string }
   | { kind: 'message'; message: ChatMessage }          // complete user/assistant message (replaces deltas with same id)
   | { kind: 'permission_request'; requestId: string; toolName: string; input: Record<string, unknown>; reason?: string; /** what "always allow" adds, e.g. Bash(npm test:*) */ always?: string }
-  | { kind: 'permission_resolved'; requestId: string; decision: 'allow' | 'allow_always' | 'deny' }
+  | { kind: 'permission_resolved'; requestId: string; decision: 'allow' | 'allow_always' | 'deny' | 'answer' }
   | { kind: 'state'; state: 'running' | 'idle' | 'stopped' | 'error'; error?: string }
   | { kind: 'usage'; contextTokens: number; contextWindow: number; costUsd?: number };
 

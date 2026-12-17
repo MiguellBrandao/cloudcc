@@ -4,6 +4,7 @@ import type { Attachment, ChatMessage, EffortLevel, MetaResponse, PermissionMode
 import type { useLiveChat } from '../../lib/useChatSocket';
 import { Composer } from './Composer';
 import { MessageList, PermissionCard } from './Transcript';
+import { QuestionCard } from './QuestionCard';
 import { AgentsProvider, useSessionAgents } from './AgentMap';
 import { ErrorNote, Notice } from '../ui';
 
@@ -88,7 +89,9 @@ export function ChatView(p: {
             </div>
           )}
           <MessageList messages={messages} streamingId={streamingId} />
-          {live.pending.map((r) => <PermissionCard key={r.requestId} req={r} onRespond={(d, msg) => live.respond(r.requestId, d, msg)} />)}
+          {live.pending.map((r) => (r.toolName === 'AskUserQuestion'
+            ? <QuestionCard key={r.requestId} req={r} onAnswer={(a, n) => live.answer(r.requestId, a, n)} />
+            : <PermissionCard key={r.requestId} req={r} onRespond={(d, msg) => live.respond(r.requestId, d, msg)} />))}
           {running && !live.pending.length && (
             <div className="flex items-center gap-2 text-[13px] text-muted"><LoaderCircle size={15} className="animate-spin text-accent" />{live.state === 'starting' ? 'Starting Claude…' : 'Working…'}</div>
           )}
