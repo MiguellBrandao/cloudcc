@@ -1,0 +1,31 @@
+{
+  "name": "cloudcc-desktop",
+  "productName": "CloudCC",
+  "private": true,
+  "version": "0.1.0",
+  "description": "CloudCC for your desktop: a native window and tray for the CloudCC background service.",
+  "author": "Miguel Brandão",
+  "license": "MIT",
+  "homepage": "https://cloudcc.dev",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "build:main": "node scripts/build.mjs",
+    "dev": "pnpm --filter cloudcc build && node scripts/build.mjs && electron .",
+    "start": "node scripts/build.mjs && electron .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "icons": "node scripts/icons.mjs",
+    "dist": "pnpm --filter cloudcc build && node scripts/build.mjs && electron-builder --publish never",
+    "dist:mac": "pnpm --filter cloudcc build && node scripts/build.mjs && electron-builder --mac --arm64 --x64 --publish never",
+    "dist:win": "pnpm --filter cloudcc build && node scripts/build.mjs && electron-builder --win --x64 --publish never",
+    "dist:linux": "pnpm --filter cloudcc build && node scripts/build.mjs && electron-builder --linux --x64 --publish never"
+  },
+  "devDependencies": {
+    "@electron/fuses": "^2.1.3",
+    "@types/node": "^26.6.12",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.0.0",
+    "electron-updater": "^6.8.0",
+    "esbuild": "^0.28.0",
+    "typescript": "^7.0.2"
+  }
+}

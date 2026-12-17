@@ -3,6 +3,8 @@ packages:
   - apps/*
 allowBuilds:
   esbuild: true
+  electron: true
+  electron-winstaller: false
   "@node-rs/argon2": true
 minimumReleaseAgeExclude:
   - '@next/env@16.5.2'

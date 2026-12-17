@@ -1,0 +1,3 @@
+# electron-builder output and the CloudCC engine staged for packaging
+release/
+build/engine/

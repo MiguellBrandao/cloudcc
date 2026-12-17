@@ -1,0 +1,72 @@
+# CloudCC desktop packaging. Build with `pnpm desktop:build` (this platform) or the scripts in package.json.
+appId: dev.cloudcc.app
+productName: CloudCC
+copyright: Copyright © 2026 Miguel Brandão
+artifactName: CloudCC-${version}-${os}-${arch}.${ext}
+
+directories:
+  output: release
+  buildResources: build
+
+# The main process is bundled by esbuild (scripts/build.mjs): the app needs no node_modules of its own.
+files:
+  - dist/**
+  - assets/**
+  - package.json
+asar: true
+npmRebuild: false
+nodeGypRebuild: false
+afterPack: scripts/after-pack.cjs
+
+# Engine, Electron fuses (RunAsNode stays on) and the ad hoc Mac signature: see scripts/after-pack.cjs.
+
+publish:
+  provider: github
+  owner: MiguellBrandao
+  repo: cloudcc
+
+mac:
+  category: public.app-category.developer-tools
+  icon: build/icon.icns
+  target:
+    - dmg
+    - zip
+  # Unsigned for now. electron-builder's own signing is off (its ad hoc mode "-" also matches any keychain identity
+  # with a dash in its name); scripts/after-pack.cjs signs the app ad hoc instead, which Apple Silicon needs to run it
+  # at all. With a Developer ID: remove this line, set CSC_LINK / CSC_KEY_PASSWORD, and turn on hardenedRuntime and
+  # notarize (see README).
+  identity: null
+  hardenedRuntime: false
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  extendInfo:
+    NSHumanReadableCopyright: Copyright © 2026 Miguel Brandão
+dmg:
+  sign: false
+
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  # Per user, no admin rights: installs to %LOCALAPPDATA%\Programs\CloudCC and updates in place.
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: CloudCC
+  runAfterFinish: true
+
+linux:
+  icon: build/icons
+  category: Development
+  executableName: cloudcc
+  synopsis: Your own cloud for Claude Code
+  description: CloudCC for your desktop. A native window and tray for the CloudCC background service.
+  maintainer: Miguel Brandão
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]

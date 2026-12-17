@@ -1,0 +1,50 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:" />
+    <title>CloudCC</title>
+    <style>
+      :root { color-scheme: dark; }
+      html, body { height: 100%; margin: 0; }
+      body {
+        display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 18px;
+        background: #0C0D0F; color: #ECEAE4; text-align: center; padding: 24px; box-sizing: border-box;
+        font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "Noto Sans", sans-serif;
+        -webkit-user-select: none; user-select: none;
+      }
+      .logo { width: 64px; height: 64px; }
+      h1 { font-size: 17px; font-weight: 600; margin: 0; }
+      p { margin: 0; color: #9A9DA3; max-width: 420px; }
+      .spin { width: 18px; height: 18px; border: 2px solid #33373D; border-top-color: #F0883E; border-radius: 50%; animation: s 0.8s linear infinite; }
+      @keyframes s { to { transform: rotate(360deg); } }
+      button {
+        font: inherit; font-weight: 600; color: #0C0D0F; background: #F0883E; border: 0; border-radius: 8px;
+        padding: 8px 18px; cursor: pointer;
+      }
+      button:hover { filter: brightness(1.08); }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#F0883E"/><g fill="none" stroke="#0C0D0F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 22 11 10-11 10"/><path d="M33 44h14"/></g></svg>
+    <h1 id="title"></h1>
+    <p id="hint" hidden></p>
+    <div id="spin" class="spin" hidden></div>
+    <button id="action" hidden></button>
+    <script>
+      const q = new URLSearchParams(location.search);
+      document.documentElement.lang = q.get('lang') || 'en';
+      document.getElementById('title').textContent = q.get('title') || 'CloudCC';
+      const hint = document.getElementById('hint');
+      if (q.get('hint')) { hint.textContent = q.get('hint'); hint.hidden = false; }
+      document.getElementById('spin').hidden = q.get('busy') !== '1';
+      const btn = document.getElementById('action');
+      if (q.get('action')) {
+        btn.textContent = q.get('label') || q.get('action');
+        btn.hidden = false;
+        btn.onclick = () => { btn.disabled = true; window.cloudccDesktop && window.cloudccDesktop.action(q.get('action')); };
+      }
+    </script>
+  </body>
+</html>

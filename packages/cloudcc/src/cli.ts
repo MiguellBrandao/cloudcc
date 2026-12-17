@@ -1,3 +1,6 @@
+// The desktop app runs this file with its own runtime (Electron's Node, ELECTRON_RUN_AS_NODE=1). The variable has done
+// its job once the process started: drop it so shells and tools started from CloudCC do not inherit it.
+delete process.env.ELECTRON_RUN_AS_NODE;
 import readline from 'node:readline';
 import { Command } from 'commander';
 import pc from 'picocolors';
@@ -68,6 +71,7 @@ async function start(opts: { port?: string; host?: string; open: boolean; dev?: 
   const sys = await import('./server/system.js');
   const { stopAllLive } = await import('./server/live.js');
   const { closeProbes } = await import('./server/insight.js');
+  const { ensureDesktopToken } = await import('./server/desktop.js');
 
   if (opts.port) updateConfig({ port: Number(opts.port) });
   const port = getConfig().port;
@@ -81,6 +85,7 @@ async function start(opts: { port?: string; host?: string; open: boolean; dev?: 
 
   syncProfiles();
   fixPtyPermissions();
+  ensureDesktopToken();
   const token = ensureSetupToken();
   const { server } = createServer();
 
@@ -110,6 +115,7 @@ async function start(opts: { port?: string; host?: string; open: boolean; dev?: 
     console.log(`\n  ${pc.green('✓')} ${t('start.handoff')}\n    ${t('start.canClose')}\n`);
     shutdown(0);
   };
+  hooks.onShutdown = () => shutdown(0);
 
   sys.startTunnel();
 
@@ -189,16 +195,47 @@ service.command('uninstall').description(t('service.uninstall.desc')).action(asy
   await sys.uninstallService();
   console.log(`${pc.green('✓')} ${t('service.removed')}`);
 });
-service.command('status').description(t('service.status.desc')).action(async () => {
+service.command('start').description(t('service.start.desc')).action(async () => {
+  ensureDataDir();
   const sys = await import('./server/system.js');
-  const s = await sys.serviceStatus();
-  const running = await alreadyRunning(getConfig().port);
-  const labels = [t('service.label.service'), t('service.label.location'), t('service.label.server')];
-  const col = Math.max(...labels.map(displayWidth)) + 2;
-  const state = s.installed ? pc.green(t('service.state.installed')) : pc.yellow(t('service.state.notInstalled'));
-  const server = running ? pc.green(t('service.state.running', { port: getConfig().port })) : pc.yellow(t('service.state.notRunning'));
-  console.log([`${state} (${s.manager})`, s.location, server].map((v, i) => padEnd(`${labels[i]}:`, col) + v).join('\n'));
+  if (!(await sys.serviceStatus()).installed) return console.log(t('service.notInstalled', { cmd: 'cloudcc service install' }));
+  await sys.startService();
+  console.log(`${pc.green('✓')} ${t('service.started')}`);
 });
+service.command('stop').description(t('service.stop.desc')).action(async () => {
+  ensureDataDir();
+  const sys = await import('./server/system.js');
+  const { DESKTOP_HEADER, ensureDesktopToken } = await import('./server/desktop.js');
+  const port = getConfig().port;
+  const shutdownRequest = async () => {
+    await fetch(`http://127.0.0.1:${port}/api/desktop/shutdown`, {
+      method: 'POST',
+      headers: { [DESKTOP_HEADER]: ensureDesktopToken() },
+      signal: AbortSignal.timeout(3000),
+    });
+  };
+  await sys.stopService(shutdownRequest);
+  console.log(`${pc.green('✓')} ${t('service.stopped')}`);
+});
+service
+  .command('status')
+  .description(t('service.status.desc'))
+  .option('--json', t('service.status.opt.json'))
+  .action(async (opts: { json?: boolean }) => {
+    const sys = await import('./server/system.js');
+    const s = await sys.serviceStatus();
+    const port = getConfig().port;
+    const running = await alreadyRunning(port);
+    if (opts.json) {
+      console.log(JSON.stringify({ ...s, owner: (await sys.serviceOwner()) ?? null, running, port, version: VERSION }));
+      return;
+    }
+    const labels = [t('service.label.service'), t('service.label.location'), t('service.label.server')];
+    const col = Math.max(...labels.map(displayWidth)) + 2;
+    const state = s.installed ? pc.green(t('service.state.installed')) : pc.yellow(t('service.state.notInstalled'));
+    const server = running ? pc.green(t('service.state.running', { port })) : pc.yellow(t('service.state.notRunning'));
+    console.log([`${state} (${s.manager})`, s.location, server].map((v, i) => padEnd(`${labels[i]}:`, col) + v).join('\n'));
+  });
 
 function askHidden(question: string): Promise<string> {
   return new Promise((resolve) => {
@@ -250,7 +287,9 @@ program
     console.log(running ? `${pc.green('●')} ${t('status.running', { url: `http://localhost:${getConfig().port}` })}` : `${pc.yellow('○')} ${t('status.notRunning', { cmd: 'cloudcc start' })}`);
   });
 
-program.parseAsync().catch((e) => {
+// `from: 'node'`: under the desktop app's runtime (Electron as Node) Commander would otherwise guess the Electron
+// argv layout and take this file's path for a command.
+program.parseAsync(process.argv, { from: 'node' }).catch((e) => {
   console.error(pc.red((e as Error).message));
   process.exit(1);
 });

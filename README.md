@@ -34,6 +34,7 @@ npx cloudcc
 - [Using CloudCC](#using-cloudcc)
 - [Open it from anywhere](#open-it-from-anywhere)
 - [Background service](#background-service)
+- [Desktop app](#desktop-app)
 - [CLI reference](#cli-reference)
 - [Configuration and data](#configuration-and-data)
 - [Security](#security)
@@ -206,6 +207,71 @@ CloudCC can start when you log in and restart if it stops. The setup offers it, 
 
 If you started CloudCC with `npx`, installing the service first installs CloudCC globally, so the service doesn't depend on npm's temporary cache. While Claude is working, CloudCC keeps the computer awake (`caffeinate`, `SetThreadExecutionState` or `systemd-inhibit`); you can turn this off in Settings.
 
+## Desktop app
+
+CloudCC also comes as an app for macOS, Windows and Linux (`apps/desktop`, Electron). It is a native window and a
+tray (menu bar) icon on top of the background service. It never runs a second server:
+
+- **No CloudCC yet:** the app installs the background service itself, running the copy of CloudCC bundled inside the
+  app, then opens the setup in its window. No Node.js install needed.
+- **CloudCC already installed with npm:** the app finds the running service and connects to it. If the app bundles a
+  newer CloudCC, it asks before switching the service to the app's copy.
+- **Closing the window** keeps the app in the tray and the service running, so your phone can still reach the computer.
+  The tray shows running chats and approvals waiting, and has Pause / Resume service, Open at Login, Check for
+  Updates, Quit App and Stop Service and Quit.
+- Notifications from the web app become native notifications, also while the window is hidden; clicking one brings
+  the window back.
+
+**How it runs the engine.** The service runs CloudCC on the app's own runtime: the app's binary started with
+`ELECTRON_RUN_AS_NODE=1` behaves as the Node.js it embeds (Node 24 in Electron 45). The service definition points at a
+small launcher in `~/.cloudcc/desktop-engine.mjs`, which finds the engine inside the app wherever it is, so the
+service keeps working after the app updates itself and with an AppImage. The native modules (node-pty, argon2) are
+N-API prebuilds and the Claude Code binary is a standalone executable, so nothing is rebuilt for Electron.
+
+**How the tray reads state.** The server writes a random token to `~/.cloudcc/desktop-token` (readable by your user
+only). The app sends it to `GET /api/desktop/status`, which answers only direct loopback requests (never through
+Tailscale Serve, a tunnel or a proxy). The web UI in the window uses the normal sign-in.
+
+### Building it
+
+```bash
+pnpm install
+pnpm desktop:dev      # builds CloudCC, then opens the app (development runs never touch the background service)
+pnpm desktop:build    # installers for this platform in apps/desktop/release
+```
+
+Try it without touching your real data or service: `CLOUDCC_DESKTOP_HOME` and `CLOUDCC_DESKTOP_PORT` move the data
+folder and port, and `CLOUDCC_DESKTOP_ENGINE=child` (the default when not packaged) runs the engine as a child of the
+app instead of the service:
+
+```bash
+CLOUDCC_DESKTOP_HOME=/tmp/cc-desktop CLOUDCC_DESKTOP_PORT=4391 pnpm desktop:dev
+```
+
+### Releases
+
+Push a tag `desktop-v<version>` matching `apps/desktop/package.json`. The `Desktop release` workflow builds macOS
+(dmg and zip, Apple Silicon and Intel), Windows (NSIS installer, per user) and Linux (AppImage and deb), and attaches
+them to a **draft** GitHub Release with the `latest*.yml` files the auto-updater reads. Publish the draft to ship it.
+The updater reads the latest release of this repository, so keep GitHub Releases for the desktop app (or mark other
+releases as pre-releases).
+
+The builds are **unsigned** for now:
+
+- **macOS:** the app is signed ad hoc. The first launch needs right-click › Open (or
+  `xattr -dr com.apple.quarantine /Applications/CloudCC.app`). It cannot install updates by itself: it tells you a new
+  version is out and opens the download page.
+- **Windows:** SmartScreen shows "Windows protected your PC" until the installer is signed (More info › Run anyway).
+  Updates install in place.
+- **Linux:** the AppImage updates in place; the deb updates through a new download.
+
+When signing is added: for macOS, an Apple Developer ID Application certificate (`CSC_LINK`, `CSC_KEY_PASSWORD`),
+`hardenedRuntime: true` with `build/entitlements.mac.plist` (the engine loads native modules and needs JIT), and
+notarization (`APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`), plus `CLOUDCC_MAC_SIGNED=1` when bundling so
+the app installs updates itself. Every executable inside the app, including the Claude Code binary in the engine, must
+be signed for notarization to pass. For Windows, a code signing certificate (`WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD`, or
+Azure Trusted Signing); signed updates are then also checked against the publisher.
+
 ## CLI reference
 
 ```text
@@ -218,7 +284,9 @@ cloudcc setup                Print and open the one-time setup link
 cloudcc status               Is CloudCC running?
 cloudcc service install      Start CloudCC when you log in
 cloudcc service uninstall    Remove the background service
-cloudcc service status       Show the service state
+cloudcc service status       Show the service state (--json for scripts)
+cloudcc service start        Start the installed service
+cloudcc service stop         Stop it until you start it again or log in again
 cloudcc reset-password       Set a new password (also turns off two-factor and signs out every device)
 cloudcc --version
 ```
@@ -305,6 +373,7 @@ This repository is a pnpm workspace:
 ```text
 packages/cloudcc     The npm package: CLI + server (Node, Hono, Claude Agent SDK, node-pty) and the web app (React, Vite, Tailwind)
 apps/site            The website and docs (Next.js, static export)
+apps/desktop         The desktop app (Electron): window, tray and installer around the background service
 docs/images          Screenshots used in this README
 ```
 

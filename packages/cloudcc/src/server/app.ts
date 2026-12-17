@@ -48,6 +48,7 @@ import * as insight from './insight.js';
 import * as plugins from './plugins.js';
 import { getIcon } from './icons.js';
 import { VERSION } from './version.js';
+import { desktopAllowed, desktopStatus } from './desktop.js';
 
 const HttpError = files.HttpError;
 
@@ -199,6 +200,17 @@ export function createApp() {
     auth.clearFailedLogins();
     const { cookie } = auth.createSession(auth.deviceLabel(c.req.header('user-agent')));
     c.header('Set-Cookie', auth.cookieHeader(auth.COOKIE, cookie, 60 * 60 * 24 * 30, isSecure(c)));
+    return c.json({ ok: true });
+  });
+
+  // ---- the CloudCC desktop app on this machine (token from CLOUDCC_HOME, loopback only; see desktop.ts) ----
+  app.get('/api/desktop/status', (c) => {
+    if (!desktopAllowed(c)) return c.json({ error: 'Not allowed' } satisfies ApiErrorBody, 403);
+    return c.json(desktopStatus());
+  });
+  app.post('/api/desktop/shutdown', (c) => {
+    if (!desktopAllowed(c)) return c.json({ error: 'Not allowed' } satisfies ApiErrorBody, 403);
+    setTimeout(() => hooks.onShutdown?.(), 200);
     return c.json({ ok: true });
   });
 
@@ -789,7 +801,7 @@ export function createApp() {
   return app;
 }
 
-export const hooks: { onNetworkChange?: () => void; onHandoff?: () => void } = {};
+export const hooks: { onNetworkChange?: () => void; onHandoff?: () => void; onShutdown?: () => void } = {};
 
 /** Creates the HTTP server with the REST app and both WebSocket endpoints. */
 export function createServer() {
