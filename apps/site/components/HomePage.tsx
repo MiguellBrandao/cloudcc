@@ -1,24 +1,11 @@
 import Link from 'next/link';
-import {
-  BookOpen,
-  ChevronRight,
-  FileCode,
-  Folder,
-  FolderOpen,
-  GitBranch,
-  Globe,
-  Lock,
-  MessageSquare,
-  Server,
-  ShieldCheck,
-  Smartphone,
-  Star,
-  Terminal,
-  Wifi,
-} from 'lucide-react';
+import { BookOpen, Folder, Lock, Star } from 'lucide-react';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
 import { DownloadButton } from '@/components/DownloadButton';
+import { HomeCta } from '@/components/HomeCta';
+import { HomeFeatures } from '@/components/HomeFeatures';
+import { HomeRemote } from '@/components/HomeRemote';
 import { InstallBox } from '@/components/InstallBox';
 import { GITHUB, type Locale, localePath } from '@/i18n/config';
 import { getDict } from '@/i18n';
@@ -35,14 +22,6 @@ function H2({ children }: { children: React.ReactNode }) {
 export function HomePage({ locale }: { locale: Locale }) {
   const t = getDict(locale);
   const docsHref = localePath(locale, '/docs/');
-  const features = [
-    { icon: MessageSquare, c: t.features.chat },
-    { icon: Terminal, c: t.features.shell },
-    { icon: FolderOpen, c: t.features.projects },
-    { icon: FileCode, c: t.features.files },
-    { icon: GitBranch, c: t.features.git },
-    { icon: Smartphone, c: t.features.phone },
-  ];
   const steps = [
     {
       title: t.how.run.title,
@@ -87,12 +66,6 @@ export function HomePage({ locale }: { locale: Locale }) {
         </>
       ),
     },
-  ];
-  const remote = [
-    { icon: Wifi, c: t.remote.lan, tag: t.remote.free, hl: false },
-    { icon: ShieldCheck, c: t.remote.tailscale, tag: t.remote.free, hl: false },
-    { icon: Globe, c: t.remote.domain, tag: t.remote.recommended, hl: true },
-    { icon: Server, c: t.remote.proxy, tag: t.remote.manual, hl: false },
   ];
   return (
     <div className="min-h-screen bg-ink text-fg">
@@ -183,16 +156,9 @@ export function HomePage({ locale }: { locale: Locale }) {
         <div className="flex max-w-[720px] flex-col gap-3.5">
           <Eyebrow>{t.features.eyebrow}</Eyebrow>
           <H2>{t.features.title}</H2>
+          <p className="m-0 text-[17px] leading-relaxed text-muted">{t.features.lead}</p>
         </div>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-px overflow-hidden rounded-2xl border border-line bg-line">
-          {features.map(({ icon: Icon, c: [title, body] }) => (
-            <div key={title} className="flex flex-col gap-3 bg-ink p-7">
-              <Icon size={22} className="text-accent" aria-hidden="true" />
-              <div className="text-lg font-semibold">{title}</div>
-              <div className="text-[15px] leading-relaxed text-muted">{body}</div>
-            </div>
-          ))}
-        </div>
+        <HomeFeatures t={t} />
       </section>
 
       {/* HOW */}
@@ -214,45 +180,12 @@ export function HomePage({ locale }: { locale: Locale }) {
 
       {/* REMOTE */}
       <section id="remote" className="mx-auto max-w-[1200px] scroll-mt-20 px-6 pb-28">
-        <div className="flex flex-wrap items-center gap-10 rounded-[20px] border border-[#26292e] bg-panel p-[clamp(24px,5vw,56px)]">
-          <div className="flex flex-[1_1_320px] flex-col gap-4">
-            <Eyebrow>{t.remote.eyebrow}</Eyebrow>
-            <h2 className="m-0 font-display text-[clamp(32px,4.5vw,44px)] font-bold leading-[1.05] tracking-[-0.03em]">
-              {t.remote.title}
-            </h2>
-            <p className="m-0 text-base leading-relaxed text-muted">
-              {t.remote.lead}
-            </p>
-          </div>
-          <div className="flex flex-[1_1_340px] flex-col gap-3">
-            {remote.map(({ icon: Icon, c: [title, body], tag, hl }) => (
-              <div
-                key={title}
-                className={`flex items-center gap-3.5 rounded-xl border px-4 py-4 ${hl ? 'border-accent' : 'border-[#26292e]'}`}
-              >
-                <Icon size={20} className={hl ? 'text-accent' : 'text-muted'} aria-hidden="true" />
-                <span className="flex-1">
-                  <b>{title}</b>
-                  <br />
-                  <span className="text-sm text-muted">{body}</span>
-                </span>
-                <span className={`font-mono text-xs ${hl ? 'text-accent' : 'text-faint'}`}>{tag}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+        <HomeRemote t={t.remote} />
       </section>
 
       {/* CTA */}
-      <section className="mx-auto flex max-w-[1200px] flex-col items-center gap-5 px-6 pb-28 text-center">
-        <h2 className="m-0 font-display text-[clamp(36px,6vw,60px)] font-bold leading-[1.02] tracking-[-0.03em]">{t.cta.title}</h2>
-        <DownloadButton locale={locale} t={t.download} />
-        <div className="rounded-xl border border-line-strong bg-card px-6 py-3 font-mono text-[clamp(13px,1.8vw,16px)] text-muted">
-          <span className="text-dim">$</span> npx cloudcc
-        </div>
-        <Link href={docsHref} className="inline-flex items-center gap-2 text-[15px] text-muted hover:text-accent">
-          {t.cta.docs} <ChevronRight size={16} aria-hidden="true" />
-        </Link>
+      <section className="mx-auto max-w-[1200px] px-6 pb-28">
+        <HomeCta locale={locale} t={t} />
       </section>
 
       <Footer locale={locale} path="/" t={t} />

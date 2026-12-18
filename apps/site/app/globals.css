@@ -65,3 +65,10 @@ html:lang(ja) body, html:lang(zh-TW) body { line-break: strict; }
 @media (prefers-reduced-motion: reduce) {
   .animate-\[cc-slide_1\.4s_ease-in-out_infinite\], .animate-bounce, .animate-ping, .cc-ring, .cc-breathe { animation: none; }
 }
+
+/* Home page remote access diagram: a dot travelling along each link. */
+@keyframes cc-flow { 0% { left: 0; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { left: calc(100% - 7px); opacity: 0; } }
+.cc-flow { animation: cc-flow 2.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .cc-flow { animation: none; left: calc(50% - 3px); }
+}
