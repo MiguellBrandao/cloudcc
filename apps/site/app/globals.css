@@ -55,3 +55,7 @@ html:lang(ja) .prose-docs h2, html:lang(ko) .prose-docs h2, html:lang(zh-TW) .pr
 html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 html:lang(ja) body, html:lang(zh-TW) body { line-break: strict; }
 
+
+/* Download page: the indeterminate bar under "Downloading CloudCC". */
+@keyframes cc-slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(310%); } }
+@media (prefers-reduced-motion: reduce) { .animate-\[cc-slide_1\.4s_ease-in-out_infinite\], .animate-bounce, .animate-ping { animation: none; } }

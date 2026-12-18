@@ -81,3 +81,24 @@ export async function detectPlatform(): Promise<Detected> {
   if (/Linux|X11/i.test(platform)) return { kind: 'desktop', os: 'linux', build: /Ubuntu|Debian|Mint/i.test(ua) ? 'linux-deb' : 'linux-appimage' };
   return { kind: 'unknown' };
 }
+
+export const RELEASES_FEED = `${GITHUB}/releases.atom`;
+
+export interface DesktopRelease { version: string; url: string }
+
+/**
+ * The newest published desktop release (`desktop-v*` tag), from the GitHub API, in the browser only. Null when
+ * there is none yet or GitHub can't be reached; the page then just links to the releases page.
+ */
+export async function latestDesktopRelease(): Promise<DesktopRelease | null> {
+  try {
+    const api = GITHUB.replace('https://github.com/', 'https://api.github.com/repos/');
+    const res = await fetch(`${api}/releases?per_page=20`, { headers: { Accept: 'application/vnd.github+json' } });
+    if (!res.ok) return null;
+    const list = (await res.json()) as { tag_name: string; html_url: string; draft: boolean; prerelease: boolean }[];
+    const r = list.find((x) => !x.draft && !x.prerelease && x.tag_name.startsWith('desktop-v'));
+    return r ? { version: r.tag_name.replace(/^desktop-v/, ''), url: r.html_url } : null;
+  } catch {
+    return null;
+  }
+}

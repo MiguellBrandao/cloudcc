@@ -111,7 +111,7 @@ export function HomePage({ locale }: { locale: Locale }) {
         <p className="m-0 max-w-[640px] text-[clamp(17px,2.2vw,20px)] leading-[1.55] text-muted">
           {t.hero.lead}
         </p>
-        <DownloadButton locale={locale} t={t.download} variant="hero" />
+        <DownloadButton locale={locale} t={t.download} />
         <div className="mt-1 flex w-full flex-col items-center gap-2.5">
           <div className="flex items-center gap-3 text-[13px] text-faint">
             <span className="h-px w-8 flex-none bg-line-strong" aria-hidden="true" />
@@ -246,7 +246,7 @@ export function HomePage({ locale }: { locale: Locale }) {
       {/* CTA */}
       <section className="mx-auto flex max-w-[1200px] flex-col items-center gap-5 px-6 pb-28 text-center">
         <h2 className="m-0 font-display text-[clamp(36px,6vw,60px)] font-bold leading-[1.02] tracking-[-0.03em]">{t.cta.title}</h2>
-        <DownloadButton locale={locale} t={t.download} variant="hero" />
+        <DownloadButton locale={locale} t={t.download} />
         <div className="rounded-xl border border-line-strong bg-card px-6 py-3 font-mono text-[clamp(13px,1.8vw,16px)] text-muted">
           <span className="text-dim">$</span> npx cloudcc
         </div>
