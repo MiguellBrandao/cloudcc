@@ -54,23 +54,7 @@ export function Phone({ children, className = '' }: { children: React.ReactNode;
   );
 }
 
-/**
- * The backdrop a feature screenshot sits on: a dark panel with a soft accent glow and a faint grid. `bleed` lets the
- * screenshot run off its right and bottom edges, so a large window reads as a cropped detail.
- */
-export function Stage({ children, bleed = false, className = '' }: { children: React.ReactNode; bleed?: boolean; className?: string }) {
-  return (
-    <div
-      className={`relative isolate overflow-hidden rounded-[24px] border border-white/[0.07] bg-[linear-gradient(160deg,#16181c_0%,#0c0d0f_70%)] ${
-        bleed ? 'pl-[7%] pt-[7%]' : 'p-[6%]'
-      } ${className}`}
-    >
-      <div aria-hidden="true" className="pointer-events-none absolute -left-1/4 -top-1/3 -z-10 h-[90%] w-[90%] rounded-full bg-[radial-gradient(closest-side,rgba(240,136,62,0.16),transparent)]" />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 opacity-50 [background-image:linear-gradient(rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.035)_1px,transparent_1px)] [background-size:40px_40px] [mask-image:radial-gradient(ellipse_at_30%_20%,black,transparent_75%)]"
-      />
-      {children}
-    </div>
-  );
+/** The plain card a feature screenshot sits in: a subtle border, no glow, nothing cropped. */
+export function Stage({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+  return <div className={`relative rounded-[24px] border border-white/[0.07] bg-[#111316] p-[5%] ${className}`}>{children}</div>;
 }

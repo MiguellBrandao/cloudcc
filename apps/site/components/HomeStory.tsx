@@ -1,4 +1,4 @@
-import { BellRing, Check, Code, FolderGit2, Languages, MessageSquare, Network, Power, Puzzle, ShieldCheck, Smartphone, SquareTerminal, Users } from 'lucide-react';
+import { BellRing, Check, Code, Languages, MessageSquare, Power, ShieldCheck, Users } from 'lucide-react';
 import type { Locale } from '@/i18n/config';
 import type { Dict } from '@/i18n/dict/en';
 import { Phone, Shot, Stage, Window } from './HomeShots';
@@ -6,12 +6,9 @@ import { Phone, Shot, Stage, Window } from './HomeShots';
 type Chapter = Dict['features']['agents'];
 
 /** The words beside a screenshot: a small tag, a title, a paragraph and three ticks. */
-function Words({ c, icon: Icon }: { c: Chapter; icon: typeof Network }) {
+function Words({ c }: { c: Chapter }) {
   return (
     <div className="flex max-w-[520px] flex-col gap-5">
-      <span className="inline-flex w-fit items-center gap-2 rounded-full border border-accent/30 bg-accent/[0.07] px-3 py-1 font-mono text-[12.5px] text-accent">
-        <Icon size={14} aria-hidden="true" /> {c.tag}
-      </span>
       <h3 className="m-0 text-balance font-display text-[clamp(30px,3.4vw,44px)] font-bold leading-[1.05] tracking-[-0.03em]">{c.title}</h3>
       <p className="m-0 text-[17px] leading-relaxed text-muted">{c.body}</p>
       <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
@@ -62,7 +59,7 @@ export function HomeStory({ locale, t }: { locale: Locale; t: Dict }) {
         </header>
 
         <Row
-          words={<Words c={f.agents} icon={Network} />}
+          words={<Words c={f.agents} />}
           media={
             <Stage className="flex items-center justify-center">
               <Window className="w-full max-w-[560px]">
@@ -74,10 +71,10 @@ export function HomeStory({ locale, t }: { locale: Locale; t: Dict }) {
 
         <Row
           flip
-          words={<Words c={f.shell} icon={SquareTerminal} />}
+          words={<Words c={f.shell} />}
           media={
-            <Stage bleed>
-              <Window url="" className="w-[118%]">
+            <Stage>
+              <Window url="" className="w-full">
                 <Shot locale={locale} name="terminal" alt={s.terminal} sizes={MEDIA_SIZES} />
               </Window>
             </Stage>
@@ -85,13 +82,13 @@ export function HomeStory({ locale, t }: { locale: Locale; t: Dict }) {
         />
 
         <Row
-          words={<Words c={f.code} icon={FolderGit2} />}
+          words={<Words c={f.code} />}
           media={
-            <Stage className="pb-[18%]! pr-[4%]!">
-              <Window className="w-[86%]">
+            <Stage className="pb-[24%]!">
+              <Window className="w-[80%]">
                 <Shot locale={locale} name="files" alt={s.files} sizes={MEDIA_SIZES} />
               </Window>
-              <Window className="absolute bottom-[-16%] right-[-6%] w-[62%]">
+              <Window className="absolute bottom-[5%] right-[5%] w-[58%]">
                 <Shot locale={locale} name="git" alt={s.git} sizes="(min-width: 1280px) 540px, 64vw" />
               </Window>
             </Stage>
@@ -100,11 +97,13 @@ export function HomeStory({ locale, t }: { locale: Locale; t: Dict }) {
 
         <Row
           flip
-          words={<Words c={f.plugins} icon={Puzzle} />}
+          words={<Words c={f.plugins} />}
           media={
-            <Stage bleed>
-              <Window url="" className="w-[118%]">
-                <Shot locale={locale} name="plugins" alt={s.plugins} sizes={MEDIA_SIZES} />
+            <Stage>
+              <Window url="" className="w-full">
+                <div className="aspect-[1800/1230] overflow-hidden">
+                  <Shot locale={locale} name="plugins" alt={s.plugins} sizes={MEDIA_SIZES} />
+                </div>
               </Window>
             </Stage>
           }
@@ -112,11 +111,10 @@ export function HomeStory({ locale, t }: { locale: Locale; t: Dict }) {
       </section>
 
       {/* Phones: a full-bleed band, so the page changes pace here. */}
-      <section className="relative isolate overflow-hidden border-y border-line bg-[linear-gradient(180deg,#0d0f11,#0a0b0c)]">
-        <div aria-hidden="true" className="pointer-events-none absolute right-[-10%] top-1/2 -z-10 h-[120%] w-[70%] -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(240,136,62,0.13),transparent)]" />
+      <section className="relative border-y border-line bg-[#0c0d0f]">
         <div className="mx-auto grid w-full max-w-[1280px] items-center gap-14 px-6 py-[clamp(80px,10vw,136px)] sm:px-8 lg:grid-cols-12">
           <div className="cc-reveal lg:col-span-5">
-            <Words c={f.phone} icon={Smartphone} />
+            <Words c={f.phone} />
           </div>
           <div className="cc-reveal relative flex items-start justify-center gap-[5%] lg:col-span-7">
             <Phone className="w-[44%] max-w-[290px]">

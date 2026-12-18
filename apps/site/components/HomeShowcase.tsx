@@ -9,13 +9,6 @@ const FACT_ICONS = [Scale, Server, Laptop, Globe];
 export function HomeShowcase({ locale, t }: { locale: Locale; t: Dict }) {
   return (
     <section className="relative isolate pb-[clamp(72px,9vw,120px)]">
-      {/* Full-bleed glow and grid behind the window, so wide screens get a lit stage instead of empty bands. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[6%] -z-10 h-[78%] bg-[radial-gradient(60%_55%_at_50%_35%,rgba(240,136,62,0.16),transparent_70%)]" />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-full opacity-60 [background-image:linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_40%,black,transparent)]"
-      />
-
       <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-8 min-[1800px]:max-w-[1480px]">
         <figure className="relative m-0 sm:mr-[6%] lg:mr-[7%]">
           <Window url="claude.yourdomain.com">
