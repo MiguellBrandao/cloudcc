@@ -147,6 +147,7 @@ export function useDictation(onText: (text: string) => void, profileId?: string)
   const abortRef = useRef<(() => void) | null>(null);
   const cb = useRef(onText);
   cb.current = onText;
+  const [liveFrom, setLiveFrom] = useState(0);
 
   useEffect(() => {
     setClaudeOk(undefined);
@@ -267,6 +268,7 @@ export function useDictation(onText: (text: string) => void, profileId?: string)
 
   const start = (base: string) => {
     if (listening || !engine) return;
+    setLiveFrom(prefixFor(base).trimStart().length);
     setError(null);
     setNote(null);
     if (engine === 'claude') startClaude(base);
@@ -278,6 +280,8 @@ export function useDictation(onText: (text: string) => void, profileId?: string)
     engine,
     listening,
     finishing,
+    /** Where the words being dictated start in the text, while the microphone is on or finishing. */
+    liveFrom: listening || finishing ? liveFrom : null,
     error,
     note,
     start,

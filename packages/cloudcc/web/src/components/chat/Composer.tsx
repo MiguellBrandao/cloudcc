@@ -165,6 +165,9 @@ export function Composer(p: ComposerProps) {
   const cycle = () => p.onMode(MODE_ORDER[(MODE_ORDER.indexOf(p.mode) + 1) % MODE_ORDER.length]);
   const dictation = useDictation(setText, p.profileId);
   const canDictate = dictation.available;
+  const liveFrom = dictation.liveFrom ?? 0;
+  const live = dictation.liveFrom !== null && text.length > liveFrom;
+  const mirrorRef = useRef<HTMLDivElement>(null);
   // A typed "/…" is replaced; text written before opening the menu with the button is kept.
   const dropSlash = () => { if (menuQ === null) setText(''); };
   const runLocal = (k: LocalAction) => {
@@ -328,7 +331,7 @@ export function Composer(p: ComposerProps) {
       aria-label={tr(dictation.finishing ? 'composer.mic.finishing' : dictation.listening ? 'composer.mic.stop' : 'composer.mic.start')}
       title={tr(dictation.finishing ? 'composer.mic.finishing' : dictation.listening ? 'composer.mic.stop' : 'composer.mic.start')}
       className={cx('shrink-0 inline-flex items-center justify-center border-0', mobile ? 'w-10 h-10 rounded-full' : 'w-9 h-9 rounded-lg',
-        dictation.finishing ? 'bg-raised text-muted' : dictation.listening ? 'bg-danger-bg text-danger animate-pulse' : 'bg-transparent text-soft hover:text-fg hover:bg-hover')}>
+        dictation.finishing ? 'bg-transparent text-muted' : dictation.listening ? 'bg-transparent text-info hover:bg-hover' : 'bg-transparent text-soft hover:text-fg hover:bg-hover')}>
       {dictation.finishing ? <Loader2 size={mobile ? 18 : 16} className="animate-spin" /> : <Mic size={mobile ? 19 : 17} />}
     </button>
   );
@@ -369,10 +372,19 @@ export function Composer(p: ComposerProps) {
   const textarea = (
     <>
       <label htmlFor="composer" className="sr-only">{tr('composer.message')}</label>
-      <textarea id="composer" ref={taRef} rows={mobile ? 1 : 2} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown}
-        onPaste={(e) => { const files = Array.from(e.clipboardData.files); if (files.length) { e.preventDefault(); void addFiles(files); } }}
-        placeholder={p.disabled ? (p.disabledText ?? tr('common:status.connecting')) : p.running ? tr('composer.placeholderRunning') : mobile ? tr('composer.placeholderMobile') : tr('composer.placeholder')}
-        className={cx('bg-transparent border-0 resize-none text-fg outline-none focus-visible:outline-none placeholder:text-dim', mobile ? 'flex-1 min-w-0 text-[16px] leading-normal py-2' : 'text-[15px] leading-relaxed')} />
+      {/* While dictating, the words still being heard show dimmer; a copy of the text behind the field draws the colors. */}
+      <div className={cx('relative min-w-0', mobile ? 'flex-1 flex' : 'flex flex-col')}>
+        {live && (
+          <div ref={mirrorRef} aria-hidden className={cx('absolute inset-0 overflow-hidden pointer-events-none whitespace-pre-wrap break-words text-fg', mobile ? 'text-[16px] leading-normal py-2' : 'text-[15px] leading-relaxed')}>
+            {text.slice(0, liveFrom)}<span className="text-muted">{text.slice(liveFrom)}</span>{'\u200b'}
+          </div>
+        )}
+        <textarea id="composer" ref={taRef} rows={mobile ? 1 : 2} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown}
+          onScroll={(e) => { if (mirrorRef.current) mirrorRef.current.scrollTop = e.currentTarget.scrollTop; }}
+          onPaste={(e) => { const files = Array.from(e.clipboardData.files); if (files.length) { e.preventDefault(); void addFiles(files); } }}
+          placeholder={p.disabled ? (p.disabledText ?? tr('common:status.connecting')) : p.running ? tr('composer.placeholderRunning') : mobile ? tr('composer.placeholderMobile') : tr('composer.placeholder')}
+          className={cx('relative w-full bg-transparent border-0 resize-none outline-none focus-visible:outline-none placeholder:text-dim', live ? 'text-transparent caret-fg' : 'text-fg', mobile ? 'flex-1 min-w-0 text-[16px] leading-normal py-2' : 'text-[15px] leading-relaxed')} />
+      </div>
     </>
   );
   const ctx = p.usage?.contextWindow ? tr('composer.status.contextValue', { used: formatNumber(p.usage.contextTokens / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), total: formatNumber(Math.round(p.usage.contextWindow / 1000)), percent: Math.round((p.usage.contextTokens / p.usage.contextWindow) * 100) }) : tr('composer.status.contextPending');
