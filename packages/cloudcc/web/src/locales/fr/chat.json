@@ -188,23 +188,28 @@
   "mode": {
     "auto": {
       "label": "Auto",
-      "hint": "Claude décide ; les actions risquées sont vérifiées"
+      "hint": "Claude décide ; les actions risquées sont vérifiées",
+      "desc": "Exécute ce qu’il juge peu risqué, bloque le reste, demande rarement"
     },
     "plan": {
       "label": "Plan",
-      "hint": "Planifie d'abord, ne modifie rien"
+      "hint": "Planifie d'abord, ne modifie rien",
+      "desc": "Explore et présente un plan avant de modifier"
     },
     "acceptEdits": {
       "label": "Accepter modifs",
-      "hint": "Les modifications de fichiers se font sans demander"
+      "hint": "Les modifications de fichiers se font sans demander",
+      "desc": "Modifie et supprime les fichiers du projet sans demander"
     },
     "default": {
       "label": "Manuel",
-      "hint": "Demande avant chaque action"
+      "hint": "Demande avant chaque action",
+      "desc": "Demande avant les modifications et la plupart des commandes"
     },
     "bypassPermissions": {
       "label": "Sans demander",
-      "hint": "Ne demande jamais"
+      "hint": "Ne demande jamais",
+      "desc": "Ne demande jamais"
     }
   },
   "composer": {
@@ -283,6 +288,16 @@
       "mode": "Mode",
       "context": "Contexte",
       "cost": "Coût de la session"
+    },
+    "modeMenu": {
+      "title": "Mode",
+      "toSwitch": "pour changer"
+    },
+    "mic": {
+      "start": "Dicter",
+      "stop": "Arrêter la dictée",
+      "denied": "L'accès au micro est bloqué. Autorisez-le pour ce site pour dicter.",
+      "error": "La dictée s’est arrêtée ({{error}})."
     }
   },
   "panels": {

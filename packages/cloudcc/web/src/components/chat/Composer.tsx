@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowUp, Bot, ChevronDown, File as FileIcon, Hand, Image as ImageIcon, ListTodo, Paperclip, Pencil, Square, SquareSlash, X, Zap,
+  ArrowUp, Bot, Check, ChevronDown, File as FileIcon, Hand, Image as ImageIcon, ListTodo, Mic, Paperclip, Pencil, Square, SquareSlash, X, Zap,
 } from 'lucide-react';
 import type { Attachment, ChatMessage, CommandInfo, EffortLevel, FileEntry, MetaResponse, PermissionMode } from '@shared/api';
 import { api, qs } from '../../lib/api';
@@ -14,6 +14,7 @@ import { AgentMapPanel, useAgentActivity } from './AgentMap';
 import { InstructionsBox, McpBox, SlashCommandsBox, StatusBox, mergeCommands } from './Panels';
 import { EffortSlider, ModelMenu, effortLabel, modelLabelFor } from './ModelMenu';
 import { Trans, useTranslation } from 'react-i18next';
+import { dictationSupported, useDictation } from '../../lib/dictation';
 import i18n from '../../i18n';
 
 export const MODE_ORDER: PermissionMode[] = ['auto', 'plan', 'acceptEdits', 'default'];
@@ -56,7 +57,7 @@ export interface ComposerProps {
   onExport: () => void;
 }
 
-type Panel = 'none' | 'commands' | 'mention' | 'model' | 'mcp' | 'slash-list' | 'status' | 'agents' | 'usage' | 'instructions';
+type Panel = 'none' | 'mode' | 'commands' | 'mention' | 'model' | 'mcp' | 'slash-list' | 'status' | 'agents' | 'usage' | 'instructions';
 type LocalAction = Panel | 'new' | 'export' | 'help';
 
 const sourceGroup = (s: NonNullable<CommandInfo['source']>) => i18n.t(`chat:composer.source.${s}`);
@@ -162,6 +163,8 @@ export function Composer(p: ComposerProps) {
   };
 
   const cycle = () => p.onMode(MODE_ORDER[(MODE_ORDER.indexOf(p.mode) + 1) % MODE_ORDER.length]);
+  const dictation = useDictation(setText);
+  const canDictate = dictationSupported();
   // A typed "/…" is replaced; text written before opening the menu with the button is kept.
   const dropSlash = () => { if (menuQ === null) setText(''); };
   const runLocal = (k: LocalAction) => {
@@ -184,6 +187,7 @@ export function Composer(p: ComposerProps) {
     if ((!t && !attachments.length) || p.disabled) return;
     const local = /^\/([\w-]+)$/.exec(t)?.[1];
     if (local && LOCAL[local] && !attachments.length) { setText(''); runLocal(LOCAL[local]); return; }
+    if (dictation.listening) dictation.stop();
     p.onSend(t, attachments);
     setText('');
     setAttachments([]);
@@ -319,8 +323,22 @@ export function Composer(p: ComposerProps) {
       <span className="truncate">{modelLabel}<span className="text-muted"> · {effortLabel(p.effort)}</span></span><ChevronDown size={14} className="shrink-0 text-muted" />
     </button>
   );
+  const micBtn = canDictate && (
+    <button type="button" onClick={() => (dictation.listening ? dictation.stop() : dictation.start(text))} aria-pressed={dictation.listening}
+      aria-label={tr(dictation.listening ? 'composer.mic.stop' : 'composer.mic.start')} title={tr(dictation.listening ? 'composer.mic.stop' : 'composer.mic.start')}
+      className={cx('shrink-0 inline-flex items-center justify-center border-0', mobile ? 'w-10 h-10 rounded-full' : 'w-9 h-9 rounded-lg',
+        dictation.listening ? 'bg-danger-bg text-danger animate-pulse' : 'bg-transparent text-soft hover:text-fg hover:bg-hover')}>
+      <Mic size={mobile ? 19 : 17} />
+    </button>
+  );
+  const dictationNote = dictation.error && (
+    <div role="status" className="flex items-center gap-2 text-[12.5px] text-del">
+      <span className="flex-1">{dictation.error === 'not-allowed' || dictation.error === 'service-not-allowed' ? tr('composer.mic.denied') : tr('composer.mic.error', { error: dictation.error })}</span>
+      <button type="button" onClick={dictation.clearError} className="border-0 bg-transparent text-muted hover:text-fg p-0"><X size={13} /></button>
+    </div>
+  );
   const modeBtn = (
-    <button type="button" onClick={cycle} title={tr('composer.modeTitle', { hint: tr(`mode.${mode.key}.hint`) })}
+    <button type="button" onClick={() => toggle('mode')} aria-expanded={panel === 'mode'} title={tr('composer.modeTitle', { hint: tr(`mode.${mode.key}.hint`) })}
       className={cx('shrink-0 inline-flex items-center gap-1.5', mobile ? `h-9 rounded-full px-3 text-[13px] border ${mode.chip}` : `h-9 rounded-lg px-2.5 text-[13px] border-0 ${mode.desk}`)}>
       {mode.icon}<span className={mobile ? 'max-[360px]:hidden' : undefined}>{tr(`mode.${mode.key}.label`)}</span>
     </button>
@@ -392,6 +410,36 @@ export function Composer(p: ComposerProps) {
           </div>
         </Floating>
       )}
+      {panel === 'mode' && (
+        <FloatBox onClose={close} width={400} alignEnd title={(
+          <span className="flex items-center gap-2">
+            <span className="flex-1">{tr('composer.modeMenu.title')}</span>
+            <span className="inline-flex items-center gap-1 text-[12px] font-normal text-muted">
+              <kbd className="rounded border border-line2 bg-raised px-1.5 py-px font-sans text-[11px] text-soft">Shift</kbd>
+              <kbd className="rounded border border-line2 bg-raised px-1.5 py-px font-sans text-[11px] text-soft">Tab</kbd>
+              {tr('composer.modeMenu.toSwitch')}
+            </span>
+          </span>
+        )}>
+          <div className="px-1.5 pb-1.5" role="listbox" aria-label={tr('composer.modeMenu.title')}>
+            {(['default', 'acceptEdits', 'plan', 'auto'] as PermissionMode[]).map((m) => {
+              const ui = MODE_UI[m];
+              const on = p.mode === m;
+              return (
+                <button key={m} type="button" role="option" aria-selected={on} onClick={() => { p.onMode(m); close(); }}
+                  className={cx('w-full flex items-start gap-3 rounded-lg border-0 px-2.5 py-2 text-left', on ? 'bg-raised' : 'bg-transparent hover:bg-hover')}>
+                  <span className={cx('mt-0.5 shrink-0', on ? 'text-fg' : 'text-soft')}>{ui.icon}</span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[14px] font-medium text-fg">{tr(`mode.${ui.key}.label`)}</span>
+                    <span className="block text-[12.5px] text-muted leading-snug">{tr(`mode.${ui.key}.desc`)}</span>
+                  </span>
+                  {on && <Check size={16} className="mt-1 shrink-0 text-fg" />}
+                </button>
+              );
+            })}
+          </div>
+        </FloatBox>
+      )}
       {panel === 'model' && p.meta && (
         <ModelMenu meta={p.meta} model={p.model} onModel={p.onModel} effort={p.effort} onEffort={p.onEffort}
           ultracode={p.ultracode} onUltracode={p.onUltracode} onClose={close} />
@@ -430,14 +478,17 @@ export function Composer(p: ComposerProps) {
           <div className="flex items-end gap-1.5 bg-surface border border-line2 rounded-[24px] px-1.5 py-1.5 focus-within:border-line3 min-w-0">
             <button type="button" aria-label={tr('composer.attach')} onClick={() => fileRef.current?.click()} className="w-10 h-10 rounded-full bg-transparent border-0 text-muted inline-flex items-center justify-center shrink-0"><Paperclip size={19} /></button>
             {textarea}
+            {(!text.trim() || dictation.listening) && micBtn}
             {sendBtn}
           </div>
+          {dictationNote}
         </div>
       ) : (
         <div className="bg-surface border border-line2 rounded-2xl p-3 flex flex-col gap-2.5 focus-within:border-line3"
           onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void addFiles(e.dataTransfer.files); }}>
           {attachList}
           {textarea}
+          {dictationNote}
           <div className="flex items-center gap-0.5">
             <button type="button" aria-label={tr('composer.attach')} title={tr('composer.attach')} onClick={() => fileRef.current?.click()}
               className="shrink-0 w-9 h-9 rounded-lg border-0 bg-transparent text-soft hover:text-fg hover:bg-hover inline-flex items-center justify-center"><Paperclip size={17} /></button>
@@ -445,6 +496,7 @@ export function Composer(p: ComposerProps) {
             {agentBtn}
             {modelBtn}
             <span className="flex-1" />
+            {micBtn}
             {modeBtn}
             <span className="w-1.5" />
             {sendBtn}

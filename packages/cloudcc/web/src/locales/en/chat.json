@@ -188,23 +188,28 @@
   "mode": {
     "auto": {
       "label": "Auto",
-      "hint": "Claude decides; risky actions are checked"
+      "hint": "Claude decides; risky actions are checked",
+      "desc": "Runs what it judges lower risk, blocks the rest, rarely asks"
     },
     "plan": {
       "label": "Plan",
-      "hint": "Plans first, changes nothing"
+      "hint": "Plans first, changes nothing",
+      "desc": "Explores and presents a plan before editing"
     },
     "acceptEdits": {
       "label": "Accept edits",
-      "hint": "File edits run without asking"
+      "hint": "File edits run without asking",
+      "desc": "Edits and deletes project files without asking"
     },
     "default": {
       "label": "Manual",
-      "hint": "Asks before every action"
+      "hint": "Asks before every action",
+      "desc": "Asks before edits and most commands"
     },
     "bypassPermissions": {
       "label": "Bypass",
-      "hint": "Never asks"
+      "hint": "Never asks",
+      "desc": "Never asks"
     }
   },
   "composer": {
@@ -283,6 +288,16 @@
       "mode": "Mode",
       "context": "Context",
       "cost": "Session cost"
+    },
+    "modeMenu": {
+      "title": "Mode",
+      "toSwitch": "to switch"
+    },
+    "mic": {
+      "start": "Dictate",
+      "stop": "Stop dictation",
+      "denied": "Microphone access is blocked. Allow it for this site to dictate.",
+      "error": "Dictation stopped ({{error}})."
     }
   },
   "panels": {

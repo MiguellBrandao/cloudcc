@@ -188,23 +188,28 @@
   "mode": {
     "auto": {
       "label": "Auto",
-      "hint": "Claude entscheidet; riskante Aktionen werden geprüft"
+      "hint": "Claude entscheidet; riskante Aktionen werden geprüft",
+      "desc": "Führt aus, was es als risikoarm einstuft, blockiert den Rest, fragt selten"
     },
     "plan": {
       "label": "Planen",
-      "hint": "Plant zuerst, ändert nichts"
+      "hint": "Plant zuerst, ändert nichts",
+      "desc": "Erkundet und legt vor dem Bearbeiten einen Plan vor"
     },
     "acceptEdits": {
       "label": "Edits annehmen",
-      "hint": "Dateiänderungen laufen ohne Nachfrage"
+      "hint": "Dateiänderungen laufen ohne Nachfrage",
+      "desc": "Bearbeitet und löscht Projektdateien ohne Nachfrage"
     },
     "default": {
       "label": "Manuell",
-      "hint": "Fragt vor jeder Aktion"
+      "hint": "Fragt vor jeder Aktion",
+      "desc": "Fragt vor Änderungen und den meisten Befehlen"
     },
     "bypassPermissions": {
       "label": "Ohne Nachfrage",
-      "hint": "Fragt nie"
+      "hint": "Fragt nie",
+      "desc": "Fragt nie"
     }
   },
   "composer": {
@@ -283,6 +288,16 @@
       "mode": "Modus",
       "context": "Kontext",
       "cost": "Session-Kosten"
+    },
+    "modeMenu": {
+      "title": "Modus",
+      "toSwitch": "zum Wechseln"
+    },
+    "mic": {
+      "start": "Diktieren",
+      "stop": "Diktat beenden",
+      "denied": "Der Mikrofonzugriff ist blockiert. Erlaube ihn für diese Seite, um zu diktieren.",
+      "error": "Das Diktat wurde beendet ({{error}})."
     }
   },
   "panels": {

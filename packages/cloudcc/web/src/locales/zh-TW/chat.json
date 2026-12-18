@@ -188,23 +188,28 @@
   "mode": {
     "auto": {
       "label": "自動",
-      "hint": "由 Claude 決定，有風險的動作會先檢查"
+      "hint": "由 Claude 決定，有風險的動作會先檢查",
+      "desc": "執行它判斷為低風險的動作，封鎖其餘動作，很少詢問"
     },
     "plan": {
       "label": "規劃",
-      "hint": "先規劃，不做任何變更"
+      "hint": "先規劃，不做任何變更",
+      "desc": "先探索並在編輯前提出計畫"
     },
     "acceptEdits": {
       "label": "接受編輯",
-      "hint": "編輯檔案不需詢問"
+      "hint": "編輯檔案不需詢問",
+      "desc": "不詢問直接編輯和刪除專案檔案"
     },
     "default": {
       "label": "手動",
-      "hint": "每個動作前都會詢問"
+      "hint": "每個動作前都會詢問",
+      "desc": "編輯和大多數指令前都會詢問"
     },
     "bypassPermissions": {
       "label": "略過",
-      "hint": "從不詢問"
+      "hint": "從不詢問",
+      "desc": "從不詢問"
     }
   },
   "composer": {
@@ -283,6 +288,16 @@
       "mode": "模式",
       "context": "上下文",
       "cost": "工作階段費用"
+    },
+    "modeMenu": {
+      "title": "模式",
+      "toSwitch": "切換"
+    },
+    "mic": {
+      "start": "語音輸入",
+      "stop": "停止語音輸入",
+      "denied": "麥克風存取已被封鎖。請允許此網站使用麥克風以進行語音輸入。",
+      "error": "語音輸入已停止（{{error}}）。"
     }
   },
   "panels": {

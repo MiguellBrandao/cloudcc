@@ -188,23 +188,28 @@
   "mode": {
     "auto": {
       "label": "Otomatis",
-      "hint": "Claude memutuskan; tindakan berisiko diperiksa"
+      "hint": "Claude memutuskan; tindakan berisiko diperiksa",
+      "desc": "Menjalankan yang dinilai berisiko rendah, memblokir sisanya, jarang bertanya"
     },
     "plan": {
       "label": "Rencana",
-      "hint": "Merencanakan dulu, tidak mengubah apa pun"
+      "hint": "Merencanakan dulu, tidak mengubah apa pun",
+      "desc": "Menelusuri dan menyajikan rencana sebelum mengedit"
     },
     "acceptEdits": {
       "label": "Terima edit",
-      "hint": "Edit file berjalan tanpa bertanya"
+      "hint": "Edit file berjalan tanpa bertanya",
+      "desc": "Mengedit dan menghapus file proyek tanpa bertanya"
     },
     "default": {
       "label": "Manual",
-      "hint": "Bertanya sebelum setiap tindakan"
+      "hint": "Bertanya sebelum setiap tindakan",
+      "desc": "Bertanya sebelum mengedit dan sebagian besar perintah"
     },
     "bypassPermissions": {
       "label": "Lewati",
-      "hint": "Tidak pernah bertanya"
+      "hint": "Tidak pernah bertanya",
+      "desc": "Tidak pernah bertanya"
     }
   },
   "composer": {
@@ -283,6 +288,16 @@
       "mode": "Mode",
       "context": "Konteks",
       "cost": "Biaya sesi"
+    },
+    "modeMenu": {
+      "title": "Mode",
+      "toSwitch": "untuk beralih"
+    },
+    "mic": {
+      "start": "Dikte",
+      "stop": "Hentikan dikte",
+      "denied": "Akses mikrofon diblokir. Izinkan untuk situs ini agar bisa mendikte.",
+      "error": "Dikte berhenti ({{error}})."
     }
   },
   "panels": {

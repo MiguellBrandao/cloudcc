@@ -12,7 +12,7 @@ import i18n from '../i18n';
  * - sidebar:  next to the bottom of the sidebar
  * On a phone every kind becomes a sheet that slides up from the bottom.
  */
-export function FloatBox({ title, onClose, children, place = 'composer', width = 440, tall, footer, bodyClass }: {
+export function FloatBox({ title, onClose, children, place = 'composer', width = 440, tall, footer, bodyClass, alignEnd }: {
   title?: React.ReactNode;
   onClose: () => void;
   children: React.ReactNode;
@@ -21,6 +21,8 @@ export function FloatBox({ title, onClose, children, place = 'composer', width =
   tall?: boolean;
   footer?: React.ReactNode;
   bodyClass?: string;
+  /** composer: line the box up with the right edge (for controls on the right of the message box) */
+  alignEnd?: boolean;
 }) {
   const mobile = useIsMobile();
   const ref = useRef<HTMLDivElement>(null);
@@ -69,5 +71,5 @@ export function FloatBox({ title, onClose, children, place = 'composer', width =
       </>
     );
   }
-  return card(cx('absolute bottom-full mb-2 left-0 z-30 rounded-xl', tall ? 'max-h-[min(580px,70dvh)]' : 'max-h-[min(480px,62dvh)]'), { width: `min(${width}px, 100%)` });
+  return card(cx('absolute bottom-full mb-2 z-30 rounded-xl', alignEnd ? 'right-0' : 'left-0', tall ? 'max-h-[min(580px,70dvh)]' : 'max-h-[min(480px,62dvh)]'), { width: `min(${width}px, 100%)` });
 }

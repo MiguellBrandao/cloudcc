@@ -188,23 +188,28 @@
   "mode": {
     "auto": {
       "label": "Auto",
-      "hint": "O Claude decide; ações arriscadas são verificadas"
+      "hint": "O Claude decide; ações arriscadas são verificadas",
+      "desc": "Executa o que julga de menor risco, bloqueia o resto e raramente pergunta"
     },
     "plan": {
       "label": "Planejar",
-      "hint": "Planeja primeiro, não altera nada"
+      "hint": "Planeja primeiro, não altera nada",
+      "desc": "Explora e apresenta um plano antes de editar"
     },
     "acceptEdits": {
       "label": "Aceitar edições",
-      "hint": "Edições de arquivos rodam sem perguntar"
+      "hint": "Edições de arquivos rodam sem perguntar",
+      "desc": "Edita e exclui arquivos do projeto sem perguntar"
     },
     "default": {
       "label": "Manual",
-      "hint": "Pergunta antes de cada ação"
+      "hint": "Pergunta antes de cada ação",
+      "desc": "Pergunta antes de editar e da maioria dos comandos"
     },
     "bypassPermissions": {
       "label": "Sem perguntar",
-      "hint": "Nunca pergunta"
+      "hint": "Nunca pergunta",
+      "desc": "Nunca pergunta"
     }
   },
   "composer": {
@@ -283,6 +288,16 @@
       "mode": "Modo",
       "context": "Contexto",
       "cost": "Custo da sessão"
+    },
+    "modeMenu": {
+      "title": "Modo",
+      "toSwitch": "para alternar"
+    },
+    "mic": {
+      "start": "Ditar",
+      "stop": "Parar o ditado",
+      "denied": "O acesso ao microfone está bloqueado. Permita para este site para ditar.",
+      "error": "O ditado parou ({{error}})."
     }
   },
   "panels": {

@@ -188,23 +188,28 @@
   "mode": {
     "auto": {
       "label": "Auto",
-      "hint": "Decide Claude; le azioni rischiose vengono controllate"
+      "hint": "Decide Claude; le azioni rischiose vengono controllate",
+      "desc": "Esegue ciò che ritiene a basso rischio, blocca il resto, chiede di rado"
     },
     "plan": {
       "label": "Piano",
-      "hint": "Prima pianifica, non cambia nulla"
+      "hint": "Prima pianifica, non cambia nulla",
+      "desc": "Esplora e presenta un piano prima di modificare"
     },
     "acceptEdits": {
       "label": "Accetta modifiche",
-      "hint": "Modifica i file senza chiedere"
+      "hint": "Modifica i file senza chiedere",
+      "desc": "Modifica ed elimina i file del progetto senza chiedere"
     },
     "default": {
       "label": "Manuale",
-      "hint": "Chiede prima di ogni azione"
+      "hint": "Chiede prima di ogni azione",
+      "desc": "Chiede prima delle modifiche e della maggior parte dei comandi"
     },
     "bypassPermissions": {
       "label": "Senza permessi",
-      "hint": "Non chiede mai"
+      "hint": "Non chiede mai",
+      "desc": "Non chiede mai"
     }
   },
   "composer": {
@@ -283,6 +288,16 @@
       "mode": "Modalità",
       "context": "Contesto",
       "cost": "Costo della sessione"
+    },
+    "modeMenu": {
+      "title": "Modalità",
+      "toSwitch": "per cambiare"
+    },
+    "mic": {
+      "start": "Detta",
+      "stop": "Interrompi la dettatura",
+      "denied": "L'accesso al microfono è bloccato. Consentilo per questo sito per dettare.",
+      "error": "La dettatura si è interrotta ({{error}})."
     }
   },
   "panels": {
