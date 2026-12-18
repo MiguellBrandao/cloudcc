@@ -244,7 +244,7 @@ function RemoteSection({ toast }: { toast: (m: string) => void }) {
   return (
     <>
       {dialog.element}
-      <div className="flex flex-col gap-4 max-w-[1320px]">
+      <div className="flex flex-col gap-4">
         {/* The address to use, big, with its QR code. */}
         <Card className="p-5 min-[900px]:p-7 flex items-center gap-8">
           <div className="flex-1 min-w-0 flex flex-col gap-3">
