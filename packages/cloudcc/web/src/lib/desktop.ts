@@ -7,7 +7,7 @@ import { isMobileDevice } from './pwa';
  * Turn on once the first `desktop-v*` release is published on GitHub. While false, the web app never offers the
  * desktop app (no banner, no setup step). The site has the same switch in apps/site/lib/download.ts.
  */
-export const DESKTOP_RELEASED = false;
+export const DESKTOP_RELEASED = true;
 
 export type DesktopPasskeyResult = { ok: true; code: string; verifier: string } | { ok: false; error: 'cancelled' | 'timeout' | 'browser' };
 interface DesktopBridge {

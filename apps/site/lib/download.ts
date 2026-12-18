@@ -6,7 +6,7 @@ import { GITHUB } from '@/i18n/config';
  * and `npx cloudcc` instead of download buttons. The web app has the same switch in
  * packages/cloudcc/web/src/lib/desktop.ts.
  */
-export const DESKTOP_RELEASED = false;
+export const DESKTOP_RELEASED = true;
 
 /** Always the newest published release: GitHub redirects to the file of that name in it. */
 const LATEST = `${GITHUB}/releases/latest/download`;
