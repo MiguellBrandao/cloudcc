@@ -9,7 +9,7 @@
     "setupLink": "Ouvrez le lien de configuration affiché dans votre terminal.",
     "usernameFormat": "Utilisez 2 à 32 lettres, chiffres, points, tirets ou underscores pour le nom d'utilisateur",
     "passwordWeak": "Le mot de passe ne remplit pas les conditions",
-    "loginLocked": "Trop de tentatives échouées. Réessayez dans 15 minutes.",
+    "loginLocked": "Trop de tentatives échouées. Réessayez dans {{minutes}} min.",
     "loginInvalid": "Nom d'utilisateur, mot de passe ou code incorrect",
     "passkeyUnknown": "Cette passkey n'est pas enregistrée pour ce compte et cette adresse",
     "currentPasswordWrong": "Le mot de passe actuel est incorrect",
@@ -117,8 +117,18 @@
     "gitMissing": "Git n'est pas installé sur cet ordinateur.",
     "projectsDirInvalid": "Saisissez le chemin complet d'un dossier, comme ~/Projects.",
     "desktopPasskeyRequest": "Requête non valide de l’app CloudCC.",
-    "desktopPasskeyCode": "Cette connexion a expiré ou a déjà été utilisée. Réessayez depuis l’app."
+    "desktopPasskeyCode": "Cette connexion a expiré ou a déjà été utilisée. Réessayez depuis l’app.",
+    "publicUrlNeedsHttps": "Utilisez une adresse https. Le http simple n'est autorisé que sur un réseau privé (LAN, Tailscale, cet ordinateur).",
+    "reauthRequired": "Confirmez que c'est vous pour continuer",
+    "reauthFailed": "Mot de passe ou code incorrect",
+    "loginBusy": "Trop de connexions en même temps. Réessayez dans un instant.",
+    "bodyTooLarge": "La requête est trop volumineuse",
+    "hostNotAllowed": "CloudCC ne répond pas à cette adresse. Ajoutez-la à CLOUDCC_ALLOWED_HOSTS si elle est à vous.",
+    "folderNotTrusted": "Faites confiance à ce dossier avant que Claude n'y démarre.",
+    "permissionModeInvalid": "Ce mode de permission n'est pas disponible",
+    "imageTypeInvalid": "Seules les images PNG, JPEG, GIF et WebP peuvent être envoyées"
   },
   "chatGone": "Ce chat a été fermé par un redémarrage de CloudCC.",
-  "network": "Impossible de joindre CloudCC. Vérifiez votre connexion."
+  "network": "Impossible de joindre CloudCC. Vérifiez votre connexion.",
+  "chatUntrusted": "Faites confiance à ce dossier avant que Claude n'y démarre."
 }

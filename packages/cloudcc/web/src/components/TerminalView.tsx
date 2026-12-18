@@ -373,6 +373,16 @@ function TermPane({ id, visible, register }: { id: string; visible: boolean; reg
       theme: { background: '#08090A', foreground: '#C9CBCF', cursor: '#ECEAE4', selectionBackground: '#33373D', black: '#15171A', red: '#E5534B', green: '#3FB97A', yellow: '#E5C07B', blue: '#6CB6FF', magenta: '#D2A8FF', cyan: '#56D4DD', white: '#ECEAE4', brightBlack: '#6E7177' },
       allowProposedApi: true,
       scrollback: 5000,
+      // OSC 8 links printed by programs: only http(s), opened in a new tab without access to this page. xterm's own
+      // handler asks with window.confirm, which blocks the page (and the desktop app's window).
+      linkHandler: {
+        activate: (_e, uri) => {
+          try {
+            const u = new URL(uri);
+            if (u.protocol === 'http:' || u.protocol === 'https:') window.open(u.href, '_blank', 'noopener,noreferrer');
+          } catch { /* not a URL */ }
+        },
+      },
     });
     const fit = new FitAddon();
     term.loadAddon(fit);

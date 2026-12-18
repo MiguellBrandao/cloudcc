@@ -68,7 +68,8 @@
       "qrAlt": "QR code do endereço da rede local",
       "off": "Desativado. Só este computador pode abrir o CloudCC, em <0>http://localhost:{{port}}</0>.",
       "offConfirmTitle": "Desativar a rede local?",
-      "offConfirmBody": "Este dispositivo está conectado pela rede local, então ele vai ser desconectado. Para abrir o CloudCC de novo, use <0>{{url}}</0> no computador que o executa."
+      "offConfirmBody": "Este dispositivo está conectado pela rede local, então ele vai ser desconectado. Para abrir o CloudCC de novo, use <0>{{url}}</0> no computador que o executa.",
+      "httpWarning": "Na rede local o CloudCC usa http simples, sem criptografia. Ative só em casa ou em uma rede em que você confia, nunca em Wi-Fi público. O Tailscale oferece uma conexão criptografada de qualquer lugar."
     },
     "anywhere": {
       "title": "Acesso de qualquer lugar",
@@ -115,7 +116,8 @@
       "step2": "Escolha o endereço do CloudCC",
       "hostname": "Hostname",
       "createTunnel": "Criar túnel",
-      "createsTunnel": "Cria um túnel chamado cloudcc, adiciona o registro DNS e inicia com HTTPS."
+      "createsTunnel": "Cria um túnel chamado cloudcc, adiciona o registro DNS e inicia com HTTPS.",
+      "overwriteWarning": "Se este nome já aponta para algum lugar (um site, um servidor de e-mail), esse registro DNS é substituído. Use um nome que você ainda não usa."
     },
     "open": "Abrir",
     "hero": {
@@ -148,7 +150,9 @@
       "turnOffTitle": "Desativar dois fatores",
       "yourPassword": "Sua senha",
       "confirmWithPassword": "Digite sua senha para confirmar.",
-      "turnedOff": "Dois fatores desativado"
+      "turnedOff": "Dois fatores desativado",
+      "codeTitle": "Digite um código atual",
+      "codeBody": "O código de 6 dígitos do seu app autenticador, ou um código de recuperação."
     },
     "passkeys": {
       "title": "Chaves de acesso",
@@ -167,8 +171,30 @@
     "changeDialog": {
       "current": "Senha atual",
       "new": "Nova senha",
-      "newHint": "Pelo menos 6 caracteres, com uma letra, um número e um símbolo.",
+      "newHint": "Pelo menos 10 caracteres, com uma letra, um número e um símbolo.",
       "confirm": "Confirmar nova senha"
+    },
+    "activity": {
+      "title": "Atividade recente",
+      "desc": "Logins e mudanças de segurança neste CloudCC. Se você vir algum que não foi você, desconecte esse dispositivo e troque sua senha.",
+      "empty": "Nada ainda.",
+      "more": "Mostrar todos ({{count}})",
+      "less": "Mostrar menos",
+      "kind": {
+        "login": "Login feito",
+        "loginFailed": "Falha no login",
+        "locked": "Login pausado após tentativas sem sucesso",
+        "logout": "Saiu",
+        "deviceRevoked": "Dispositivo desconectado",
+        "passwordChanged": "Senha alterada",
+        "totpEnabled": "Dois fatores ativado",
+        "totpDisabled": "Dois fatores desativado",
+        "passkeyAdded": "Chave de acesso adicionada",
+        "passkeyRemoved": "Chave de acesso removida",
+        "remoteChanged": "Acesso remoto alterado",
+        "lanChanged": "Acesso pela rede local alterado",
+        "folderTrusted": "Pasta marcada como confiável"
+      }
     }
   },
   "passkeyList": {

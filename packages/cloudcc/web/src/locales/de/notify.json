@@ -7,7 +7,8 @@
     "agent": "Ein Sub-Agent ist fertig",
     "terminal": "Ein Befehl ist fertig",
     "usage": "Nutzung nahe am Limit",
-    "test": "CloudCC-Benachrichtigungen funktionieren"
+    "test": "CloudCC-Benachrichtigungen funktionieren",
+    "signin": "Neue Anmeldung bei CloudCC"
   },
   "testBody": "Du bekommst auf diesem Gerät Benachrichtigungen wie diese.",
   "usageBody": "{{percent}} % deines Limits genutzt",
@@ -53,7 +54,8 @@
       "error": "Claude mit einem Fehler stoppt",
       "agent": "ein Sub-Agent fertig ist",
       "terminal": "ein langer Befehl im Terminal fertig ist",
-      "usage": "die Nutzung nahe am Limit ist"
+      "usage": "die Nutzung nahe am Limit ist",
+      "signin": "sich jemand anmeldet"
     },
     "eventsHint": {
       "approval": "Damit du erlauben oder ablehnen kannst",
@@ -62,7 +64,8 @@
       "error": "Nutzungslimits, Anmeldeprobleme und andere Fehler",
       "agent": "Jeder Helfer, den Claude für einen Teil einer Aufgabe gestartet hat",
       "terminal": "Befehle, die 15 Sekunden oder länger liefen",
-      "usage": "Wenn ein Limit des Plans fast aufgebraucht ist"
+      "usage": "Wenn ein Limit des Plans fast aufgebraucht ist",
+      "signin": "Ein neues Gerät hat sich bei deinem Konto angemeldet. Wenn du es nicht warst, melde es in den Einstellungen ab"
     },
     "devicesTitle": "Handys mit Benachrichtigungen",
     "devicesEmpty": "Noch kein Handy. Öffne CloudCC auf deinem Handy, füge es zum Home-Bildschirm hinzu und schalte dort die Benachrichtigungen ein.",

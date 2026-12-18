@@ -119,7 +119,7 @@ const en = {
   'start.err.unreachable': "Nothing answered at {{url}}. Check the address and that CloudCC is running there.",
   'start.err.notCloudcc': "{{url}} answered, but it is not CloudCC.",
   'start.err.cert': "The security certificate of {{url}} is not valid, so the connection is not safe.",
-  'start.warn.http': "This address uses plain http over the internet, so your password and chats would travel unencrypted. Use https if you can.",
+  'start.warn.http': "This address uses plain http, so your password and chats travel unencrypted. Anyone on the same network, such as a shared Wi-Fi, could read them. Use Tailscale or https if you can.",
   'start.later': "You can change this later with Switch Connection in the menu.",
 } as const;
 
@@ -241,7 +241,7 @@ const ptPT: Catalog = {
   'start.err.unreachable': "Nada respondeu em {{url}}. Confirma o endereço e que o CloudCC está a correr lá.",
   'start.err.notCloudcc': "{{url}} respondeu, mas não é o CloudCC.",
   'start.err.cert': "O certificado de segurança de {{url}} não é válido, por isso a ligação não é segura.",
-  'start.warn.http': "Este endereço usa http simples pela internet, por isso a tua palavra-passe e os chats passariam sem encriptação. Usa https se puderes.",
+  'start.warn.http': "Este endereço usa http simples, por isso a tua palavra-passe e os chats passam sem encriptação. Qualquer pessoa na mesma rede, como um Wi-Fi partilhado, os pode ler. Usa o Tailscale ou https se puderes.",
   'start.later': "Podes mudar isto mais tarde em Mudar de ligação, no menu.",
 };
 
@@ -313,7 +313,7 @@ const ptBR: Catalog = {
   'start.err.unreachable': "Nada respondeu em {{url}}. Verifique o endereço e se o CloudCC está rodando lá.",
   'start.err.notCloudcc': "{{url}} respondeu, mas não é o CloudCC.",
   'start.err.cert': "O certificado de segurança de {{url}} não é válido, então a conexão não é segura.",
-  'start.warn.http': "Este endereço usa http simples pela internet, então sua senha e seus chats trafegariam sem criptografia. Use https se puder.",
+  'start.warn.http': "Este endereço usa http simples, então sua senha e seus chats trafegam sem criptografia. Qualquer pessoa na mesma rede, como um Wi-Fi compartilhado, pode lê-los. Use o Tailscale ou https se puder.",
   'start.later': "Você pode mudar isso depois em Trocar conexão, no menu.",
 };
 
@@ -432,7 +432,7 @@ const es: Catalog = {
   'start.err.unreachable': "Nada respondió en {{url}}. Comprueba la dirección y que CloudCC se esté ejecutando allí.",
   'start.err.notCloudcc': "{{url}} respondió, pero no es CloudCC.",
   'start.err.cert': "El certificado de seguridad de {{url}} no es válido, así que la conexión no es segura.",
-  'start.warn.http': "Esta dirección usa http sin cifrar por internet, así que tu contraseña y tus chats viajarían sin cifrar. Usa https si puedes.",
+  'start.warn.http': "Esta dirección usa http sin cifrar, así que tu contraseña y tus chats viajan sin cifrar. Cualquiera en la misma red, como un Wi-Fi compartido, podría leerlos. Usa Tailscale o https si puedes.",
   'start.later': "Puedes cambiarlo más tarde con Cambiar conexión en el menú.",
 };
 
@@ -551,7 +551,7 @@ const fr: Catalog = {
   'start.err.unreachable': "Rien n'a répondu à {{url}}. Vérifiez l'adresse et que CloudCC y tourne.",
   'start.err.notCloudcc': "{{url}} a répondu, mais ce n'est pas CloudCC.",
   'start.err.cert': "Le certificat de sécurité de {{url}} n'est pas valide : la connexion n'est pas sûre.",
-  'start.warn.http': "Cette adresse utilise http non chiffré sur internet : votre mot de passe et vos chats circuleraient en clair. Utilisez https si possible.",
+  'start.warn.http': "Cette adresse utilise http non chiffré : votre mot de passe et vos chats circulent en clair. Toute personne sur le même réseau, comme un Wi-Fi partagé, pourrait les lire. Utilisez Tailscale ou https si possible.",
   'start.later': "Vous pourrez changer cela plus tard avec Changer de connexion dans le menu.",
 };
 
@@ -670,7 +670,7 @@ const de: Catalog = {
   'start.err.unreachable': "Unter {{url}} hat nichts geantwortet. Prüfe die Adresse und ob CloudCC dort läuft.",
   'start.err.notCloudcc': "{{url}} hat geantwortet, ist aber kein CloudCC.",
   'start.err.cert': "Das Sicherheitszertifikat von {{url}} ist ungültig, die Verbindung ist daher nicht sicher.",
-  'start.warn.http': "Diese Adresse nutzt unverschlüsseltes http über das Internet: Passwort und Chats würden unverschlüsselt übertragen. Nutze nach Möglichkeit https.",
+  'start.warn.http': "Diese Adresse nutzt unverschlüsseltes http: Passwort und Chats werden unverschlüsselt übertragen. Jeder im selben Netzwerk, etwa in einem geteilten WLAN, könnte sie mitlesen. Nutze nach Möglichkeit Tailscale oder https.",
   'start.later': "Du kannst das später im Menü unter Verbindung wechseln ändern.",
 };
 
@@ -789,7 +789,7 @@ const it: Catalog = {
   'start.err.unreachable': "Nessuna risposta da {{url}}. Controlla l'indirizzo e che CloudCC sia in esecuzione lì.",
   'start.err.notCloudcc': "{{url}} ha risposto, ma non è CloudCC.",
   'start.err.cert': "Il certificato di sicurezza di {{url}} non è valido, quindi la connessione non è sicura.",
-  'start.warn.http': "Questo indirizzo usa http non cifrato su internet: password e chat viaggerebbero in chiaro. Usa https se puoi.",
+  'start.warn.http': "Questo indirizzo usa http non cifrato: password e chat viaggiano in chiaro. Chiunque sulla stessa rete, come un Wi-Fi condiviso, potrebbe leggerle. Usa Tailscale o https se puoi.",
   'start.later': "Puoi cambiarlo più tardi con Cambia connessione nel menu.",
 };
 
@@ -908,7 +908,7 @@ const ja: Catalog = {
   'start.err.unreachable': "{{url}} から応答がありません。アドレスと、CloudCC が実行中かを確認してください。",
   'start.err.notCloudcc': "{{url}} は応答しましたが、CloudCC ではありません。",
   'start.err.cert': "{{url}} のセキュリティ証明書が無効なため、安全に接続できません。",
-  'start.warn.http': "このアドレスはインターネット上で暗号化されない http を使っているため、パスワードやチャットが暗号化されずに送られます。できれば https を使ってください。",
+  'start.warn.http': "このアドレスは暗号化されない http を使っているため、パスワードやチャットが暗号化されずに送られます。共有 Wi-Fi など同じネットワーク上の誰かに読まれるおそれがあります。できれば Tailscale か https を使ってください。",
   'start.later': "あとからメニューの「接続を切り替え」で変更できます。",
 };
 
@@ -1027,7 +1027,7 @@ const ko: Catalog = {
   'start.err.unreachable': "{{url}}에서 응답이 없습니다. 주소와 CloudCC 실행 여부를 확인하세요.",
   'start.err.notCloudcc': "{{url}}이(가) 응답했지만 CloudCC가 아닙니다.",
   'start.err.cert': "{{url}}의 보안 인증서가 유효하지 않아 안전하게 연결할 수 없습니다.",
-  'start.warn.http': "이 주소는 인터넷에서 암호화되지 않은 http를 사용하므로 비밀번호와 채팅이 암호화 없이 전송됩니다. 가능하면 https를 사용하세요.",
+  'start.warn.http': "이 주소는 암호화되지 않은 http를 사용하므로 비밀번호와 채팅이 암호화 없이 전송됩니다. 공유 Wi-Fi 등 같은 네트워크에 있는 누구나 이를 읽을 수 있습니다. 가능하면 Tailscale 또는 https를 사용하세요.",
   'start.later': "나중에 메뉴의 연결 전환에서 바꿀 수 있습니다.",
 };
 
@@ -1146,7 +1146,7 @@ const zhTW: Catalog = {
   'start.err.unreachable': "{{url}} 沒有回應。請確認網址，以及那裡正在執行 CloudCC。",
   'start.err.notCloudcc': "{{url}} 有回應，但它不是 CloudCC。",
   'start.err.cert': "{{url}} 的安全性憑證無效，因此連線不安全。",
-  'start.warn.http': "這個網址透過網際網路使用未加密的 http，你的密碼和聊天會以未加密的方式傳送。可以的話請改用 https。",
+  'start.warn.http': "這個網址使用未加密的 http，你的密碼和聊天會以未加密的方式傳送。同一個網路上的任何人（例如共用的 Wi-Fi）都可能讀取它們。可以的話請改用 Tailscale 或 https。",
   'start.later': "之後可以在選單的「切換連線」中更改。",
 };
 
@@ -1265,7 +1265,7 @@ const id: Catalog = {
   'start.err.unreachable': "Tidak ada yang merespons di {{url}}. Periksa alamatnya dan pastikan CloudCC berjalan di sana.",
   'start.err.notCloudcc': "{{url}} merespons, tetapi bukan CloudCC.",
   'start.err.cert': "Sertifikat keamanan {{url}} tidak valid, jadi koneksinya tidak aman.",
-  'start.warn.http': "Alamat ini memakai http tanpa enkripsi lewat internet, jadi kata sandi dan chat Anda akan dikirim tanpa enkripsi. Gunakan https jika bisa.",
+  'start.warn.http': "Alamat ini memakai http tanpa enkripsi, jadi kata sandi dan chat Anda dikirim tanpa enkripsi. Siapa pun di jaringan yang sama, seperti Wi-Fi bersama, bisa membacanya. Gunakan Tailscale atau https jika bisa.",
   'start.later': "Anda dapat mengubahnya nanti lewat Ganti Koneksi di menu.",
 };
 

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { Hono, type Context } from 'hono';
 import { getRequestListener } from '@hono/node-server';
 import { WebSocketServer } from 'ws';
+import { bodyLimit } from 'hono/body-limit';
 import type {
   ConnectorAddRequest,
   Device,
@@ -20,6 +21,7 @@ import type {
   TerminalCreateRequest,
   TranscriptResponse,
   ApiErrorBody,
+  ReauthRequest,
 } from '../shared/api.js';
 import * as passkeys from './passkeys.js';
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from '@simplewebauthn/server';
@@ -52,6 +54,11 @@ import { handleEventsSocket, notifyRoutes } from './notify.js';
 import { VERSION } from './version.js';
 import { addProjectRoutes } from './addproject.js';
 import { desktopAllowed, desktopStatus } from './desktop.js';
+import { logEvent, listEvents } from './security-log.js';
+import { closeSignedOut, trackSocket } from './sockets.js';
+import { trustFolder, trustStatus } from './trust.js';
+import { privateIPv4 } from './listeners.js';
+import { notify } from './notify.js';
 
 const HttpError = files.HttpError;
 
@@ -75,14 +82,58 @@ const COMMANDS: MetaResponse['commands'] = [
   { name: 'pr-comments', description: 'Fetch comments from the open pull request' },
 ];
 
-/** Host name the browser used (behind a tunnel, the forwarded one). */
+// ---- who is asking, and through what ----
+//
+// CloudCC's own proxies (cloudflared, Tailscale Serve, a reverse proxy on this computer) connect from loopback and
+// say who the real client is in X-Forwarded-* headers. Those headers are only believed from loopback (or from an
+// address listed in CLOUDCC_TRUSTED_PROXIES): anyone else could write them.
+
+const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+const trustedProxies = new Set((process.env.CLOUDCC_TRUSTED_PROXIES ?? '').split(',').map((x) => x.trim()).filter(Boolean));
+type Headers = Record<string, string | string[] | undefined>;
+const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+function remoteOf(c: Context) {
+  return (c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined)?.incoming?.socket?.remoteAddress ?? '';
+}
+
+function viaTrustedProxy(remote: string) {
+  if (LOOPBACK.has(remote) || trustedProxies.has(remote)) return true;
+  // "your own domain" (manual mode) often has its reverse proxy on another box of the home network (a NAS, a router)
+  return getConfig().remote.mode === 'manual' && privateIPv4(remote.replace(/^::ffff:/, ''));
+}
+
+/**
+ * The client's address: the socket's, or behind a trusted proxy the one it forwarded. CF-Connecting-IP is believed
+ * only in Cloudflare mode (cloudflared sets it; other proxies pass a client's own value through). Otherwise the
+ * right-most X-Forwarded-For entry, the one the proxy added; entries to its left came from the client.
+ */
+function ipFrom(remote: string, h: Headers) {
+  if (!viaTrustedProxy(remote)) return remote || 'unknown';
+  if (getConfig().remote.mode === 'cloudflare') {
+    const cf = first(h['cf-connecting-ip']);
+    if (cf) return cf.trim();
+  }
+  const xff = first(h['x-forwarded-for']);
+  if (xff) return xff.split(',').map((x) => x.trim()).filter(Boolean).pop() ?? remote;
+  return remote || 'unknown';
+}
+
+const clientIp = (c: Context) => ipFrom(remoteOf(c), Object.fromEntries(Object.entries(c.req.header())));
+
+function stripPort(h: string) {
+  return h.trim().toLowerCase().replace(/:\d+$/, '').replace(/^\[|\]$/g, '');
+}
+
+/** Host name the browser used (behind a trusted proxy, the forwarded one). */
 function hostName(c: Context) {
-  const h = c.req.header('x-forwarded-host') || c.req.header('host') || '';
-  return h.replace(/:\d+$/, '').replace(/^\[|\]$/g, '');
+  const fwd = viaTrustedProxy(remoteOf(c)) ? c.req.header('x-forwarded-host') : undefined;
+  return stripPort(fwd || c.req.header('host') || '');
 }
 
 function isSecure(c: Context) {
-  return c.req.header('x-forwarded-proto') === 'https' || new URL(c.req.url).protocol === 'https:';
+  if (new URL(c.req.url).protocol === 'https:') return true;
+  return viaTrustedProxy(remoteOf(c)) && c.req.header('x-forwarded-proto') === 'https';
 }
 
 /** Rejects cross-site requests: when a browser sends Origin, it must match the host it talks to. */
@@ -94,6 +145,36 @@ function originOk(origin: string | undefined, host: string | undefined, fwdHost:
   } catch {
     return false;
   }
+}
+
+// ---- DNS rebinding ----
+//
+// A web page can point its own domain at 127.0.0.1 and then talk to CloudCC as "same origin". The browser still
+// sends that domain in Host, so only host names CloudCC is really reached by are accepted: this computer's names and
+// addresses, the remote address that was set up, and any extra ones in CLOUDCC_ALLOWED_HOSTS.
+
+let hostCache: { at: number; set: Set<string> } | undefined;
+function allowedHosts() {
+  if (hostCache && Date.now() - hostCache.at < 10_000) return hostCache.set;
+  const set = new Set<string>(['localhost', '127.0.0.1', '::1']);
+  // the machine's name with and without .local (macOS reports it with), which is also its Tailscale MagicDNS short name
+  const hn = os.hostname().toLowerCase().replace(/\.local$/, '');
+  set.add(hn);
+  set.add(`${hn}.local`);
+  for (const list of Object.values(os.networkInterfaces())) for (const i of list ?? []) set.add(i.address.toLowerCase().replace(/%.*$/, ''));
+  const cfg = getConfig();
+  if (cfg.remote.hostname) set.add(cfg.remote.hostname.toLowerCase());
+  if (cfg.remote.publicUrl) { try { set.add(new URL(cfg.remote.publicUrl).hostname.toLowerCase().replace(/^\[|\]$/g, '')); } catch { /* ignore */ } }
+  for (const h of (process.env.CLOUDCC_ALLOWED_HOSTS ?? '').split(',')) if (h.trim()) set.add(stripPort(h));
+  hostCache = { at: Date.now(), set };
+  return set;
+}
+
+export function hostAllowed(host: string) {
+  if (!host) return false;
+  if (allowedHosts().has(host)) return true;
+  // *.localhost always resolves to this computer; *.ts.net names come from Tailscale, not from a web page
+  return host.endsWith('.localhost') || host.endsWith('.ts.net');
 }
 
 function webDir() {
@@ -117,15 +198,22 @@ export function createApp() {
 
   app.onError((err, c) => {
     const status = err instanceof HttpError ? err.status : 500;
-    const message = err instanceof HttpError ? err.message : (err as Error).message || 'Something went wrong';
+    // Unexpected errors can name files and folders: only a signed-in owner gets the details.
+    const signedIn = !!auth.sessionFromCookie(auth.sessionCookie(c.req.header('cookie')));
+    const message = err instanceof HttpError ? err.message : signedIn ? (err as Error).message || 'Something went wrong' : 'Something went wrong';
     if (status === 500 && process.env.CLOUDCC_DEBUG) console.error(err);
     const body: ApiErrorBody = { error: message };
     if (err instanceof HttpError && err.code) { body.code = err.code; if (err.params) body.params = err.params; }
     return c.json(body, status as 400);
   });
 
-  // ---- security headers + CSRF ----
+  // ---- host check, body size, CSRF, security headers ----
   app.use('*', async (c, next) => {
+    const host = stripPort(c.req.header('host') || '');
+    const fwd = viaTrustedProxy(remoteOf(c)) ? stripPort(c.req.header('x-forwarded-host') || '') : '';
+    if (!hostAllowed(host) && !(fwd && hostAllowed(fwd))) {
+      return c.json({ error: `CloudCC does not answer to the address "${fwd || host}". Add it to CLOUDCC_ALLOWED_HOSTS if it is yours.`, code: 'hostNotAllowed' } satisfies ApiErrorBody, 421);
+    }
     if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
       if (!originOk(c.req.header('origin'), c.req.header('host'), c.req.header('x-forwarded-host'))) return c.json({ error: 'Cross-site request blocked', code: 'crossSite' } satisfies ApiErrorBody, 403);
     }
@@ -133,9 +221,40 @@ export function createApp() {
     c.header('X-Content-Type-Options', 'nosniff');
     c.header('Referrer-Policy', 'same-origin');
     c.header('X-Frame-Options', 'DENY');
+    c.header('Cross-Origin-Opener-Policy', 'same-origin');
+    c.header('Permissions-Policy', 'camera=(), geolocation=(), payment=(), usb=(), microphone=(self)');
+    if (isSecure(c)) c.header('Strict-Transport-Security', 'max-age=31536000');
   });
 
-  const session = (c: Context) => auth.sessionFromCookie(auth.parseCookies(c.req.header('cookie'))[auth.COOKIE]);
+  // Bodies: small before sign-in (nobody outside can make the server buffer megabytes), bigger after it.
+  const tooLarge = (c: Context) => c.json({ error: 'The request is too large', code: 'bodyTooLarge' } satisfies ApiErrorBody, 413);
+  const smallBody = bodyLimit({ maxSize: 64 * 1024, onError: tooLarge });
+  const normalBody = bodyLimit({ maxSize: 40 * 1024 * 1024, onError: tooLarge });
+  const uploadBody = bodyLimit({ maxSize: 512 * 1024 * 1024, onError: tooLarge });
+  app.use('/api/*', async (c, next) => {
+    if (c.req.method === 'GET' || c.req.method === 'HEAD') return next();
+    if (!session(c)) return smallBody(c, next);
+    const p = c.req.path;
+    return (p === '/api/files/upload' || p === '/api/plugins/upload' ? uploadBody : normalBody)(c, next);
+  });
+
+  const session = (c: Context) => auth.sessionFromCookie(auth.sessionCookie(c.req.header('cookie')));
+  const setSessionCookie = (c: Context, value: string) => {
+    for (const v of auth.sessionCookieHeaders(value, isSecure(c))) c.header('Set-Cookie', v, { append: true });
+  };
+  /** Passkeys, two-factor and remote access need a recent sign-in or re-confirmation (see ReauthRequest). */
+  const requireRecentAuth = (c: Context) => {
+    const s = session(c);
+    if (!s || !auth.recentlyAuthed(s)) throw new HttpError(403, 'Confirm it is you to continue', 'reauthRequired');
+  };
+  const who = (c: Context) => ({ ip: clientIp(c), device: auth.deviceLabel(c.req.header('user-agent')) });
+  const lockedError = (ms: number) => new HttpError(429, 'Too many failed attempts. Try again later.', 'loginLocked', { minutes: Math.max(1, Math.ceil(ms / 60_000)) });
+  /** A new sign-in: logged, and pushed to the owner's other devices. */
+  const signedIn = (c: Context, method: string) => {
+    const w = who(c);
+    logEvent('login', { ...w, detail: method });
+    void notify({ kind: 'signin', url: '/settings', detail: `${w.device} · ${w.ip}` });
+  };
   const setupToken = (c: Context) => c.req.query('token') || auth.parseCookies(c.req.header('cookie'))[auth.SETUP_COOKIE];
 
   // ---- public ----
@@ -161,6 +280,8 @@ export function createApp() {
   });
 
   app.post('/api/setup/password-check', async (c) => {
+    // the strength meter: during setup, or for a signed-in owner changing the password
+    if (getConfig().setupComplete && !session(c)) return c.json({ error: 'Not signed in', code: 'notSignedIn' } satisfies ApiErrorBody, 401);
     const { username, password } = await c.req.json<{ username: string; password: string }>();
     return c.json(auth.checkPassword(username ?? '', password ?? ''));
   });
@@ -179,55 +300,72 @@ export function createApp() {
       cf.sessions = [];
     });
     const { cookie } = auth.createSession(auth.deviceLabel(c.req.header('user-agent')));
-    c.header('Set-Cookie', auth.cookieHeader(auth.COOKIE, cookie, 60 * 60 * 24 * 30, isSecure(c)));
+    setSessionCookie(c, cookie);
+    logEvent('login', { ...who(c), detail: 'setup' });
     return c.json({ ok: true });
   });
 
   app.post('/api/auth/login', async (c) => {
     const body = await c.req.json<LoginRequest>();
-    const r = await auth.attemptLogin(body.username ?? '', body.password ?? '', body.code);
-    if (r === 'locked') throw new HttpError(429, 'Too many failed attempts. Try again in 15 minutes.', 'loginLocked');
+    const ip = clientIp(c);
+    const r = await auth.attemptLogin(body.username ?? '', body.password ?? '', body.code, ip);
+    if (r === 'locked') throw lockedError(auth.lockedFor(ip));
+    if (r === 'busy') throw new HttpError(429, 'Too many sign-ins at once. Try again in a moment.', 'loginBusy');
     if (r === 'invalid') throw new HttpError(401, 'Wrong username, password or code', 'loginInvalid');
     if (r === 'need_totp') return c.json({ ok: false, needTotp: true });
     const { cookie } = auth.createSession(auth.deviceLabel(c.req.header('user-agent')));
-    c.header('Set-Cookie', auth.cookieHeader(auth.COOKIE, cookie, 60 * 60 * 24 * 30, isSecure(c)));
+    setSessionCookie(c, cookie);
+    signedIn(c, 'password');
     return c.json({ ok: true });
   });
 
+  // Passkeys cannot be guessed, so they skip the lock everyone shares (only this address's own lock applies): a
+  // stranger hammering the password cannot lock the owner out.
+  const passkeyGate = (c: Context) => {
+    const ms = auth.lockedFor(clientIp(c), 'passkey');
+    if (ms > 0) throw lockedError(ms);
+  };
   app.post('/api/auth/passkey/login/options', async (c) => {
-    if (auth.loginLocked()) throw new HttpError(429, 'Too many failed attempts. Try again in 15 minutes.', 'loginLocked');
+    passkeyGate(c);
     return c.json(await passkeys.loginOptions(c.req.header('origin')));
   });
   app.post('/api/auth/passkey/login/verify', async (c) => {
-    if (auth.loginLocked()) throw new HttpError(429, 'Too many failed attempts. Try again in 15 minutes.', 'loginLocked');
+    passkeyGate(c);
+    const ip = clientIp(c);
     const body = await c.req.json<{ challengeId: string; response: AuthenticationResponseJSON }>();
     const ok = await passkeys.verifyLogin(c.req.header('origin'), body.challengeId ?? '', body.response);
-    if (!ok) { auth.recordFailedLogin(); throw new HttpError(401, 'That passkey is not registered for this account and address', 'passkeyUnknown'); }
-    auth.clearFailedLogins();
+    if (!ok) { auth.recordFailedLogin(ip); logEvent('loginFailed', { ip, detail: 'passkey' }); throw new HttpError(401, 'That passkey is not registered for this account and address', 'passkeyUnknown'); }
+    auth.clearFailedLogins(ip);
     const { cookie } = auth.createSession(auth.deviceLabel(c.req.header('user-agent')));
-    c.header('Set-Cookie', auth.cookieHeader(auth.COOKIE, cookie, 60 * 60 * 24 * 30, isSecure(c)));
+    setSessionCookie(c, cookie);
+    signedIn(c, 'passkey');
     return c.json({ ok: true });
   });
 
   // The desktop app signs in with a passkey through the system browser (see passkeys.ts). The browser's half: a
   // passkey sign-in that returns a one-time code for the app instead of a session.
   app.post('/api/auth/passkey/desktop/approve', async (c) => {
-    if (auth.loginLocked()) throw new HttpError(429, 'Too many failed attempts. Try again in 15 minutes.', 'loginLocked');
+    passkeyGate(c);
+    const ip = clientIp(c);
     const body = await c.req.json<{ challengeId: string; response: AuthenticationResponseJSON; codeChallenge: string }>();
     if (!passkeys.validCodeChallenge(body.codeChallenge)) throw new HttpError(400, 'Invalid request from the CloudCC app', 'desktopPasskeyRequest');
     const ok = await passkeys.verifyLogin(c.req.header('origin'), body.challengeId ?? '', body.response);
-    if (!ok) { auth.recordFailedLogin(); throw new HttpError(401, 'That passkey is not registered for this account and address', 'passkeyUnknown'); }
-    auth.clearFailedLogins();
+    if (!ok) { auth.recordFailedLogin(ip); logEvent('loginFailed', { ip, detail: 'passkey' }); throw new HttpError(401, 'That passkey is not registered for this account and address', 'passkeyUnknown'); }
+    auth.clearFailedLogins(ip);
     c.header('Cache-Control', 'no-store');
     return c.json({ code: passkeys.desktopCode(body.codeChallenge) });
   });
   // The app's half: the code from the loopback plus the verifier only the app knows become the app's session.
   app.post('/api/auth/passkey/desktop/exchange', async (c) => {
-    if (auth.loginLocked()) throw new HttpError(429, 'Too many failed attempts. Try again in 15 minutes.', 'loginLocked');
+    passkeyGate(c);
     const body = await c.req.json<{ code: string; verifier: string }>();
-    if (!passkeys.takeDesktopCode(body.code, body.verifier)) throw new HttpError(400, 'That sign-in expired or was already used. Try again from the app.', 'desktopPasskeyCode');
+    if (!passkeys.takeDesktopCode(body.code, body.verifier)) {
+      auth.recordFailedLogin(clientIp(c));
+      throw new HttpError(400, 'That sign-in expired or was already used. Try again from the app.', 'desktopPasskeyCode');
+    }
     const { cookie } = auth.createSession(auth.deviceLabel(c.req.header('user-agent')));
-    c.header('Set-Cookie', auth.cookieHeader(auth.COOKIE, cookie, 60 * 60 * 24 * 30, isSecure(c)));
+    setSessionCookie(c, cookie);
+    signedIn(c, 'desktop');
     return c.json({ ok: true });
   });
 
@@ -255,16 +393,20 @@ export function createApp() {
   app.post('/api/auth/logout', (c) => {
     const s = session(c);
     if (s) auth.revokeSession(s.id);
-    c.header('Set-Cookie', auth.cookieHeader(auth.COOKIE, '', 0, isSecure(c)));
+    closeSignedOut();
+    logEvent('logout', who(c));
+    setSessionCookie(c, '');
     return c.json({ ok: true });
   });
 
   app.post('/api/auth/password', async (c) => {
     const { current, next } = await c.req.json<{ current: string; next: string }>();
     const cfg = getConfig();
-    const r = await auth.attemptLogin(cfg.user!.username, current, undefined);
-    if (r === 'invalid' || r === 'locked') throw new HttpError(401, 'The current password is wrong', 'currentPasswordWrong');
-    if (!auth.passwordAcceptable(cfg.user!.username, next)) throw new HttpError(400, 'The new password does not meet the requirements', 'newPasswordWeak');
+    const r = await auth.attemptLogin(cfg.user!.username, current ?? '', undefined, clientIp(c));
+    if (r === 'locked') throw lockedError(auth.lockedFor(clientIp(c)));
+    if (r === 'busy') throw new HttpError(429, 'Too many sign-ins at once. Try again in a moment.', 'loginBusy');
+    if (r === 'invalid') throw new HttpError(401, 'The current password is wrong', 'currentPasswordWrong');
+    if (!auth.passwordAcceptable(cfg.user!.username, next ?? '')) throw new HttpError(400, 'The new password does not meet the requirements', 'newPasswordWeak');
     const passwordHash = await auth.hashPassword(next);
     const me = session(c)!;
     updateConfig((cf) => {
@@ -272,33 +414,78 @@ export function createApp() {
       cf.user!.passwordChangedAt = Date.now();
       cf.sessions = cf.sessions.filter((s) => s.id === me.id); // sign out every other device
     });
+    closeSignedOut(); // and cut their open terminals and chats
+    auth.markAuthed(me.id);
+    logEvent('passwordChanged', who(c));
     return c.json({ ok: true });
   });
 
-  app.post('/api/auth/totp/start', async (c) => c.json(await auth.startTotp()));
+  // ---- re-confirming who you are, for sensitive actions ----
+  app.post('/api/auth/reauth', async (c) => {
+    const { password, code } = await c.req.json<ReauthRequest>();
+    const ip = clientIp(c);
+    const r = await auth.attemptLogin(getConfig().user!.username, password ?? '', code, ip);
+    if (r === 'locked') throw lockedError(auth.lockedFor(ip));
+    if (r === 'busy') throw new HttpError(429, 'Too many sign-ins at once. Try again in a moment.', 'loginBusy');
+    if (r === 'need_totp') return c.json({ ok: false, needTotp: true });
+    if (r !== 'ok') throw new HttpError(401, 'Wrong password or code', 'reauthFailed');
+    auth.markAuthed(session(c)!.id);
+    return c.json({ ok: true });
+  });
+  app.post('/api/auth/reauth/passkey/options', async (c) => {
+    passkeyGate(c);
+    return c.json(await passkeys.loginOptions(c.req.header('origin')));
+  });
+  app.post('/api/auth/reauth/passkey/verify', async (c) => {
+    passkeyGate(c);
+    const ip = clientIp(c);
+    const body = await c.req.json<{ challengeId: string; response: AuthenticationResponseJSON }>();
+    if (!(await passkeys.verifyLogin(c.req.header('origin'), body.challengeId ?? '', body.response))) {
+      auth.recordFailedLogin(ip);
+      throw new HttpError(401, 'That passkey is not registered for this account and address', 'passkeyUnknown');
+    }
+    auth.markAuthed(session(c)!.id);
+    return c.json({ ok: true });
+  });
+  app.get('/api/auth/events', (c) => c.json(listEvents()));
+
+  app.post('/api/auth/totp/start', async (c) => { requireRecentAuth(c); return c.json(await auth.startTotp()); });
   app.post('/api/auth/totp/verify', async (c) => {
+    requireRecentAuth(c);
     const { code } = await c.req.json<{ code: string }>();
     const codes = auth.verifyTotp(code ?? '');
     if (!codes) throw new HttpError(400, 'That code is not right. Check the time on your phone and try again.', 'totpWrong');
+    logEvent('totpEnabled', who(c));
     return c.json({ ok: true, recoveryCodes: codes });
   });
   app.post('/api/auth/totp/disable', async (c) => {
-    const { password } = await c.req.json<{ password: string }>();
-    const cfg = getConfig();
-    const { verify } = await import('@node-rs/argon2');
-    if (!(await verify(cfg.user!.passwordHash, password ?? '').catch(() => false))) throw new HttpError(401, 'Wrong password', 'wrongPassword');
+    // the password and a current code (or a recovery code): turning two-factor off must need the second factor too
+    const { password, code } = await c.req.json<{ password: string; code?: string }>();
+    const ip = clientIp(c);
+    const r = await auth.attemptLogin(getConfig().user!.username, password ?? '', code || undefined, ip);
+    if (r === 'locked') throw lockedError(auth.lockedFor(ip));
+    if (r === 'busy') throw new HttpError(429, 'Too many sign-ins at once. Try again in a moment.', 'loginBusy');
+    if (r === 'need_totp' || r === 'invalid') throw new HttpError(401, 'Wrong password or code', 'reauthFailed');
     updateConfig((cf) => {
       cf.user!.totpSecret = undefined;
       cf.user!.recoveryCodes = undefined;
+      cf.user!.totpLastStep = undefined;
     });
+    logEvent('totpDisabled', who(c));
     return c.json({ ok: true });
   });
 
   app.get('/api/auth/passkeys', (c) => c.json(passkeys.listPasskeys()));
-  app.post('/api/auth/passkey/register/options', async (c) => c.json(await passkeys.registrationOptions(session(c)!.id, c.req.header('origin'))));
+  app.post('/api/auth/passkey/register/options', async (c) => {
+    requireRecentAuth(c);
+    return c.json(await passkeys.registrationOptions(session(c)!.id, c.req.header('origin')));
+  });
   app.post('/api/auth/passkey/register/verify', async (c) => {
+    requireRecentAuth(c);
     const { response } = await c.req.json<{ response: RegistrationResponseJSON }>();
-    return c.json(await passkeys.verifyRegistration(session(c)!.id, c.req.header('origin'), response, auth.deviceLabel(c.req.header('user-agent'))));
+    const added = await passkeys.verifyRegistration(session(c)!.id, c.req.header('origin'), response, auth.deviceLabel(c.req.header('user-agent')));
+    logEvent('passkeyAdded', { ...who(c), detail: added.name });
+    return c.json(added);
   });
   app.put('/api/auth/passkeys/:id', async (c) => {
     const { name } = await c.req.json<{ name: string }>();
@@ -307,6 +494,7 @@ export function createApp() {
   });
   app.delete('/api/auth/passkeys/:id', (c) => {
     passkeys.deletePasskey(c.req.param('id'));
+    logEvent('passkeyRemoved', who(c));
     return c.json({ ok: true });
   });
 
@@ -316,14 +504,35 @@ export function createApp() {
     return c.json(list.sort((a, b) => b.lastSeen - a.lastSeen));
   });
   app.delete('/api/auth/devices/:id', (c) => {
+    const gone = getConfig().sessions.find((s) => s.id === c.req.param('id'));
     auth.revokeSession(c.req.param('id'));
+    closeSignedOut();
+    if (gone) logEvent('deviceRevoked', { ...who(c), detail: gone.label });
+    return c.json({ ok: true });
+  });
+
+  // ---- folder trust (trust.ts) ----
+  app.get('/api/trust', (c) => {
+    const cwd = c.req.query('cwd') ?? '';
+    if (!path.isAbsolute(cwd)) throw new HttpError(400, 'Bad request', 'badRequest');
+    return c.json(trustStatus(cwd, c.req.query('profileId') || undefined));
+  });
+  app.post('/api/trust', async (c) => {
+    const { cwd } = await c.req.json<{ cwd: string }>();
+    if (typeof cwd !== 'string' || !path.isAbsolute(cwd) || !fs.existsSync(cwd)) throw new HttpError(404, 'Folder not found', 'folderNotFound');
+    trustFolder(cwd);
+    insight.closeProbesIn(cwd); // probes started without the folder's settings pick them up now
+    logEvent('folderTrusted', { ...who(c), detail: cwd });
     return c.json({ ok: true });
   });
 
   // ---- setup completion ----
   app.post('/api/setup/complete', async (c) => {
+    // the wizard's last step only: afterwards these settings have their own routes (and LAN needs a fresh sign-in)
+    if (getConfig().setupComplete) throw new HttpError(409, 'Setup is already complete', 'setupComplete');
     const body = await c.req.json<SetupCompleteRequest>();
     const lanChanged = !!body.lan !== getConfig().lan;
+    if (lanChanged) logEvent('lanChanged', { ...who(c), detail: body.lan ? 'on' : 'off' });
     updateConfig((cf) => {
       for (const p of body.profiles ?? []) {
         const existing = cf.profiles.find((x) => x.dir === p.dir);
@@ -782,6 +991,8 @@ export function createApp() {
   app.post('/api/system/settings', async (c) => {
     const body = await c.req.json<{ lan?: boolean; keepAwake?: boolean }>();
     const lanChanged = body.lan !== undefined && body.lan !== getConfig().lan;
+    if (lanChanged && body.lan) requireRecentAuth(c); // opening CloudCC to the network
+    if (lanChanged) logEvent('lanChanged', { ...who(c), detail: body.lan ? 'on' : 'off' });
     updateConfig((cf) => {
       if (body.lan !== undefined) cf.lan = body.lan;
       if (body.keepAwake !== undefined) cf.keepAwake = body.keepAwake;
@@ -796,6 +1007,14 @@ export function createApp() {
     return c.json({ dataUrl: await sys.qrDataUrl(url) });
   });
 
+  // Remote access opens CloudCC to the internet or the tailnet: confirm who you are first.
+  app.use('/api/remote/*', async (c, next) => {
+    if (c.req.method === 'POST' && c.req.path !== '/api/remote/disable') {
+      requireRecentAuth(c);
+      logEvent('remoteChanged', { ...who(c), detail: c.req.path.replace('/api/remote/', '') });
+    }
+    await next();
+  });
   app.post('/api/remote/cloudflare/login', async (c) => c.json({ loginUrl: await wrap(() => sys.cloudflareLogin()) }));
   app.get('/api/remote/cloudflare/login-status', (c) => c.json({ done: sys.cloudflareLoggedIn() }));
   app.post('/api/remote/cloudflare/setup', async (c) => {
@@ -820,17 +1039,28 @@ export function createApp() {
   app.all('/api/*', (c) => c.json({ error: 'Not found', code: 'notFound' } satisfies ApiErrorBody, 404));
 
   // ---- the web app ----
+  // The page holds a session that can run a shell, so script may only come from CloudCC itself: an injected <script>,
+  // an inline handler or a script from another site does not run even if some text ever slipped through unescaped.
+  // style 'unsafe-inline' stays: the code editor and the terminal add <style> elements at run time.
+  const CSP = [
+    "default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "font-src 'self' data:",
+    "img-src 'self' data: blob:", "media-src 'self' blob:", "connect-src 'self'", "worker-src 'self'",
+    "manifest-src 'self'", "frame-src 'none'", "frame-ancestors 'none'", "object-src 'none'", "base-uri 'none'", "form-action 'self'",
+  ].join('; ');
   const dir = webDir();
   app.get('*', (c) => {
     if (!dir) return c.text('CloudCC web app is not built. Run `pnpm build`, or use the Vite dev server on port 5173.', 503);
-    const urlPath = decodeURIComponent(new URL(c.req.url).pathname);
+    let urlPath: string;
+    try { urlPath = decodeURIComponent(new URL(c.req.url).pathname); } catch { urlPath = '/'; }
     let file = path.join(dir, path.normalize(urlPath).replace(/^([/\\])+/, ''));
-    if (!file.startsWith(dir) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(dir, 'index.html');
+    if (!file.startsWith(dir + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(dir, 'index.html');
     const ext = path.extname(file);
     const type = ext === '.html' ? 'text/html; charset=utf-8' : ext === '.js' ? 'text/javascript' : ext === '.css' ? 'text/css' : ext === '.webmanifest' ? 'application/manifest+json' : files.mediaType(file);
     // Only Vite's hashed files never change; sw.js, the manifest and the icons keep their names across builds.
     const cache = urlPath.startsWith('/assets/') && ext !== '.html' ? 'public, max-age=31536000, immutable' : 'no-cache';
-    return new Response(fs.readFileSync(file), { headers: { 'Content-Type': type, 'Cache-Control': cache } });
+    const headers: Record<string, string> = { 'Content-Type': type, 'Cache-Control': cache };
+    if (ext === '.html') headers['Content-Security-Policy'] = CSP;
+    return new Response(fs.readFileSync(file), { headers });
   });
 
   return app;
@@ -844,17 +1074,24 @@ export function createServer() {
   const server = http.createServer(getRequestListener(app.fetch));
   const wss = new WebSocketServer({ noServer: true, maxPayload: 32 * 1024 * 1024 });
 
+  // A request may take this long to arrive in full (large uploads from a phone), its headers much less: a client that
+  // trickles bytes cannot hold connections open forever.
+  server.requestTimeout = 10 * 60_000;
+  server.headersTimeout = 30_000;
+
   server.on('upgrade', (req, socket, head) => {
-    const url = new URL(req.url ?? '/', 'http://localhost');
-    const cookies = auth.parseCookies(req.headers.cookie);
-    const s = auth.sessionFromCookie(cookies[auth.COOKIE]);
+    const deny = (status: string) => { socket.write(`HTTP/1.1 ${status}\r\n\r\n`); socket.destroy(); };
+    let url: URL;
+    try { url = new URL(req.url ?? '/', 'http://localhost'); } catch { return deny('400 Bad Request'); }
+    const remote = req.socket.remoteAddress ?? '';
+    const host = stripPort(req.headers.host ?? '');
+    const fwd = viaTrustedProxy(remote) ? stripPort(first(req.headers['x-forwarded-host']) ?? '') : '';
+    if (!hostAllowed(host) && !(fwd && hostAllowed(fwd))) return deny('421 Misdirected Request');
+    const s = auth.sessionFromCookie(auth.sessionCookie(req.headers.cookie));
     const okOrigin = originOk(req.headers.origin, req.headers.host, req.headers['x-forwarded-host'] as string | undefined);
-    if (!s || !okOrigin || !['/ws/chat', '/ws/terminal', '/ws/events', '/ws/dictation'].includes(url.pathname)) {
-      socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
-      socket.destroy();
-      return;
-    }
+    if (!s || !okOrigin || !['/ws/chat', '/ws/terminal', '/ws/events', '/ws/dictation'].includes(url.pathname)) return deny('401 Unauthorized');
     wss.handleUpgrade(req, socket, head, (ws) => {
+      trackSocket(ws, s.id);
       if (url.pathname === '/ws/chat') return handleChatSocket(ws);
       if (url.pathname === '/ws/events') return handleEventsSocket(ws, s.id);
       if (url.pathname === '/ws/dictation') return handleDictationSocket(ws, s.id, url.searchParams.get('profileId') ?? '', url.searchParams.get('lang'));

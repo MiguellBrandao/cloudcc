@@ -7,7 +7,8 @@
     "agent": "Sub-agen selesai",
     "terminal": "Perintah selesai",
     "usage": "Penggunaan hampir mencapai batas",
-    "test": "Notifikasi CloudCC berfungsi"
+    "test": "Notifikasi CloudCC berfungsi",
+    "signin": "Proses masuk baru ke CloudCC"
   },
   "testBody": "Kamu akan menerima notifikasi seperti ini di perangkat ini.",
   "usageBody": "{{percent}}% dari batasmu terpakai",
@@ -53,7 +54,8 @@
       "error": "Claude berhenti karena error",
       "agent": "Sub-agen selesai",
       "terminal": "Perintah panjang selesai di terminal",
-      "usage": "Penggunaan hampir mencapai batas"
+      "usage": "Penggunaan hampir mencapai batas",
+      "signin": "Seseorang masuk"
     },
     "eventsHint": {
       "approval": "Agar kamu bisa mengizinkan atau menolak",
@@ -62,7 +64,8 @@
       "error": "Batas penggunaan, masalah masuk, dan error lainnya",
       "agent": "Setiap pembantu yang dimulai Claude untuk bagian dari tugas",
       "terminal": "Perintah yang berjalan 15 detik atau lebih",
-      "usage": "Saat batas paket hampir habis"
+      "usage": "Saat batas paket hampir habis",
+      "signin": "Perangkat baru masuk ke akunmu. Jika itu bukan kamu, keluarkan perangkat itu di Pengaturan"
     },
     "devicesTitle": "Ponsel dengan notifikasi",
     "devicesEmpty": "Belum ada ponsel. Buka CloudCC di ponselmu, tambahkan ke Layar Utama, lalu aktifkan notifikasi di sana.",

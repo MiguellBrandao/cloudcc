@@ -9,7 +9,7 @@ import { api } from './api';
 import { checkLink, onReconnect } from './connection';
 import { isMobileDevice, secureContext, swRegistration } from './pwa';
 
-export const NOTIFY_KINDS: NotifyKind[] = ['approval', 'question', 'finished', 'error', 'agent', 'terminal', 'usage'];
+export const NOTIFY_KINDS: NotifyKind[] = ['approval', 'question', 'finished', 'error', 'agent', 'terminal', 'usage', 'signin'];
 
 // ---------- text ----------
 
@@ -30,6 +30,7 @@ export function notificationText(n: AppNotification): { title: string; body: str
   const t = (k: string, o?: Record<string, unknown>) => i18n.t(`notify:${k}` as never, o as never) as unknown as string;
   const title = t(`title.${n.kind}`);
   if (n.kind === 'test') return { title, body: t('testBody') };
+  if (n.kind === 'signin') return { title, body: n.detail ?? '' };
   const where = [n.project, n.chat || t('untitled')].filter(Boolean).join(' · ');
   let detail = n.detail ?? '';
   if (n.kind === 'error' && n.code && i18n.exists(`notify:error.${n.code}`)) detail = t(`error.${n.code}`, n.params);

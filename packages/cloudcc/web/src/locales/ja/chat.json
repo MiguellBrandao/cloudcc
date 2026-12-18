@@ -427,5 +427,19 @@
   },
   "socket": {
     "somethingWrong": "問題が発生しました"
+  },
+  "trust": {
+    "title": "このフォルダを信頼しますか？",
+    "body": "<b>{{folder}}</b> には独自の Claude Code 設定があり、Claude がここで起動するとこのコンピュータでコマンドを実行します。コードの出どころがわかる場合のみ信頼してください。",
+    "confirm": "信頼して開始",
+    "kind": {
+      "hook": "Hook",
+      "mcp": "MCP サーバー",
+      "command": "コマンド",
+      "env": "環境変数",
+      "plugin": "Plugin",
+      "permission": "権限"
+    },
+    "more_other": "ほか {{count}} 件"
   }
 }

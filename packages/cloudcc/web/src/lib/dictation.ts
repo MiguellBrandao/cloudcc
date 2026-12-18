@@ -67,7 +67,6 @@ const withAfter = (before: string, body: string, words: string, after: string) =
 
 // ---- microphone to 16 kHz mono s16le ----
 
-const WORKLET = `class P extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('cloudcc-mic',P)`;
 const TARGET_RATE = 16_000;
 const CHUNK = 1_600; // 100 ms
 
@@ -110,9 +109,7 @@ async function captureMic(onPcm: (pcm: Int16Array<ArrayBuffer>) => void): Promis
   const rs = new Resampler(ctx.sampleRate / TARGET_RATE, onPcm);
   let node: AudioNode;
   try {
-    const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
-    await ctx.audioWorklet.addModule(url);
-    URL.revokeObjectURL(url);
+    await ctx.audioWorklet.addModule('/mic-worklet.js');
     const w = new AudioWorkletNode(ctx, 'cloudcc-mic', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' });
     w.port.onmessage = (e: MessageEvent<Float32Array>) => rs.push(e.data);
     node = w;

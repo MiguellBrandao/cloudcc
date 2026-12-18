@@ -31,7 +31,7 @@ export function ChatView(p: {
   model: string; setModel: (m: string) => void;
   effort: EffortLevel; setEffort: (e: EffortLevel) => void;
   ultracode: boolean; setUltracode: (u: boolean) => void;
-  onSend: (text: string, attachments: Attachment[]) => void;
+  onSend: (text: string, attachments: Attachment[]) => void | Promise<boolean>;
   /** new session with more than one Claude profile: pick which account runs it */
   profiles?: { id: string; label: string }[];
   profileId?: string;

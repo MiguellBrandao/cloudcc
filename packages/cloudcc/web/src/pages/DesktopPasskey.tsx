@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { StatusResponse } from '@shared/api';
 import { api, errMsg } from '../lib/api';
 import { passkeyAssertion, passkeySupport } from '../lib/passkey';
-import { Button, ErrorNote, Logo } from '../components/ui';
+import { Button, CheckRow, ErrorNote, Logo } from '../components/ui';
 
 /**
  * Opened in the system browser by the desktop app's "Sign in with a passkey" (apps/desktop/src/passkey.ts). The
@@ -20,6 +20,8 @@ export function DesktopPasskeyPage({ status }: { status: StatusResponse }) {
   const port = Number(q.get('p'));
   const valid = /^[A-Za-z0-9_-]{43}$/.test(challenge) && /^[A-Za-z0-9_-]{16,64}$/.test(state) && Number.isInteger(port) && port >= 1024 && port <= 65535;
   const [busy, setBusy] = useState(false);
+  // a link someone else sent cannot get a passkey sign-in out of you by a single click
+  const [mine, setMine] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const support = passkeySupport();
@@ -55,8 +57,9 @@ export function DesktopPasskeyPage({ status }: { status: StatusResponse }) {
       <>
         <Head title={t('passkeyDesktop.title')} text={t('passkeyDesktop.text')} />
         <p className="m-0 text-[13px] text-dim">{t('passkeyDesktop.warning')}</p>
+        <CheckRow checked={mine} onChange={setMine} title={t('passkeyDesktop.confirmMine')}>{t('passkeyDesktop.confirmPort', { port })}</CheckRow>
         {error && <ErrorNote>{error}</ErrorNote>}
-        <Button variant="primary" size="lg" loading={busy} disabled={sent} onClick={go}><Fingerprint size={17} />{sent ? t('passkeyDesktop.returning') : t('passkeyDesktop.continue')}</Button>
+        <Button variant="primary" size="lg" loading={busy} disabled={sent || !mine} onClick={go}><Fingerprint size={17} />{sent ? t('passkeyDesktop.returning') : t('passkeyDesktop.continue')}</Button>
       </>
     );
   }

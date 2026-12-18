@@ -9,7 +9,7 @@
     "setupLink": "Abra o link de configuração exibido no seu terminal.",
     "usernameFormat": "Use de 2 a 32 letras, números, pontos, hifens ou underlines no nome de usuário",
     "passwordWeak": "A senha não atende aos requisitos",
-    "loginLocked": "Muitas tentativas sem sucesso. Tente de novo em 15 minutos.",
+    "loginLocked": "Muitas tentativas sem sucesso. Tente de novo em {{minutes}} min.",
     "loginInvalid": "Nome de usuário, senha ou código incorreto",
     "passkeyUnknown": "Essa chave de acesso não está registrada para esta conta e endereço",
     "currentPasswordWrong": "A senha atual está incorreta",
@@ -117,8 +117,18 @@
     "gitMissing": "O Git não está instalado neste computador.",
     "projectsDirInvalid": "Digite o caminho completo de uma pasta, como ~/Projects.",
     "desktopPasskeyRequest": "Solicitação inválida do app CloudCC.",
-    "desktopPasskeyCode": "Esse login expirou ou já foi usado. Tente novamente pelo app."
+    "desktopPasskeyCode": "Esse login expirou ou já foi usado. Tente novamente pelo app.",
+    "publicUrlNeedsHttps": "Use um endereço https. O http simples só é permitido em uma rede privada (LAN, Tailscale, este computador).",
+    "reauthRequired": "Confirme que é você para continuar",
+    "reauthFailed": "Senha ou código incorreto",
+    "loginBusy": "Muitos logins ao mesmo tempo. Tente de novo em instantes.",
+    "bodyTooLarge": "A solicitação é grande demais",
+    "hostNotAllowed": "O CloudCC não responde a este endereço. Adicione-o a CLOUDCC_ALLOWED_HOSTS se for seu.",
+    "folderNotTrusted": "Confie nesta pasta antes de o Claude começar nela.",
+    "permissionModeInvalid": "Esse modo de permissão não está disponível",
+    "imageTypeInvalid": "Só é possível enviar imagens PNG, JPEG, GIF e WebP"
   },
   "chatGone": "Este chat foi fechado por uma reinicialização do CloudCC.",
-  "network": "Não foi possível acessar o CloudCC. Verifique sua conexão."
+  "network": "Não foi possível acessar o CloudCC. Verifique sua conexão.",
+  "chatUntrusted": "Confie nesta pasta antes de o Claude começar nela."
 }

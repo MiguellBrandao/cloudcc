@@ -68,7 +68,8 @@
       "qrAlt": "QR-Code für die Adresse im lokalen Netzwerk",
       "off": "Aus. Nur dieser Computer kann CloudCC öffnen, unter <0>http://localhost:{{port}}</0>.",
       "offConfirmTitle": "Lokales Netzwerk ausschalten?",
-      "offConfirmBody": "Dieses Gerät ist über das lokale Netzwerk verbunden und wird getrennt. Um CloudCC wieder zu öffnen, nutze <0>{{url}}</0> auf dem Computer, auf dem es läuft."
+      "offConfirmBody": "Dieses Gerät ist über das lokale Netzwerk verbunden und wird getrennt. Um CloudCC wieder zu öffnen, nutze <0>{{url}}</0> auf dem Computer, auf dem es läuft.",
+      "httpWarning": "Im lokalen Netzwerk nutzt CloudCC einfaches http ohne Verschlüsselung. Schalte es nur zu Hause oder in einem Netzwerk ein, dem du vertraust, nie in öffentlichem WLAN. Tailscale gibt dir eine verschlüsselte Verbindung von überall."
     },
     "anywhere": {
       "title": "Zugriff von überall",
@@ -115,7 +116,8 @@
       "step2": "Wähle die Adresse für CloudCC",
       "hostname": "Hostname",
       "createTunnel": "Tunnel erstellen",
-      "createsTunnel": "Erstellt einen Tunnel namens cloudcc, fügt den DNS-Eintrag hinzu und startet ihn mit HTTPS."
+      "createsTunnel": "Erstellt einen Tunnel namens cloudcc, fügt den DNS-Eintrag hinzu und startet ihn mit HTTPS.",
+      "overwriteWarning": "Wenn dieser Name schon irgendwohin zeigt (eine Website, ein Mailserver), wird dieser DNS-Eintrag ersetzt. Nimm einen Namen, den du noch nicht verwendest."
     },
     "open": "Öffnen",
     "hero": {
@@ -148,7 +150,9 @@
       "turnOffTitle": "Zwei-Faktor ausschalten",
       "yourPassword": "Dein Passwort",
       "confirmWithPassword": "Gib zur Bestätigung dein Passwort ein.",
-      "turnedOff": "Zwei-Faktor ausgeschaltet"
+      "turnedOff": "Zwei-Faktor ausgeschaltet",
+      "codeTitle": "Gib einen aktuellen Code ein",
+      "codeBody": "Der 6-stellige Code aus deiner Authenticator-App oder ein Wiederherstellungscode."
     },
     "passkeys": {
       "title": "Passkeys",
@@ -167,8 +171,30 @@
     "changeDialog": {
       "current": "Aktuelles Passwort",
       "new": "Neues Passwort",
-      "newHint": "Mindestens 6 Zeichen, mit einem Buchstaben, einer Zahl und einem Sonderzeichen.",
+      "newHint": "Mindestens 10 Zeichen, mit einem Buchstaben, einer Zahl und einem Sonderzeichen.",
       "confirm": "Neues Passwort bestätigen"
+    },
+    "activity": {
+      "title": "Letzte Aktivität",
+      "desc": "Anmeldungen und Sicherheitsänderungen in diesem CloudCC. Wenn du eine siehst, die nicht von dir war, melde dieses Gerät ab und ändere dein Passwort.",
+      "empty": "Noch nichts.",
+      "more": "Alle {{count}} anzeigen",
+      "less": "Weniger anzeigen",
+      "kind": {
+        "login": "Angemeldet",
+        "loginFailed": "Fehlgeschlagene Anmeldung",
+        "locked": "Anmeldung nach Fehlversuchen pausiert",
+        "logout": "Abgemeldet",
+        "deviceRevoked": "Gerät abgemeldet",
+        "passwordChanged": "Passwort geändert",
+        "totpEnabled": "Zwei-Faktor eingeschaltet",
+        "totpDisabled": "Zwei-Faktor ausgeschaltet",
+        "passkeyAdded": "Passkey hinzugefügt",
+        "passkeyRemoved": "Passkey entfernt",
+        "remoteChanged": "Fernzugriff geändert",
+        "lanChanged": "Zugriff im lokalen Netzwerk geändert",
+        "folderTrusted": "Ordner als vertrauenswürdig markiert"
+      }
     }
   },
   "passkeyList": {

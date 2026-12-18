@@ -25,10 +25,15 @@ afterPack: scripts/after-pack.cjs
 
 # Engine, Electron fuses (RunAsNode stays on) and the ad hoc Mac signature: see scripts/after-pack.cjs.
 
+# The update feed (app-update.yml inside the app, read by electron-updater). https only: never set it to http.
+# No `win.publisherName` yet: without an Authenticode certificate the installer is unsigned, and electron-updater
+# would then refuse every update. Once the Windows build is signed, add `win.publisherName` (the certificate's
+# subject) so an update must carry the same signature, and turn on signing and notarization for the Mac too.
 publish:
   provider: github
   owner: MiguellBrandao
   repo: cloudcc
+  protocol: https
 
 mac:
   category: public.app-category.developer-tools

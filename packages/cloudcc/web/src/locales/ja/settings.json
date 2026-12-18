@@ -68,7 +68,8 @@
       "qrAlt": "ローカルネットワークのアドレスの QR コード",
       "off": "オフ。CloudCC を開けるのはこのコンピューターだけです (<0>http://localhost:{{port}}</0>)。",
       "offConfirmTitle": "ローカルネットワークをオフにしますか？",
-      "offConfirmBody": "このデバイスはローカルネットワーク経由で接続しているため、切断されます。CloudCC を再び開くには、実行しているコンピューターで <0>{{url}}</0> を使ってください。"
+      "offConfirmBody": "このデバイスはローカルネットワーク経由で接続しているため、切断されます。CloudCC を再び開くには、実行しているコンピューターで <0>{{url}}</0> を使ってください。",
+      "httpWarning": "ローカルネットワークでは、CloudCC は暗号化なしの http を使います。自宅や信頼できるネットワークでのみオンにし、公共の Wi-Fi では使わないでください。Tailscale ならどこからでも暗号化された接続が使えます。"
     },
     "anywhere": {
       "title": "どこからでもアクセス",
@@ -115,7 +116,8 @@
       "step2": "CloudCC のアドレスを選ぶ",
       "hostname": "ホスト名",
       "createTunnel": "トンネルを作成",
-      "createsTunnel": "cloudcc という名前のトンネルを作成し、DNS レコードを追加して HTTPS で起動します。"
+      "createsTunnel": "cloudcc という名前のトンネルを作成し、DNS レコードを追加して HTTPS で起動します。",
+      "overwriteWarning": "この名前がすでにどこか（Web サイト、メールサーバー）を指している場合、その DNS レコードは置き換えられます。まだ使っていない名前にしてください。"
     },
     "open": "開く",
     "hero": {
@@ -148,7 +150,9 @@
       "turnOffTitle": "二要素認証をオフにする",
       "yourPassword": "パスワード",
       "confirmWithPassword": "確認のためパスワードを入力してください。",
-      "turnedOff": "二要素認証をオフにしました"
+      "turnedOff": "二要素認証をオフにしました",
+      "codeTitle": "現在のコードを入力",
+      "codeBody": "認証アプリの 6 桁のコード、またはリカバリーコード。"
     },
     "passkeys": {
       "title": "パスキー",
@@ -167,8 +171,30 @@
     "changeDialog": {
       "current": "現在のパスワード",
       "new": "新しいパスワード",
-      "newHint": "6文字以上で、英字、数字、記号を含めてください。",
+      "newHint": "10文字以上で、英字、数字、記号を含めてください。",
       "confirm": "新しいパスワードの確認"
+    },
+    "activity": {
+      "title": "最近のアクティビティ",
+      "desc": "この CloudCC でのサインインとセキュリティの変更です。心当たりのないものがあれば、そのデバイスをサインアウトしてパスワードを変更してください。",
+      "empty": "まだありません。",
+      "more": "すべて表示（{{count}} 件）",
+      "less": "表示を減らす",
+      "kind": {
+        "login": "サインイン",
+        "loginFailed": "サインイン失敗",
+        "locked": "失敗が続いたためサインインを一時停止",
+        "logout": "サインアウト",
+        "deviceRevoked": "デバイスをサインアウト",
+        "passwordChanged": "パスワードを変更",
+        "totpEnabled": "二要素認証をオン",
+        "totpDisabled": "二要素認証をオフ",
+        "passkeyAdded": "パスキーを追加",
+        "passkeyRemoved": "パスキーを削除",
+        "remoteChanged": "リモートアクセスを変更",
+        "lanChanged": "ローカルネットワークアクセスを変更",
+        "folderTrusted": "フォルダを信頼"
+      }
     }
   },
   "passkeyList": {

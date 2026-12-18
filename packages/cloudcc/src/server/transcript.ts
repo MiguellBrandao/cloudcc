@@ -102,7 +102,12 @@ export function blocksFrom(content: unknown, role: 'user' | 'assistant'): Block[
         break;
       }
       case 'image':
-        out.push({ type: 'image', mediaType: b.source?.media_type ?? 'image/png', data: b.source?.type === 'base64' && b.source.data?.length < 2_000_000 ? b.source.data : undefined });
+      {
+        // only raster types reach the page as data: an "image" of another type (SVG, HTML) could run script there
+        const mt = b.source?.media_type ?? 'image/png';
+        const safe = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(mt);
+        out.push({ type: 'image', mediaType: safe ? mt : 'image/png', data: safe && b.source?.type === 'base64' && b.source.data?.length < 2_000_000 ? b.source.data : undefined });
+      }
         break;
     }
   }

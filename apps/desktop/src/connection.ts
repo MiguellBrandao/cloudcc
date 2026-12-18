@@ -44,10 +44,29 @@ export function isPrivateHost(hostname: string): boolean {
   return false;
 }
 
-/** Plain http to an address on the internet: passwords and chats would travel unencrypted. */
+/** This computer: 127.0.0.0/8, ::1 or localhost. */
+export function isLoopbackHost(hostname: string): boolean {
+  const h = hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  if (h === 'localhost' || h.endsWith('.localhost') || h === '::1') return true;
+  return net.isIPv4(h) && h.startsWith('127.');
+}
+
+/** Tailscale: its CGNAT range 100.64.0.0/10 or a MagicDNS name. Tailscale encrypts the traffic itself (WireGuard). */
+export function isTailscaleHost(hostname: string): boolean {
+  const h = hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  if (h.endsWith('.ts.net')) return true;
+  if (!net.isIPv4(h)) return false;
+  const [a, b] = h.split('.').map(Number);
+  return a === 100 && b >= 64 && b <= 127;
+}
+
+/**
+ * Plain http anywhere but this computer or Tailscale: passwords and chats travel unencrypted. That includes the LAN
+ * (192.168.x.x, *.local…): on a shared Wi-Fi anyone on the network can read them, so the user is warned there too.
+ */
 export function isInsecureRemote(origin: string): boolean {
   const u = new URL(origin);
-  return u.protocol === 'http:' && !isPrivateHost(u.hostname);
+  return u.protocol === 'http:' && !isLoopbackHost(u.hostname) && !isTailscaleHost(u.hostname);
 }
 
 export const remoteName = (origin: string) => new URL(origin).host;

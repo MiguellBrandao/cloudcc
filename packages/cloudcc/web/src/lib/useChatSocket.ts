@@ -215,7 +215,7 @@ export function useLiveChat(initialLiveId?: string) {
           }
           return;
         }
-        if (!msg.liveId || msg.liveId === liveRef.current) { setError(msg.code === 'gone' ? i18n.t('errors:chatGone') : msg.message); if (!liveRef.current) setState('error'); }
+        if (!msg.liveId || msg.liveId === liveRef.current) { setError(msg.code === 'gone' ? i18n.t('errors:chatGone') : msg.code === 'untrusted' ? i18n.t('errors:chatUntrusted') : msg.message); if (!liveRef.current) setState('error'); }
         return;
       }
       if (msg.type === 'event' && msg.liveId === liveRef.current) { lastSend.current = null; handleEvent(msg.event); }

@@ -22,6 +22,7 @@ import { awakeHold, awakeRelease } from './system.js';
 import { chromeArgs, entrypointFor } from './insight.js';
 import fs from 'node:fs';
 import { DATA_DIR } from './store.js';
+import { projectSettingsAllowed } from './trust.js';
 
 // Chats that were mid-turn when CloudCC stopped (a restart, an update, the machine going down), so the chat can
 // offer to continue. Kept in a small file, keyed "profileId:sessionId".
@@ -71,10 +72,21 @@ interface PendingPermission {
   event: Extract<ChatEvent, { kind: 'permission_request' }>;
 }
 
+/** Image types sent to Claude as images. Others (SVG is a document that can hold script) go as text or not at all. */
+export const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
+/** What CloudCC lets a chat run in: never bypassPermissions, which the app does not offer. */
+const MODES = new Set<PermissionMode>(['default', 'acceptEdits', 'plan', 'auto']);
+function checkMode(mode: unknown): PermissionMode {
+  if (typeof mode !== 'string' || !MODES.has(mode as PermissionMode)) throw new Error('That permission mode is not available');
+  return mode as PermissionMode;
+}
+
 function contentFor(text: string, attachments: Attachment[] = []) {
   const parts: any[] = [];
   for (const a of attachments) {
-    if (a.mediaType.startsWith('image/')) {
+    // other image types (HEIC, BMP, TIFF, SVG…) would otherwise be pasted in as text
+    if (a.mediaType.startsWith('image/') && !IMAGE_TYPES.has(a.mediaType)) throw new Error('Only PNG, JPEG, GIF and WebP images can be sent');
+    if (IMAGE_TYPES.has(a.mediaType)) {
       parts.push({ type: 'image', source: { type: 'base64', media_type: a.mediaType, data: a.dataBase64 } });
     } else if (a.mediaType === 'application/pdf') {
       parts.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: a.dataBase64 }, title: a.name });
@@ -497,6 +509,12 @@ export function handleChatSocket(ws: WebSocket) {
     try {
       if (msg.type === 'start') {
         if (!profileById(msg.profileId)) return fail('Unknown profile');
+        checkMode(msg.permissionMode);
+        if (typeof msg.cwd !== 'string' || !path.isAbsolute(msg.cwd) || !fs.existsSync(msg.cwd)) return fail('Folder not found');
+        // a folder whose own settings would run code (hooks, MCP servers…) must be trusted first (trust.ts)
+        if (!projectSettingsAllowed(msg.cwd, msg.profileId)) {
+          return ws.send(JSON.stringify({ type: 'error', code: 'untrusted', message: 'Trust this folder before Claude starts in it.' } satisfies ChatServerMessage));
+        }
         const existing = msg.resume ? liveForSession(msg.profileId, msg.resume) : undefined;
         const live = existing ?? new LiveSession(msg.profileId, msg.cwd, msg.model ?? '', msg.effort ?? 'medium', msg.permissionMode, msg.resume, !!msg.ultracode);
         if (!existing) sessions.set(live.liveId, live);
@@ -521,7 +539,7 @@ export function handleChatSocket(ws: WebSocket) {
           live.stop();
           break;
         case 'set_mode':
-          await live.setMode(msg.mode);
+          await live.setMode(checkMode(msg.mode));
           break;
         case 'set_model':
           await live.setModel(msg.model);

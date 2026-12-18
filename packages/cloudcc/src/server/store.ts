@@ -15,6 +15,8 @@ export interface UserRecord {
   totpSecret?: string;
   totpPending?: string;
   recoveryCodes?: string[]; // sha256 hashes
+  /** time step (30 s) of the last accepted code: a code is never accepted twice (RFC 6238 §5.2) */
+  totpLastStep?: number;
   passwordChangedAt: number;
   passkeyUserId?: string;   // random WebAuthn user handle (base64url)
   passkeys?: PasskeyRecord[];
@@ -37,6 +39,8 @@ export interface AuthSession {
   label: string;
   createdAt: number;
   lastSeen: number;
+  /** last time this device proved who it is (sign-in or re-confirmation): sensitive actions need it to be recent */
+  authAt?: number;
 }
 
 export interface ProfileSetting {
@@ -66,6 +70,8 @@ export interface Config {
   savedProjects?: { path: string; addedAt: number }[];
   /** where clones and new projects go; unset means ~/Projects */
   projectsDir?: string;
+  /** folders whose own Claude Code settings (hooks, MCP servers…) may load: see trust.ts */
+  trustedFolders?: string[];
 }
 
 export interface Meta {
@@ -163,6 +169,8 @@ export function updateMeta(fn: (m: Meta) => void) {
 
 export function ensureDataDir() {
   fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
+  // mkdir keeps the mode of a folder that already exists: tighten it (config.json holds the password hash and sessions)
+  try { if (process.platform !== 'win32') fs.chmodSync(DATA_DIR, 0o700); } catch { /* not ours to change */ }
   if (!fs.existsSync(CONFIG_FILE)) writeJsonAtomic(CONFIG_FILE, config);
 }
 

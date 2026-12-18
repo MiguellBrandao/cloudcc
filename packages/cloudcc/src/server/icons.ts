@@ -3,6 +3,9 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import net from 'node:net';
 import dns from 'node:dns/promises';
+import https from 'node:https';
+import type { IncomingMessage } from 'node:http';
+import type { LookupAddress } from 'node:dns';
 import { DATA_DIR } from './store.js';
 
 // Icons for plugins and connectors. The server finds them (a file in the plugin, a GitHub owner avatar or a site's
@@ -139,25 +142,84 @@ function readLocal(file: string, root: string): Icon | null {
 
 function privateIp(ip: string): boolean {
   if (net.isIPv4(ip)) {
-    const [a, b] = ip.split('.').map(Number);
-    return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b < 128) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b < 32) || (a === 192 && b === 168) || a >= 224;
+    const [a, b, c] = ip.split('.').map(Number);
+    return a === 0 || a === 10 || a === 127
+      || (a === 100 && b >= 64 && b < 128) // carrier-grade NAT, Tailscale
+      || (a === 169 && b === 254) || (a === 172 && b >= 16 && b < 32) || (a === 192 && b === 168)
+      || (a === 192 && b === 0 && c === 0) // IETF protocol assignments
+      || (a === 192 && b === 0 && c === 2) || (a === 198 && b === 51 && c === 100) || (a === 203 && b === 0 && c === 113) // documentation
+      || (a === 198 && (b === 18 || b === 19)) // benchmarking
+      || a >= 224; // multicast and reserved
   }
-  const v = ip.toLowerCase();
-  if (v === '::' || v === '::1') return true;
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(v);
-  if (mapped) return privateIp(mapped[1]);
-  return /^(fc|fd|fe8|fe9|fea|feb|ff)/.test(v);
+  if (!net.isIPv6(ip)) return true;
+  const v = ip.toLowerCase().replace(/%.*$/, '');
+  const words = expand6(v);
+  if (!words) return true;
+  if (words.every((w) => w === 0)) return true; // ::
+  if (words.slice(0, 7).every((w) => w === 0) && words[7] === 1) return true; // ::1
+  const v4 = (hi: number, lo: number) => `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`;
+  // IPv4-mapped (::ffff:a.b.c.d) and IPv4-compatible (::a.b.c.d): judge the IPv4 address inside
+  if (words.slice(0, 5).every((w) => w === 0) && (words[5] === 0xffff || words[5] === 0)) return privateIp(v4(words[6], words[7]));
+  if (words[0] === 0x64 && words[1] === 0xff9b) return true; // NAT64 (64:ff9b::/96 and /48) reaches IPv4 hosts
+  if (words[0] === 0x2002) return true; // 6to4 carries an IPv4 address
+  if (words[0] === 0x2001 && words[1] === 0) return true; // Teredo
+  if (words[0] === 0x2001 && words[1] === 0xdb8) return true; // documentation
+  if ((words[0] & 0xfe00) === 0xfc00) return true; // unique local fc00::/7
+  if ((words[0] & 0xffc0) === 0xfe80) return true; // link-local fe80::/10
+  if ((words[0] & 0xffc0) === 0xfec0) return true; // old site-local
+  if ((words[0] & 0xff00) === 0xff00) return true; // multicast
+  return false;
 }
 
-/** Only public host names: no IP addresses, no local names, and nothing that resolves to a private address. */
-async function publicHost(host: string): Promise<boolean> {
+/** The eight 16-bit words of an IPv6 address (with a dotted IPv4 tail allowed), or null. */
+function expand6(v: string): number[] | null {
+  let s = v;
+  const tail = /(\d+\.\d+\.\d+\.\d+)$/.exec(s);
+  if (tail) {
+    const p = tail[1].split('.').map(Number);
+    s = s.slice(0, tail.index) + ((p[0] << 8) | p[1]).toString(16) + ':' + ((p[2] << 8) | p[3]).toString(16);
+  }
+  const halves = s.split('::');
+  if (halves.length > 2) return null;
+  const parse = (x: string) => (x ? x.split(':').map((h) => parseInt(h, 16)) : []);
+  const head = parse(halves[0]);
+  const rest = halves.length === 2 ? parse(halves[1]) : [];
+  const fill = 8 - head.length - rest.length;
+  if (fill < 0 || (halves.length === 1 && fill !== 0)) return null;
+  const out = [...head, ...Array(fill).fill(0), ...rest];
+  return out.some((w) => Number.isNaN(w) || w < 0 || w > 0xffff) ? null : out;
+}
+
+/**
+ * Only public host names: no IP addresses, no local names, and nothing that resolves to a private address. Returns
+ * the address the request must connect to: it is resolved once here and pinned, so a DNS answer that changes
+ * between this check and the connection (DNS rebinding) cannot point the request at this computer or the LAN.
+ */
+async function publicAddress(host: string): Promise<LookupAddress | null> {
   const h = host.toLowerCase().replace(/\.$/, '');
-  if (!h.includes('.') || net.isIP(h.replace(/^\[|\]$/g, ''))) return false;
-  if (/\.(local|localhost|internal|lan|home|arpa|test|invalid|corp)$/.test(h)) return false;
+  if (!h.includes('.') || net.isIP(h.replace(/^\[|\]$/g, ''))) return null;
+  if (/\.(local|localhost|internal|lan|home|arpa|test|invalid|corp)$/.test(h)) return null;
   try {
     const addrs = await dns.lookup(h, { all: true });
-    return addrs.length > 0 && addrs.every((a) => !privateIp(a.address));
-  } catch { return false; }
+    return addrs.length > 0 && addrs.every((a) => !privateIp(a.address)) ? addrs[0] : null;
+  } catch { return null; }
+}
+
+/** One https GET that connects only to `addr` (the TLS name is still the URL's host). */
+function pinnedGet(u: URL, addr: LookupAddress, timeoutMs: number): Promise<IncomingMessage | null> {
+  return new Promise((resolve) => {
+    const req = https.request(u, {
+      method: 'GET',
+      lookup: ((_host: string, opts: { all?: boolean }, cb: (...a: unknown[]) => void) => {
+        if (opts?.all) cb(null, [addr]);
+        else cb(null, addr.address, addr.family);
+      }) as never,
+      signal: AbortSignal.timeout(timeoutMs),
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; CloudCC icon fetch)', Accept: 'image/*,text/html;q=0.8,*/*;q=0.5', 'Accept-Encoding': 'identity' },
+    }, (res) => resolve(res));
+    req.on('error', () => resolve(null));
+    req.end();
+  });
 }
 
 async function fetchCapped(url: string, max: number, deadline: number): Promise<{ body: Buffer; type: string; url: string } | null> {
@@ -165,37 +227,34 @@ async function fetchCapped(url: string, max: number, deadline: number): Promise<
   try { u = new URL(url); } catch { return null; }
   for (let hop = 0; hop < 5; hop++) {
     if (u.protocol !== 'https:' || u.username || u.password || (u.port && u.port !== '443')) return null;
-    if (!(await publicHost(u.hostname))) return null;
+    const addr = await publicAddress(u.hostname);
+    if (!addr) return null;
     const left = deadline - Date.now();
     if (left < 300) return null;
-    let res: Response;
-    try {
-      res = await fetch(u, {
-        redirect: 'manual',
-        signal: AbortSignal.timeout(Math.min(STEP_MS, left)),
-        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; CloudCC icon fetch)', Accept: 'image/*,text/html;q=0.8,*/*;q=0.5' },
-      });
-    } catch { return null; }
-    if (res.status >= 300 && res.status < 400) {
-      const loc = res.headers.get('location');
-      await res.body?.cancel().catch(() => undefined);
+    const res = await pinnedGet(u, addr, Math.min(STEP_MS, left));
+    if (!res) return null;
+    const status = res.statusCode ?? 0;
+    const header = (n: string) => { const v = res.headers[n]; return Array.isArray(v) ? v[0] : v; };
+    if (status >= 300 && status < 400) {
+      const loc = header('location');
+      res.destroy();
       if (!loc) return null;
       try { u = new URL(loc, u); } catch { return null; }
       continue;
     }
-    if (!res.ok || !res.body) { await res.body?.cancel().catch(() => undefined); return null; }
-    const len = Number(res.headers.get('content-length') ?? 0);
-    if (len > max) { await res.body.cancel().catch(() => undefined); return null; }
+    if (status < 200 || status >= 300) { res.destroy(); return null; }
+    const len = Number(header('content-length') ?? 0);
+    if (len > max) { res.destroy(); return null; }
     const chunks: Buffer[] = [];
     let size = 0;
     try {
-      for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
+      for await (const chunk of res as AsyncIterable<Buffer>) {
         size += chunk.length;
-        if (size > max) { await res.body.cancel().catch(() => undefined); return null; }
-        chunks.push(Buffer.from(chunk));
+        if (size > max) { res.destroy(); return null; }
+        chunks.push(chunk);
       }
     } catch { return null; }
-    return { body: Buffer.concat(chunks), type: (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase(), url: u.toString() };
+    return { body: Buffer.concat(chunks), type: (header('content-type') ?? '').split(';')[0].trim().toLowerCase(), url: u.toString() };
   }
   return null;
 }

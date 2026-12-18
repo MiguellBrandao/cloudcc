@@ -427,5 +427,19 @@
   },
   "socket": {
     "somethingWrong": "Terjadi kesalahan"
+  },
+  "trust": {
+    "title": "Percayai folder ini?",
+    "body": "<b>{{folder}}</b> punya pengaturan Claude Code sendiri yang menjalankan perintah di komputer ini saat Claude mulai di sini. Percayai hanya jika kamu tahu dari mana kodenya berasal.",
+    "confirm": "Percayai dan mulai",
+    "kind": {
+      "hook": "Hook",
+      "mcp": "Server MCP",
+      "command": "Perintah",
+      "env": "Lingkungan",
+      "plugin": "Plugin",
+      "permission": "Izin"
+    },
+    "more_other": "dan {{count}} lainnya"
   }
 }

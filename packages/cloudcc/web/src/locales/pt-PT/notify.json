@@ -7,7 +7,8 @@
     "agent": "Um subagente terminou",
     "terminal": "Um comando terminou",
     "usage": "Utilização perto do limite",
-    "test": "As notificações do CloudCC funcionam"
+    "test": "As notificações do CloudCC funcionam",
+    "signin": "Novo início de sessão no CloudCC"
   },
   "testBody": "Vais receber notificações como esta neste dispositivo.",
   "usageBody": "{{percent}}% do teu limite usado",
@@ -53,7 +54,8 @@
       "error": "O Claude para com um erro",
       "agent": "Um subagente termina",
       "terminal": "Um comando longo termina num terminal",
-      "usage": "A utilização fica perto do limite"
+      "usage": "A utilização fica perto do limite",
+      "signin": "Alguém inicia sessão"
     },
     "eventsHint": {
       "approval": "Para poderes permitir ou recusar",
@@ -62,7 +64,8 @@
       "error": "Limites de utilização, problemas de sessão e outros erros",
       "agent": "Cada ajudante que o Claude iniciou para parte de uma tarefa",
       "terminal": "Comandos que correram durante 15 segundos ou mais",
-      "usage": "Quando um limite do plano está quase esgotado"
+      "usage": "Quando um limite do plano está quase esgotado",
+      "signin": "Um novo dispositivo iniciou sessão na tua conta. Se não foste tu, termina a sessão dele nas Definições"
     },
     "devicesTitle": "Telemóveis com notificações",
     "devicesEmpty": "Ainda nenhum telemóvel. Abre o CloudCC no telemóvel, adiciona-o ao ecrã principal e liga lá as notificações.",

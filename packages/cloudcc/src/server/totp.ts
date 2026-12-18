@@ -51,16 +51,26 @@ export function totp(secretB32: string, at = Date.now()): string {
   return hotp(base32Decode(secretB32), Math.floor(at / 30_000));
 }
 
-/** Accepts the current code and one step before/after to absorb clock drift. */
-export function checkTotp(code: string, secretB32: string, at = Date.now()): boolean {
-  if (!/^\d{6}$/.test(code)) return false;
+/**
+ * The time step a code belongs to: the current one or one step before/after (clock drift), or null when it is wrong.
+ * Callers that sign someone in keep the step and refuse it (and older ones) next time, so a code works once.
+ */
+export function totpStep(code: string, secretB32: string, at = Date.now()): number | null {
+  if (!/^\d{6}$/.test(code)) return null;
   const secret = base32Decode(secretB32);
   const step = Math.floor(at / 30_000);
+  let found: number | null = null;
+  // check every candidate (no early return), so timing does not tell which step matched
   for (const d of [-1, 0, 1]) {
     const expected = hotp(secret, step + d);
-    if (crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(code))) return true;
+    if (crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(code))) found = step + d;
   }
-  return false;
+  return found;
+}
+
+/** Accepts the current code and one step before/after to absorb clock drift. */
+export function checkTotp(code: string, secretB32: string, at = Date.now()): boolean {
+  return totpStep(code, secretB32, at) !== null;
 }
 
 export function keyUri(account: string, issuer: string, secret: string) {

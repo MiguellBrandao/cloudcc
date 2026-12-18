@@ -60,8 +60,8 @@ export async function registerPasskey(): Promise<PasskeyInfo> {
 type LoginOptions = { options: Parameters<typeof startAuthentication>[0]['optionsJSON']; challengeId: string };
 
 /** The passkey ceremony in this browser. Returns what the server's verify calls take. */
-export async function passkeyAssertion() {
-  const { options, challengeId } = await api.post<LoginOptions>('/api/auth/passkey/login/options');
+export async function passkeyAssertion(optionsUrl = '/api/auth/passkey/login/options') {
+  const { options, challengeId } = await api.post<LoginOptions>(optionsUrl);
   let response;
   try { response = await withTimeout(ceremonyMs(options), () => startAuthentication({ optionsJSON: options })); } catch (e) { throw friendly(e); }
   return { challengeId, response };
@@ -82,6 +82,11 @@ async function desktopSignIn(): Promise<void> {
     throw new Error(i18n.t(r.error === 'timeout' ? 'auth:passkeyDesktop.timeout' : 'auth:passkeyDesktop.browserFailed'));
   }
   await api.post('/api/auth/passkey/desktop/exchange', { code: r.code, verifier: r.verifier });
+}
+
+/** Confirms who you are with a passkey (for a sensitive action), in this browser. */
+export async function reauthWithPasskey(): Promise<void> {
+  await api.post('/api/auth/reauth/passkey/verify', await passkeyAssertion('/api/auth/reauth/passkey/options'));
 }
 
 export const cancelDesktopSignIn = () => window.cloudccDesktop?.cancelPasskeySignIn?.();

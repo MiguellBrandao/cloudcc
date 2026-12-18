@@ -427,5 +427,20 @@
   },
   "socket": {
     "somethingWrong": "Something went wrong"
+  },
+  "trust": {
+    "title": "Trust this folder?",
+    "body": "<b>{{folder}}</b> has its own Claude Code settings that run commands on this computer when Claude starts here. Trust it only if you know where its code comes from.",
+    "confirm": "Trust and start",
+    "kind": {
+      "hook": "Hook",
+      "mcp": "MCP server",
+      "command": "Command",
+      "env": "Environment",
+      "plugin": "Plugin",
+      "permission": "Permission"
+    },
+    "more_one": "and {{count}} more",
+    "more_other": "and {{count}} more"
   }
 }

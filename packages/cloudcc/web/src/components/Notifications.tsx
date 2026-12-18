@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
-import { Bell, Bot, CircleCheck, Gauge, MessageCircleQuestion, ShieldAlert, SquareTerminal, TriangleAlert, X } from 'lucide-react';
+import { Bell, Bot, CircleCheck, Gauge, LogIn, MessageCircleQuestion, ShieldAlert, SquareTerminal, TriangleAlert, X } from 'lucide-react';
 import type { AppNotification } from '@shared/api';
 import i18n from '../i18n';
 import { bumpUnread, clearUnread, eventsSocket, notificationText, notifyPermission, pushEndpoint, syncPush } from '../lib/notify';
@@ -19,6 +19,7 @@ const ICONS: Record<AppNotification['kind'], React.ReactNode> = {
   agent: <Bot size={18} className="text-soft" />,
   terminal: <SquareTerminal size={18} className="text-soft" />,
   usage: <Gauge size={18} className="text-accent" />,
+  signin: <LogIn size={18} className="text-accent" />,
   test: <Bell size={18} className="text-accent" />,
 };
 

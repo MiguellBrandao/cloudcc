@@ -7,7 +7,8 @@
     "agent": "Un sub-agente ha finito",
     "terminal": "Un comando è terminato",
     "usage": "Utilizzo vicino al limite",
-    "test": "Le notifiche di CloudCC funzionano"
+    "test": "Le notifiche di CloudCC funzionano",
+    "signin": "Nuovo accesso a CloudCC"
   },
   "testBody": "Riceverai notifiche come questa su questo dispositivo.",
   "usageBody": "{{percent}}% del tuo limite usato",
@@ -53,7 +54,8 @@
       "error": "Claude si ferma con un errore",
       "agent": "Un sub-agente finisce",
       "terminal": "Un comando lungo finisce in un terminale",
-      "usage": "L'utilizzo si avvicina al limite"
+      "usage": "L'utilizzo si avvicina al limite",
+      "signin": "Qualcuno accede"
     },
     "eventsHint": {
       "approval": "Così puoi consentire o negare",
@@ -62,7 +64,8 @@
       "error": "Limiti di utilizzo, problemi di accesso e altri errori",
       "agent": "Ogni aiutante che Claude ha avviato per parte di un'attività",
       "terminal": "Comandi durati 15 secondi o più",
-      "usage": "Quando un limite del piano è quasi esaurito"
+      "usage": "Quando un limite del piano è quasi esaurito",
+      "signin": "Un nuovo dispositivo ha effettuato l'accesso al tuo account. Se non sei stato tu, disconnettilo in Impostazioni"
     },
     "devicesTitle": "Telefoni con notifiche",
     "devicesEmpty": "Ancora nessun telefono. Apri CloudCC sul telefono, aggiungilo alla schermata Home e attiva lì le notifiche.",

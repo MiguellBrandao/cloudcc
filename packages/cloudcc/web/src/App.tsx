@@ -1,3 +1,4 @@
+import { ReauthDialog } from './components/Reauth';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router';
@@ -78,6 +79,8 @@ export function App() {
   return (
     <>
     <ConnectionStatus />
+    {/* sensitive actions ask "Confirm it's you" anywhere a session exists, the setup wizard included */}
+    {status.authenticated && <ReauthDialog status={status} />}
     <Routes>
       <Route path="/setup" element={status.setupComplete ? <Navigate to="/" replace /> : <SetupPage status={status} onStatus={loadStatus} />} />
       <Route path="/login" element={status.authenticated ? <Navigate to="/" replace /> : <LoginPage passkey={!!status.passkeyLogin} onLoggedIn={loadStatus} />} />

@@ -7,7 +7,8 @@
     "agent": "子代理已完成",
     "terminal": "指令已完成",
     "usage": "用量接近限額",
-    "test": "CloudCC 通知運作正常"
+    "test": "CloudCC 通知運作正常",
+    "signin": "CloudCC 有新的登入"
   },
   "testBody": "你會在這部裝置上收到像這樣的通知。",
   "usageBody": "已使用限額的 {{percent}}%",
@@ -53,7 +54,8 @@
       "error": "Claude 因錯誤停止",
       "agent": "子代理完成",
       "terminal": "終端機中的長時間指令完成",
-      "usage": "用量接近限額"
+      "usage": "用量接近限額",
+      "signin": "有人登入"
     },
     "eventsHint": {
       "approval": "讓你可以允許或拒絕",
@@ -62,7 +64,8 @@
       "error": "用量限額、登入問題和其他錯誤",
       "agent": "Claude 為部分工作啟動的每個助手",
       "terminal": "執行 15 秒以上的指令",
-      "usage": "方案限額快用完時"
+      "usage": "方案限額快用完時",
+      "signin": "有新裝置登入了你的帳號。如果不是你，請在「設定」中將它登出"
     },
     "devicesTitle": "接收通知的手機",
     "devicesEmpty": "還沒有手機。請在手機上開啟 CloudCC，加入主畫面，並在那裡開啟通知。",

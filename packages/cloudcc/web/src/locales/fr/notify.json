@@ -7,7 +7,8 @@
     "agent": "Un sous-agent a terminé",
     "terminal": "Une commande est terminée",
     "usage": "Utilisation proche de la limite",
-    "test": "Les notifications CloudCC fonctionnent"
+    "test": "Les notifications CloudCC fonctionnent",
+    "signin": "Nouvelle connexion à CloudCC"
   },
   "testBody": "Vous recevrez des notifications comme celle-ci sur cet appareil.",
   "usageBody": "{{percent}} % de votre limite utilisés",
@@ -53,7 +54,8 @@
       "error": "Claude s'arrête sur une erreur",
       "agent": "Un sous-agent termine",
       "terminal": "Une longue commande se termine dans un terminal",
-      "usage": "L'utilisation approche de la limite"
+      "usage": "L'utilisation approche de la limite",
+      "signin": "Quelqu'un se connecte"
     },
     "eventsHint": {
       "approval": "Pour pouvoir autoriser ou refuser",
@@ -62,7 +64,8 @@
       "error": "Limites d'utilisation, problèmes de connexion et autres erreurs",
       "agent": "Chaque assistant lancé par Claude pour une partie d'une tâche",
       "terminal": "Commandes qui ont tourné 15 secondes ou plus",
-      "usage": "Quand une limite du forfait est presque atteinte"
+      "usage": "Quand une limite du forfait est presque atteinte",
+      "signin": "Un nouvel appareil s'est connecté à votre compte. Si ce n'était pas vous, déconnectez-le dans Réglages"
     },
     "devicesTitle": "Téléphones avec notifications",
     "devicesEmpty": "Aucun téléphone pour l'instant. Ouvrez CloudCC sur votre téléphone, ajoutez-le à l'écran d'accueil et activez-y les notifications.",

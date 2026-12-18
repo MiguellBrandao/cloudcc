@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ArrowLeft, ChevronRight, GitBranch, House, MessageSquare, MessageSquarePlus, Pin } from 'lucide-react';
 import { Page, ProjectGrid, SearchBox, SectionTitle } from '../components/lists';
-import type { TerminalInfo, Attachment, EffortLevel, GitStatusResponse, PermissionMode, ProjectDetailResponse, TranscriptResponse } from '@shared/api';
+import type { TrustResponse, TerminalInfo, Attachment, EffortLevel, GitStatusResponse, PermissionMode, ProjectDetailResponse, TranscriptResponse } from '@shared/api';
 import { api, errMsg, qs } from '../lib/api';
 import { useApp } from '../lib/appContext';
 import { useLiveChat } from '../lib/useChatSocket';
@@ -16,6 +16,7 @@ import { ChatView } from '../components/chat/ChatView';
 import { FilesView, TerminalView } from '../components/lazy';
 import { GitView } from '../components/GitView';
 import { ErrorNote, useDialog } from '../components/ui';
+import { TrustFindings } from '../components/chat/TrustFindings';
 import { useTranslation } from 'react-i18next';
 
 export function SessionPage() {
@@ -92,10 +93,23 @@ export function SessionPage() {
   const setEffort = (e: EffortLevel) => { setEffortState(e); setLastModel({ effort: e, effortChosen: true }); live.setFlags(e, ultracode); };
   const setUltracode = (u: boolean) => { setUltracodeState(u); setLastModel({ ultracode: u }); live.setFlags(effort, u); };
 
-  const onSend = (text: string, attachments: Attachment[]) => {
-    if (!profileId || !cwd) { live.setError(tr('session.noFolder')); return; }
-    if (live.liveId && live.state !== 'stopped' && live.state !== 'error') live.send(text, attachments);
-    else live.start({ profileId, cwd, resume: createdId ?? routeSession, model: effectiveModel, effort, permissionMode: mode, ultracode, text, attachments });
+  const onSend = async (text: string, attachments: Attachment[]): Promise<boolean> => {
+    if (!profileId || !cwd) { live.setError(tr('session.noFolder')); return false; }
+    if (live.liveId && live.state !== 'stopped' && live.state !== 'error') { live.send(text, attachments); return true; }
+    // A folder whose own settings run code (hooks, MCP servers…) is trusted once, before Claude first starts there.
+    try {
+      const trust = await api.get<TrustResponse>(`/api/trust${qs({ profileId, cwd })}`);
+      if (!trust.trusted) {
+        const ok = await dialog.confirm(tr('trust.title'), <TrustFindings cwd={cwd} findings={trust.findings} />, { confirmLabel: tr('trust.confirm'), danger: true });
+        if (!ok) return false;
+        await api.post('/api/trust', { cwd });
+      }
+    } catch (e) {
+      live.setError(errMsg(e));
+      return false;
+    }
+    live.start({ profileId, cwd, resume: createdId ?? routeSession, model: effectiveModel, effort, permissionMode: mode, ultracode, text, attachments });
+    return true;
   };
 
   // A message sent to a live chat that a CloudCC restart closed goes again, resuming the session.
@@ -103,7 +117,7 @@ export function SessionPage() {
     if (!live.resend) return;
     const r = live.resend;
     live.clearResend();
-    onSend(r.text, r.attachments ?? []);
+    void onSend(r.text, r.attachments ?? []);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live.resend]);
 

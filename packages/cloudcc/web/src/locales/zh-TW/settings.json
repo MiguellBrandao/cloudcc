@@ -68,7 +68,8 @@
       "qrAlt": "區域網路網址的 QR 碼",
       "off": "已關閉。只有這台電腦能透過 <0>http://localhost:{{port}}</0> 開啟 CloudCC。",
       "offConfirmTitle": "要關閉區域網路嗎？",
-      "offConfirmBody": "此裝置是透過區域網路連線，因此會中斷連線。若要再次開啟 CloudCC，請在執行它的電腦上使用 <0>{{url}}</0>。"
+      "offConfirmBody": "此裝置是透過區域網路連線，因此會中斷連線。若要再次開啟 CloudCC，請在執行它的電腦上使用 <0>{{url}}</0>。",
+      "httpWarning": "在區域網路上，CloudCC 使用未加密的一般 http。只在家裡或你信任的網路開啟，絕不要在公共 Wi-Fi 上開啟。Tailscale 讓你從任何地方都能使用加密連線。"
     },
     "anywhere": {
       "title": "從任何地方存取",
@@ -115,7 +116,8 @@
       "step2": "選擇 CloudCC 的網址",
       "hostname": "主機名稱",
       "createTunnel": "建立通道",
-      "createsTunnel": "建立名為 cloudcc 的通道，新增 DNS 記錄並以 HTTPS 啟動。"
+      "createsTunnel": "建立名為 cloudcc 的通道，新增 DNS 記錄並以 HTTPS 啟動。",
+      "overwriteWarning": "如果這個名稱已經指向某處（網站、郵件伺服器），該 DNS 紀錄會被取代。請使用你還沒用過的名稱。"
     },
     "open": "開啟",
     "hero": {
@@ -148,7 +150,9 @@
       "turnOffTitle": "關閉雙重驗證",
       "yourPassword": "你的密碼",
       "confirmWithPassword": "輸入密碼以確認。",
-      "turnedOff": "已關閉雙重驗證"
+      "turnedOff": "已關閉雙重驗證",
+      "codeTitle": "輸入目前的驗證碼",
+      "codeBody": "驗證器 App 中的 6 位數驗證碼，或一組復原碼。"
     },
     "passkeys": {
       "title": "通行密鑰",
@@ -167,8 +171,30 @@
     "changeDialog": {
       "current": "目前的密碼",
       "new": "新密碼",
-      "newHint": "至少 6 個字元，包含字母、數字與符號。",
+      "newHint": "至少 10 個字元，包含字母、數字與符號。",
       "confirm": "確認新密碼"
+    },
+    "activity": {
+      "title": "最近活動",
+      "desc": "這個 CloudCC 上的登入與安全性變更。如果看到不是你本人的活動，請登出該裝置並變更密碼。",
+      "empty": "目前還沒有。",
+      "more": "顯示全部 {{count}} 筆",
+      "less": "顯示較少",
+      "kind": {
+        "login": "已登入",
+        "loginFailed": "登入失敗",
+        "locked": "多次失敗後暫停登入",
+        "logout": "已登出",
+        "deviceRevoked": "已登出裝置",
+        "passwordChanged": "已變更密碼",
+        "totpEnabled": "已開啟雙重驗證",
+        "totpDisabled": "已關閉雙重驗證",
+        "passkeyAdded": "已新增通行密鑰",
+        "passkeyRemoved": "已移除通行密鑰",
+        "remoteChanged": "已變更遠端存取",
+        "lanChanged": "已變更區域網路存取",
+        "folderTrusted": "已信任資料夾"
+      }
     }
   },
   "passkeyList": {

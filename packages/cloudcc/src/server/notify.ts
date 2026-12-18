@@ -16,7 +16,7 @@ import { deviceLabel } from './auth.js';
 const FILE = path.join(DATA_DIR, 'notifications.json');
 
 export const DEFAULT_PREFS: NotifyPrefs = {
-  approval: true, question: true, finished: true, error: true, agent: false, terminal: false, usage: false,
+  approval: true, question: true, finished: true, error: true, agent: false, terminal: false, usage: false, signin: true,
 };
 
 interface PushSub {
@@ -115,12 +115,13 @@ export function pushText(n: AppNotification, s: NotifyStrings) {
   const en: NotifyStrings = {
     'title.approval': 'Claude needs your approval', 'title.question': 'Claude has a question', 'title.finished': 'Claude finished',
     'title.error': 'Claude stopped with an error', 'title.agent': 'A sub-agent finished', 'title.terminal': 'A command finished',
-    'title.usage': 'Usage near the limit', 'title.test': 'CloudCC notifications work', 'body.test': 'You will get notifications like this one on this device.',
+    'title.usage': 'Usage near the limit', 'title.signin': 'New sign-in to CloudCC', 'title.test': 'CloudCC notifications work', 'body.test': 'You will get notifications like this one on this device.',
     'usage': '{{percent}}% of your limit used', 'untitled': 'Chat',
   };
   const t = (k: string) => s[k] ?? en[k] ?? '';
   const title = t(`title.${n.kind}`);
   if (n.kind === 'test') return { title, body: t('body.test') };
+  if (n.kind === 'signin') return { title, body: n.detail ?? '' };
   const where = [n.project, n.chat || t('untitled')].filter(Boolean).join(' · ');
   let detail = n.detail ?? '';
   if (n.kind === 'error' && n.code && s[`error.${n.code}`]) detail = fill(s[`error.${n.code}`], n.params ?? {});

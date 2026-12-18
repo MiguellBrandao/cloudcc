@@ -9,7 +9,7 @@
     "setupLink": "Abre o link de configuração mostrado no teu terminal.",
     "usernameFormat": "Usa 2 a 32 letras, números, pontos, hífenes ou underscores no nome de utilizador",
     "passwordWeak": "A palavra-passe não cumpre os requisitos",
-    "loginLocked": "Demasiadas tentativas falhadas. Tenta de novo daqui a 15 minutos.",
+    "loginLocked": "Demasiadas tentativas falhadas. Tenta de novo daqui a {{minutes}} min.",
     "loginInvalid": "Nome de utilizador, palavra-passe ou código errado",
     "passkeyUnknown": "Essa chave de acesso não está registada para esta conta e endereço",
     "currentPasswordWrong": "A palavra-passe atual está errada",
@@ -117,8 +117,18 @@
     "gitMissing": "O Git não está instalado neste computador.",
     "projectsDirInvalid": "Escreve o caminho completo de uma pasta, como ~/Projects.",
     "desktopPasskeyRequest": "Pedido inválido da app CloudCC.",
-    "desktopPasskeyCode": "Este início de sessão expirou ou já foi usado. Tenta novamente a partir da app."
+    "desktopPasskeyCode": "Este início de sessão expirou ou já foi usado. Tenta novamente a partir da app.",
+    "publicUrlNeedsHttps": "Usa um endereço https. O http simples só é permitido numa rede privada (LAN, Tailscale, este computador).",
+    "reauthRequired": "Confirma que és tu para continuar",
+    "reauthFailed": "Palavra-passe ou código errado",
+    "loginBusy": "Demasiados inícios de sessão ao mesmo tempo. Tenta de novo daqui a pouco.",
+    "bodyTooLarge": "O pedido é demasiado grande",
+    "hostNotAllowed": "O CloudCC não responde a este endereço. Adiciona-o a CLOUDCC_ALLOWED_HOSTS se for teu.",
+    "folderNotTrusted": "Confia nesta pasta antes de o Claude arrancar nela.",
+    "permissionModeInvalid": "Esse modo de permissões não está disponível",
+    "imageTypeInvalid": "Só podes enviar imagens PNG, JPEG, GIF e WebP"
   },
   "chatGone": "Esta conversa foi fechada por um reinício do CloudCC.",
-  "network": "Não foi possível contactar o CloudCC. Verifica a tua ligação."
+  "network": "Não foi possível contactar o CloudCC. Verifica a tua ligação.",
+  "chatUntrusted": "Confia nesta pasta antes de o Claude arrancar nela."
 }

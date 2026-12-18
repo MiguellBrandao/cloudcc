@@ -9,7 +9,7 @@
     "setupLink": "Abre el enlace de configuración que aparece en tu terminal.",
     "usernameFormat": "Usa de 2 a 32 letras, números, puntos, guiones o guiones bajos para el usuario",
     "passwordWeak": "La contraseña no cumple los requisitos",
-    "loginLocked": "Demasiados intentos fallidos. Vuelve a intentarlo en 15 minutos.",
+    "loginLocked": "Demasiados intentos fallidos. Vuelve a intentarlo en {{minutes}} min.",
     "loginInvalid": "Usuario, contraseña o código incorrectos",
     "passkeyUnknown": "Esa passkey no está registrada para esta cuenta y dirección",
     "currentPasswordWrong": "La contraseña actual es incorrecta",
@@ -117,8 +117,18 @@
     "gitMissing": "Git no está instalado en este ordenador.",
     "projectsDirInvalid": "Escribe la ruta completa de una carpeta, como ~/Projects.",
     "desktopPasskeyRequest": "Solicitud no válida de la app CloudCC.",
-    "desktopPasskeyCode": "Ese inicio de sesión caducó o ya se usó. Inténtalo de nuevo desde la app."
+    "desktopPasskeyCode": "Ese inicio de sesión caducó o ya se usó. Inténtalo de nuevo desde la app.",
+    "publicUrlNeedsHttps": "Usa una dirección https. El http simple solo se permite en una red privada (LAN, Tailscale, este ordenador).",
+    "reauthRequired": "Confirma que eres tú para continuar",
+    "reauthFailed": "Contraseña o código incorrectos",
+    "loginBusy": "Demasiados inicios de sesión a la vez. Vuelve a intentarlo en un momento.",
+    "bodyTooLarge": "La solicitud es demasiado grande",
+    "hostNotAllowed": "CloudCC no responde a esta dirección. Añádela a CLOUDCC_ALLOWED_HOSTS si es tuya.",
+    "folderNotTrusted": "Confía en esta carpeta antes de que Claude empiece en ella.",
+    "permissionModeInvalid": "Ese modo de permisos no está disponible",
+    "imageTypeInvalid": "Solo se pueden enviar imágenes PNG, JPEG, GIF y WebP"
   },
   "chatGone": "Este chat se cerró por un reinicio de CloudCC.",
-  "network": "No se pudo conectar con CloudCC. Comprueba tu conexión."
+  "network": "No se pudo conectar con CloudCC. Comprueba tu conexión.",
+  "chatUntrusted": "Confía en esta carpeta antes de que Claude empiece en ella."
 }

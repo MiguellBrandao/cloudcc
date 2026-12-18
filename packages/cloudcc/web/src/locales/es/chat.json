@@ -427,5 +427,20 @@
   },
   "socket": {
     "somethingWrong": "Algo salió mal"
+  },
+  "trust": {
+    "title": "¿Confiar en esta carpeta?",
+    "body": "<b>{{folder}}</b> tiene su propia configuración de Claude Code que ejecuta comandos en este ordenador cuando Claude empieza aquí. Confía en ella solo si sabes de dónde viene su código.",
+    "confirm": "Confiar y empezar",
+    "kind": {
+      "hook": "Hook",
+      "mcp": "Servidor MCP",
+      "command": "Comando",
+      "env": "Entorno",
+      "plugin": "Plugin",
+      "permission": "Permiso"
+    },
+    "more_one": "y {{count}} más",
+    "more_other": "y {{count}} más"
   }
 }

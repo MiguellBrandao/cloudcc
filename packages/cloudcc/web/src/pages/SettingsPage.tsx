@@ -11,7 +11,7 @@ import {
   Settings, ShieldCheck, Smartphone, Terminal, Users, Wifi,
 } from 'lucide-react';
 import type {
-  Device, GitAccountResponse, Profile, SystemResponse, TotpStartResponse, TotpVerifyResponse,
+  Device, SecurityEvent, GitAccountResponse, Profile, SystemResponse, TotpStartResponse, TotpVerifyResponse,
 } from '@shared/api';
 import { api, errMsg, qs } from '../lib/api';
 import { useApp } from '../lib/appContext';
@@ -280,6 +280,8 @@ function RemoteSection({ toast }: { toast: (m: string) => void }) {
                                       </div>
                 : <div className="text-[13px] text-muted">{t('remote.lan.noAddress')}</div>)
               : <div className="text-[13px] text-muted"><Trans t={t} i18nKey="remote.lan.off" values={{ port: sys.port }} components={[<span className="font-mono text-soft" />]} /></div>}
+            {/* the local network is plain http: say what that means before someone turns it on in a café */}
+            <div className="text-[12.5px] text-accent leading-snug">{t('remote.lan.httpWarning')}</div>
           </Card>
 
           {/* Access from anywhere: the three methods, setup opens in a dialog. */}
@@ -393,6 +395,7 @@ function CloudflareWizard({ sys, onDone }: { sys: SystemResponse; onDone: (s: Sy
             <Button type="submit" variant="primary" loading={busy === 'setup'} disabled={!hostname.includes('.') || (!loggedIn && sys.remote.mode !== 'cloudflare')}>{t('remote.cloudflare.createTunnel')}</Button>
           </form>
           <div className="text-[12px] text-dim mt-2">{t('remote.cloudflare.createsTunnel')}</div>
+          <div className="text-[12px] text-accent mt-1">{t('remote.cloudflare.overwriteWarning')}</div>
         </Step>
       </ol>
       {error && <ErrorNote>{error}</ErrorNote>}
@@ -483,7 +486,10 @@ function SecuritySection({ toast }: { toast: (m: string) => void }) {
           <Button variant="danger" className="self-start" onClick={async () => {
             const pw = await dialog.prompt(t('security.twoFactor.turnOffTitle'), '', { confirmLabel: t('common:actions.turnOff'), placeholder: t('security.twoFactor.yourPassword'), body: t('security.twoFactor.confirmWithPassword') });
             if (!pw) return;
-            try { await api.post('/api/auth/totp/disable', { password: pw }); setTotpOn(false); toast(t('security.twoFactor.turnedOff')); } catch (e) { setError(errMsg(e)); }
+            // the second factor too: a stolen password alone must not be enough to switch it off
+            const code = await dialog.prompt(t('security.twoFactor.codeTitle'), '', { confirmLabel: t('common:actions.turnOff'), placeholder: '123456', body: t('security.twoFactor.codeBody') });
+            if (!code) return;
+            try { await api.post('/api/auth/totp/disable', { password: pw, code }); setTotpOn(false); toast(t('security.twoFactor.turnedOff')); } catch (e) { setError(errMsg(e)); }
           }}>{t('security.twoFactor.turnOff')}</Button>
         )}
       </Card>
@@ -513,6 +519,7 @@ function SecuritySection({ toast }: { toast: (m: string) => void }) {
           </div>
         ))}
       </Card>
+      <SecurityActivity />
       {error && <ErrorNote>{error}</ErrorNote>}
       <ChangePassword open={pwOpen} onClose={() => setPwOpen(false)} onDone={() => { setPwOpen(false); toast(t('security.passwordChanged')); }} />
     </>
@@ -526,7 +533,7 @@ function ChangePassword({ open, onClose, onDone }: { open: boolean; onClose: () 
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const ok = next.length >= 6 && /\p{L}/u.test(next) && /\p{N}/u.test(next) && /[^\p{L}\p{N}]/u.test(next) && next === confirm && !!current;
+  const ok = next.length >= 10 && /\p{L}/u.test(next) && /\p{N}/u.test(next) && /[^\p{L}\p{N}]/u.test(next) && next === confirm && !!current;
   return (
     <Modal open={open} onClose={onClose} title={t('security.changePassword')} footer={<>
       <Button variant="ghost" onClick={onClose}>{t('common:actions.cancel')}</Button>
@@ -784,6 +791,41 @@ function AppearanceSection({ toast }: { toast: (m: string) => void }) {
         <Button variant="ghost" size="sm" onClick={() => { setA(setAppearance(DEFAULT_APPEARANCE)); toast(t('appearance.resetDone')); }}>{t('appearance.reset')}</Button>
         <span className="text-[12px] text-dim">{t('appearance.savedNote')}</span>
       </div>
+    </Card>
+  );
+}
+
+/** Recent sign-ins and security changes (security-log.ts on the server), so a sign-in that was not you stands out. */
+function SecurityActivity() {
+  const { t } = useTranslation(['settings', 'common']);
+  const [events, setEvents] = useState<SecurityEvent[] | null>(null);
+  const [all, setAll] = useState(false);
+  useEffect(() => { void api.get<SecurityEvent[]>('/api/auth/events').then(setEvents).catch(() => setEvents([])); }, []);
+  const shown = events ? (all ? events : events.slice(0, 6)) : [];
+  const bad = (k: SecurityEvent['kind']) => k === 'loginFailed' || k === 'locked';
+  return (
+    <Card className="p-5 flex flex-col gap-3">
+      <div>
+        <div className="font-semibold">{t('security.activity.title')}</div>
+        <div className="text-[13px] text-muted">{t('security.activity.desc')}</div>
+      </div>
+      {!events && <Spinner />}
+      {events && !events.length && <div className="text-[14px] text-muted">{t('security.activity.empty')}</div>}
+      {shown.map((e, i) => (
+        <div key={i} className="flex items-baseline gap-3 text-[14px] flex-wrap">
+          <span className={cx('flex-[1_1_200px] min-w-0', bad(e.kind) ? 'text-danger' : 'text-soft')}>
+            {t(`security.activity.kind.${e.kind}`)}
+            {e.detail && <span className="text-muted"> · {e.detail}</span>}
+          </span>
+          <span className="text-muted text-[12.5px] font-mono">{[e.device, e.ip].filter(Boolean).join(' · ')}</span>
+          <span className="text-dim text-[12.5px]">{timeAgo(e.at)}</span>
+        </div>
+      ))}
+      {events && events.length > 6 && (
+        <button type="button" className="self-start bg-transparent border-0 text-accent text-[13px] min-h-9" onClick={() => setAll((v) => !v)}>
+          {all ? t('security.activity.less') : t('security.activity.more', { count: events.length })}
+        </button>
+      )}
     </Card>
   );
 }

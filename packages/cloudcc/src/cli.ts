@@ -73,6 +73,7 @@ async function start(opts: { port?: string; host?: string; open: boolean; dev?: 
   const { closeProbes } = await import('./server/insight.js');
   const { ensureDesktopToken } = await import('./server/desktop.js');
 
+  sys.secureLogDir(); // logs can hold paths and errors: only this user may read them
   if (opts.port) updateConfig({ port: Number(opts.port) });
   const port = getConfig().port;
 

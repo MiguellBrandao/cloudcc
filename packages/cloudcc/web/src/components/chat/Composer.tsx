@@ -53,7 +53,8 @@ export interface ComposerProps {
   sessionId?: string;
   title: string;
   messages: ChatMessage[];
-  onSend: (text: string, attachments: Attachment[]) => void;
+  /** may answer later: false puts the text and attachments back (the send was cancelled, e.g. at the trust step) */
+  onSend: (text: string, attachments: Attachment[]) => void | Promise<boolean>;
   onStop: () => void;
   onNewSession: () => void;
   onExport: () => void;
@@ -219,10 +220,17 @@ export function Composer(p: ComposerProps) {
     const local = /^\/([\w-]+)$/.exec(t)?.[1];
     if (local && LOCAL[local] && !attachments.length) { setText(''); runLocal(LOCAL[local]); return; }
     if (dictation.listening) dictation.stop();
-    p.onSend(t, attachments);
+    const sent = p.onSend(t, attachments);
+    const files = attachments;
     setText('');
     setAttachments([]);
     close();
+    void sent?.then((ok) => {
+      if (ok) return;
+      // nothing typed meanwhile: give the message back as it was
+      setText((cur) => cur || t);
+      setAttachments((cur) => (cur.length ? cur : files));
+    });
   };
 
   // ---- the "/" menu ----

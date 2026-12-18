@@ -128,6 +128,36 @@ function skillsDir(t: Target, source: 'personal' | 'project') {
 function isDir(p: string) { try { return fs.statSync(p).isDirectory(); } catch { return false; } }
 function isLink(p: string) { try { return fs.lstatSync(p).isSymbolicLink(); } catch { return false; } }
 
+/**
+ * Refuses to write `file` when it is a link, or when its real folder is outside `base`. A cloned repo can ship
+ * .claude/skills/x/SKILL.md (or a folder on the way) as a link to a file elsewhere, like a shell profile.
+ */
+function checkInside(base: string, file: string, code: 'skillLinked' | 'linkedFolder') {
+  if (isLink(file)) throw new HttpError(403, 'This file is a link to another place; edit it there', code);
+  let real: string;
+  let baseReal: string;
+  try {
+    real = fs.realpathSync(path.dirname(file));
+    baseReal = fs.realpathSync(base);
+  } catch { return; } // nothing there yet: mkdir/write will create it inside base
+  if (real !== baseReal && !real.startsWith(baseReal + path.sep)) throw new HttpError(403, 'This file is in a linked folder; edit it there', code);
+}
+
+/**
+ * A project's skills folder must really be inside the project: a cloned repo can make .claude or .claude/skills a
+ * link to anywhere (~/.ssh). Checked before anything is created. (The personal skills folder may be a link: the
+ * person made it.)
+ */
+function checkProjectBase(t: Target, source: 'personal' | 'project', base: string) {
+  if (source !== 'project') return;
+  let rootReal: string;
+  try { rootReal = fs.realpathSync(t.cwd); } catch { return; }
+  let p = path.resolve(base);
+  while (!fs.existsSync(p) && path.dirname(p) !== p) p = path.dirname(p);
+  const real = fs.realpathSync(p);
+  if (real !== rootReal && !real.startsWith(rootReal + path.sep)) throw new HttpError(403, 'This skills folder is a link to another place', 'skillLinked');
+}
+
 /** Moves a folder into the skills folder's .trash (as Claude Code does) instead of deleting it. */
 function toTrash(base: string, target: string) {
   const trash = path.join(base, '.trash');
@@ -424,13 +454,16 @@ export async function writeSkill(t: Target, source: 'personal' | 'project', name
   const base = skillsDir(t, source);
   const dir = path.join(base, name);
   const file = path.join(dir, 'SKILL.md');
+  checkProjectBase(t, source, base);
   if (create) {
     if (fs.existsSync(dir)) throw new HttpError(409, `A skill named ${name} already exists`, 'skillExists', { name });
     fs.mkdirSync(dir, { recursive: true });
+    checkInside(base, file, 'skillLinked');
     fs.writeFileSync(file, skillFile(name, description, body));
   } else {
     if (!fs.existsSync(file)) throw new HttpError(404, 'Skill not found', 'skillNotFound');
     if (isLink(dir)) throw new HttpError(403, 'This skill is linked from another folder; edit it there', 'skillLinked');
+    checkInside(base, file, 'skillLinked');
     const { rawLines } = parseFrontmatter(fs.readFileSync(file, 'utf8'));
     fs.writeFileSync(file, skillFile(name, description, body, otherFrontLines(rawLines)));
   }
@@ -450,25 +483,42 @@ export async function deleteSkill(t: Target, source: 'personal' | 'project', nam
 
 interface McpConfig { type?: string; url?: string; command?: string; args?: string[]; env?: Record<string, string>; headers?: Record<string, string> }
 
+// Long opaque path parts are often keys put in the URL itself (https://host/mcp/<key>/sse).
+const OPAQUE_PART = /^[A-Za-z0-9_-]{24,}$/;
 function maskUrl(u: string) {
   try {
     const url = new URL(u);
     if (url.username || url.password) { url.username = url.username ? '•••' : ''; url.password = url.password ? '•••' : ''; }
     for (const k of [...url.searchParams.keys()]) url.searchParams.set(k, '•••');
+    url.pathname = url.pathname.split('/').map((p) => (OPAQUE_PART.test(p) ? '•••' : p)).join('/');
     return url.toString().replace(/%E2%80%A2/g, '•');
   } catch { return u.replace(/\?.*$/, '?•••'); }
 }
 
+/** Hides secrets inside free text (MCP errors, args): auth headers, bearer tokens, NAME_KEY=value, keys in URLs. */
+export function redactSecrets(text: string) {
+  return text
+    .replace(/\b(authorization|proxy-authorization|x-api-key|api-key|cookie)(\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,;]+(\s+[^\s,;]+)?)/gi, (_m, k, sep) => `${k}${sep}•••`)
+    .replace(/\b(bearer|basic|token)\s+[A-Za-z0-9._~+/=-]{8,}/gi, (_m, k) => `${k} •••`)
+    .replace(/\b([A-Za-z_][A-Za-z0-9_]*(KEY|TOKEN|SECRET|PASSWORD|PASS|AUTH)[A-Za-z0-9_]*=)[^\s&"']+/gi, '$1•••')
+    .replace(/\b(sk|pk|ghp|gho|ghs|github_pat|glpat|xox[abp])[-_][A-Za-z0-9_-]{12,}/g, '•••')
+    .replace(/https?:\/\/[^\s"'<>]+/g, (u) => maskUrl(u));
+}
+
 const SECRET_ARG = /^(--?[\w-]*(key|token|secret|password|auth)[\w-]*=).+$/i;
+const SECRET_ENV_ARG = /^([A-Za-z_][A-Za-z0-9_]*(KEY|TOKEN|SECRET|PASSWORD|PASS|AUTH)[A-Za-z0-9_]*=).+$/i;
 function maskArgs(args: string[] = []) {
   const out: string[] = [];
   for (let i = 0; i < args.length; i++) {
     const a = String(args[i]);
-    const prev = out[out.length - 1] ?? '';
+    const prev = String(args[i - 1] ?? '');
     if (SECRET_ARG.test(a)) out.push(a.replace(SECRET_ARG, '$1•••'));
+    else if (SECRET_ENV_ARG.test(a)) out.push(a.replace(SECRET_ENV_ARG, '$1•••'));
+    else if (/^(--header|-H|--headers|--env|-e)$/.test(prev)) out.push(a.replace(/^([^:=]+[:=]\s*).*$/, '$1•••'));
     else if (/^--?[\w-]*(key|token|secret|password|auth)[\w-]*$/i.test(prev)) out.push('•••');
     else if (/^(sk|pk|ghp|gho|xox[abp])[-_][A-Za-z0-9_-]{12,}$/.test(a) || /^[A-Za-z0-9_-]{32,}$/.test(a)) out.push('•••');
-    else out.push(a);
+    else if (/^https?:\/\//i.test(a)) out.push(maskUrl(a));
+    else out.push(redactSecrets(a));
   }
   return out;
 }
@@ -517,7 +567,7 @@ async function listConnectors(t: Target): Promise<{ list: ConnectorInfo[]; error
       await new Promise((r) => setTimeout(r, 1000));
       status = await q.mcpServerStatus();
     }
-  } catch (e) { error = (e as Error).message; }
+  } catch (e) { error = redactSecrets((e as Error).message); }
 
   const out: ConnectorInfo[] = [];
   const done = new Set<string>();
@@ -534,7 +584,7 @@ async function listConnectors(t: Target): Promise<{ list: ConnectorInfo[]; error
       plugin,
       ...describeConfig((f?.cfg ?? s.config) as McpConfig | undefined),
       status: s.status,
-      error: s.error ? s.error.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300) : undefined,
+      error: s.error ? redactSecrets(s.error).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300) : undefined,
       tools: (s.tools ?? []).map((x) => x.name),
       enabled: s.status !== 'disabled' && !disabled.has(s.name),
       removable: !!f,
@@ -896,9 +946,66 @@ export async function setEnabled(t: Target, id: string, enabled: boolean): Promi
   return { ok: true, ...(await applyChange(t.profileId, 'plugins')) };
 }
 
+/**
+ * What in a plugin runs programs on its own: hooks (hooks/hooks.json or the manifest's `hooks`), MCP servers and LSP
+ * servers. Compared before and after an update so that an update cannot quietly add code that runs.
+ */
+/**
+ * The hooks and servers of an installed version, as text to compare across an update. The install folder and the
+ * version number change with every update, so they are replaced by placeholders: only a real change counts.
+ */
+function codeSurface(root: string | undefined, knownServers?: Record<string, unknown>, version?: string) {
+  let out = rawSurface(root, knownServers);
+  const swap = (from: string | undefined, to: string) => {
+    if (!from) return;
+    for (const f of new Set([from, JSON.stringify(from).slice(1, -1)])) out = out.split(f).join(to);
+  };
+  if (root) {
+    swap(path.resolve(root), '${CLAUDE_PLUGIN_ROOT}');
+    try { swap(fs.realpathSync(root), '${CLAUDE_PLUGIN_ROOT}'); } catch { /* gone */ }
+  }
+  if (version && version.length >= 3) swap(version, '${VERSION}');
+  return out;
+}
+
+function rawSurface(root: string | undefined, knownServers?: Record<string, unknown>) {
+  if (!root || !isDir(root)) return JSON.stringify({ mcp: knownServers ?? {} });
+  const manifest = readJsonFile<Record<string, unknown>>(path.join(root, '.claude-plugin', 'plugin.json')) ?? {};
+  const base = path.resolve(root);
+  const hookFiles = ['hooks/hooks.json'];
+  const mh = manifest.hooks;
+  const inline: unknown[] = [];
+  for (const h of Array.isArray(mh) ? mh : [mh]) {
+    if (typeof h === 'string') hookFiles.push(h);
+    else if (h && typeof h === 'object') inline.push(h);
+  }
+  const hooks = hookFiles.map((f) => {
+    const abs = path.resolve(base, f);
+    return abs.startsWith(base + path.sep) ? readJsonFile<unknown>(abs) ?? null : null;
+  });
+  return JSON.stringify({ hooks, inline, mcp: { ...(knownServers ?? {}), ...mcpServersIn(root, manifest) }, lsp: readJsonFile<unknown>(path.join(root, '.lsp.json')) ?? null });
+}
+
 export async function update(t: Target, id: string): Promise<PluginActionResult> {
-  await installedEntry(t, id);
+  const before = await installedEntry(t, id);
+  const surfaceBefore = codeSurface(before.installPath, before.mcpServers, before.version);
   const { result } = await runAction(t.profileId, ['plugin', 'update', id, '--json'], { cwd: t.cwd, timeoutMs: 180_000 });
+  // Claude Code updates in one step, so the new version cannot be checked first. When it adds or changes hooks or
+  // servers (code that runs on this computer), turn the plugin off before any chat picks it up: turning it back on
+  // is the person's confirmation, like the one install asks for.
+  const after = (await cliPlugins(t).catch(() => [])).find((x) => x.id === id);
+  if (after && after.enabled && codeSurface(after.installPath, after.mcpServers, after.version) !== surfaceBefore) {
+    const scope = after.scope === 'user' || after.scope === 'project' || after.scope === 'local' ? after.scope : undefined;
+    const managed = after.lock === 'on' || after.lock === 'off' || after.scope === 'managed';
+    if (scope && !managed) {
+      await runAction(t.profileId, ['plugin', 'disable', id, '--scope', scope, '--json'], { cwd: t.cwd, timeoutMs: 45_000 });
+      return {
+        ok: true,
+        message: 'Updated. The new version adds or changes hooks or servers, which run code on this computer, so it was turned off. Check it, and turn it on again only if you trust it.',
+        ...(await applyChange(t.profileId, 'plugins')),
+      };
+    }
+  }
   return { ok: true, message: result?.message ?? 'Updated', ...(result?.message ? {} : { code: 'updated' as const }), ...(await applyChange(t.profileId, 'plugins')) };
 }
 
@@ -1001,6 +1108,7 @@ export async function writePluginFile(t: Target, name: string, rel: string, cont
   const file = safeJoin(root, r);
   if (create && fs.existsSync(file)) throw new HttpError(409, 'A file with that name already exists', 'fileExists');
   if (!create && !fs.existsSync(file)) throw new HttpError(404, 'File not found', 'fileNotFound');
+  checkInside(root, file, 'linkedFolder');
   fs.writeFileSync(file, content);
   return { validation: await validatePlugin(t, name), ...(await applyChange(t.profileId, 'plugins')) };
 }

@@ -9,7 +9,7 @@
     "setupLink": "Öffne den Einrichtungslink aus deinem Terminal.",
     "usernameFormat": "Nutze 2 bis 32 Buchstaben, Zahlen, Punkte, Bindestriche oder Unterstriche für den Benutzernamen",
     "passwordWeak": "Das Passwort erfüllt die Anforderungen nicht",
-    "loginLocked": "Zu viele Fehlversuche. Versuch es in 15 Minuten erneut.",
+    "loginLocked": "Zu viele Fehlversuche. Versuch es in {{minutes}} Min. erneut.",
     "loginInvalid": "Falscher Benutzername, falsches Passwort oder falscher Code",
     "passkeyUnknown": "Dieser Passkey ist für dieses Konto und diese Adresse nicht registriert",
     "currentPasswordWrong": "Das aktuelle Passwort ist falsch",
@@ -117,8 +117,18 @@
     "gitMissing": "Git ist auf diesem Computer nicht installiert.",
     "projectsDirInvalid": "Gib den vollständigen Pfad eines Ordners ein, zum Beispiel ~/Projects.",
     "desktopPasskeyRequest": "Ungültige Anfrage der CloudCC-App.",
-    "desktopPasskeyCode": "Diese Anmeldung ist abgelaufen oder wurde schon verwendet. Versuche es erneut aus der App."
+    "desktopPasskeyCode": "Diese Anmeldung ist abgelaufen oder wurde schon verwendet. Versuche es erneut aus der App.",
+    "publicUrlNeedsHttps": "Verwende eine https-Adresse. Einfaches http ist nur in einem privaten Netzwerk erlaubt (LAN, Tailscale, dieser Computer).",
+    "reauthRequired": "Bestätige, dass du es bist, um fortzufahren",
+    "reauthFailed": "Falsches Passwort oder falscher Code",
+    "loginBusy": "Zu viele Anmeldungen gleichzeitig. Versuch es gleich noch einmal.",
+    "bodyTooLarge": "Die Anfrage ist zu groß",
+    "hostNotAllowed": "CloudCC antwortet nicht auf diese Adresse. Füge sie zu CLOUDCC_ALLOWED_HOSTS hinzu, wenn sie dir gehört.",
+    "folderNotTrusted": "Vertraue diesem Ordner, bevor Claude darin startet.",
+    "permissionModeInvalid": "Dieser Berechtigungsmodus ist nicht verfügbar",
+    "imageTypeInvalid": "Nur PNG-, JPEG-, GIF- und WebP-Bilder können gesendet werden"
   },
   "chatGone": "Dieser Chat wurde durch einen Neustart von CloudCC geschlossen.",
-  "network": "CloudCC nicht erreichbar. Prüfe deine Verbindung."
+  "network": "CloudCC nicht erreichbar. Prüfe deine Verbindung.",
+  "chatUntrusted": "Vertraue diesem Ordner, bevor Claude darin startet."
 }

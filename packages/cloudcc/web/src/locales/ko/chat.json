@@ -427,5 +427,19 @@
   },
   "socket": {
     "somethingWrong": "문제가 발생했어요"
+  },
+  "trust": {
+    "title": "이 폴더를 신뢰할까요?",
+    "body": "<b>{{folder}}</b>에는 자체 Claude Code 설정이 있어서 Claude가 여기서 시작하면 이 컴퓨터에서 명령을 실행해요. 코드의 출처를 알 때만 신뢰하세요.",
+    "confirm": "신뢰하고 시작",
+    "kind": {
+      "hook": "Hook",
+      "mcp": "MCP 서버",
+      "command": "명령",
+      "env": "환경 변수",
+      "plugin": "Plugin",
+      "permission": "권한"
+    },
+    "more_other": "외 {{count}}개"
   }
 }

@@ -1,3 +1,4 @@
+import { projectSettingsAllowed } from './trust.js';
 import os from 'node:os';
 import path from 'node:path';
 import { query, type Query, type SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
@@ -6,6 +7,8 @@ import type { ClaudeStatus, CommandInfo, InstructionFile, McpServerInfo, Profile
 import { getConfig } from './store.js';
 import { profileById, profileIdFor } from './indexer.js';
 import { liveForCwd } from './live.js';
+import { HttpError } from './files.js';
+import { redactSecrets } from './plugins.js';
 
 // Read-only facts from Claude Code that have no file to read: plan usage limits, MCP server status and the
 // slash commands of a folder. A "probe" is a Claude Code process started with no prompt; it answers control
@@ -72,7 +75,9 @@ export function probe(profileId: string, cwd: string): Query {
   const key = `${profileId}\u0000${cwd}`;
   let p = probes.get(key);
   if (!p) {
-    const q = query({ prompt: never, options: { cwd, env: envFor(profileId), persistSession: false, settingSources: ['user', 'project', 'local'], extraArgs: chromeArgs(profileId) } });
+    // An untrusted folder's own settings (hooks, MCP servers, apiKeyHelper…) would run code: read user settings only.
+    const settingSources: ('user' | 'project' | 'local')[] = projectSettingsAllowed(cwd, profileId) ? ['user', 'project', 'local'] : ['user'];
+    const q = query({ prompt: never, options: { cwd, env: envFor(profileId), persistSession: false, settingSources, extraArgs: chromeArgs(profileId) } });
     p = { q, started: Date.now() };
     probes.set(key, p);
   }
@@ -87,6 +92,16 @@ export function probe(profileId: string, cwd: string): Query {
 
 export function withTimeout<T>(pr: Promise<T>, ms: number, what: string): Promise<T> {
   return Promise.race([pr, new Promise<T>((_, rej) => setTimeout(() => rej(new Error(`${what} took too long`)), ms))]);
+}
+
+/** Closes the idle probes in one folder (it was just trusted: the next probe loads its settings). */
+export function closeProbesIn(cwd: string) {
+  for (const [key, p] of probes) {
+    if (key.slice(key.indexOf('\u0000') + 1) !== cwd) continue;
+    probes.delete(key);
+    clearTimeout(p.timer);
+    try { p.q.close(); } catch { /* gone */ }
+  }
 }
 
 /** Closes the idle probes of one profile, so the next read sees plugins and servers changed on disk. */
@@ -170,7 +185,7 @@ export async function mcpServers(profileId: string, cwd: string): Promise<McpSer
     name: s.name.replace(/^claude\.ai /, ''),
     status: s.status,
     scope: s.scope ?? 'other',
-    error: s.error,
+    error: s.error ? redactSecrets(s.error) : undefined,
     version: s.serverInfo?.version,
     tools: (s as { tools?: unknown[] }).tools?.length,
   }));
@@ -257,6 +272,17 @@ export function instructions(profileId: string, cwd: string): InstructionFile[] 
 export function writeInstructions(profileId: string, cwd: string, scope: InstructionFile['scope'], content: string) {
   const f = instructionPaths(profileId, cwd).find((x) => x.scope === scope);
   if (!f) throw new Error('Unknown scope');
+  if (scope !== 'user') {
+    // A cloned repo can ship CLAUDE.md (or .claude/) as a link to a file elsewhere, like a shell profile: writing
+    // through it would change that file. The user's own CLAUDE.md may be a link (dotfiles), which is theirs to make.
+    const linked = (p: string) => { try { return fs.lstatSync(p).isSymbolicLink(); } catch { return false; } };
+    if (linked(f.path)) throw new HttpError(403, 'This file is a link to another place; edit it there', 'linkedFolder');
+    try {
+      const dir = fs.realpathSync(path.dirname(f.path));
+      const root = fs.realpathSync(cwd);
+      if (dir !== root && !dir.startsWith(root + path.sep)) throw new HttpError(403, 'This file is in a linked folder; edit it there', 'linkedFolder');
+    } catch (e) { if (e instanceof HttpError) throw e; }
+  }
   fs.mkdirSync(path.dirname(f.path), { recursive: true });
   fs.writeFileSync(f.path, content);
 }

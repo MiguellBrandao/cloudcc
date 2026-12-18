@@ -9,7 +9,7 @@
     "setupLink": "開啟終端機中顯示的設定連結。",
     "usernameFormat": "使用者名稱請使用 2 到 32 個字母、數字、點、連字號或底線",
     "passwordWeak": "密碼不符合要求",
-    "loginLocked": "失敗次數過多。請 15 分鐘後再試。",
+    "loginLocked": "失敗次數過多。請在 {{minutes}} 分鐘後再試一次。",
     "loginInvalid": "使用者名稱、密碼或驗證碼錯誤",
     "passkeyUnknown": "此通行密鑰未在這個帳號與網址註冊",
     "currentPasswordWrong": "目前的密碼錯誤",
@@ -117,8 +117,18 @@
     "gitMissing": "這台電腦沒有安裝 Git。",
     "projectsDirInvalid": "請輸入資料夾的完整路徑，例如 ~/Projects。",
     "desktopPasskeyRequest": "來自 CloudCC App 的要求無效。",
-    "desktopPasskeyCode": "此登入已過期或已使用過。請從 App 再試一次。"
+    "desktopPasskeyCode": "此登入已過期或已使用過。請從 App 再試一次。",
+    "publicUrlNeedsHttps": "請使用 https 位址。一般 http 只允許在私人網路（LAN、Tailscale、這台電腦）上使用。",
+    "reauthRequired": "請確認是你本人以繼續",
+    "reauthFailed": "密碼或驗證碼錯誤",
+    "loginBusy": "同時登入的次數過多。請稍後再試。",
+    "bodyTooLarge": "請求太大",
+    "hostNotAllowed": "CloudCC 不會回應這個位址。如果這是你的位址，請將它加入 CLOUDCC_ALLOWED_HOSTS。",
+    "folderNotTrusted": "請先信任這個資料夾，Claude 才能在其中啟動。",
+    "permissionModeInvalid": "無法使用這個權限模式",
+    "imageTypeInvalid": "只能傳送 PNG、JPEG、GIF 和 WebP 圖片"
   },
   "chatGone": "此對話因 CloudCC 重新啟動而關閉。",
-  "network": "無法連線到 CloudCC。請檢查你的網路連線。"
+  "network": "無法連線到 CloudCC。請檢查你的網路連線。",
+  "chatUntrusted": "請先信任這個資料夾，Claude 才能在其中啟動。"
 }

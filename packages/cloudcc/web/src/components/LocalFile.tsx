@@ -1,3 +1,4 @@
+import { isDesktopApp } from '../lib/desktop';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, FileText, Image as ImageIcon, Maximize2, X } from 'lucide-react';
@@ -81,11 +82,25 @@ export function LocalFileLink({ path, children, code }: { path: string; children
   );
 }
 
+/** Raster types only: a blob document of another type (SVG, HTML) would run its script in CloudCC's origin. */
+const RASTER = /^data:(image\/(?:png|jpeg|gif|webp));base64,([A-Za-z0-9+/=]*)$/;
+
 /** Opens an image in a new tab at full size. Data URLs become blob URLs, since browsers block top-level data: navigation. */
+function canOpenFullSize(src: string) {
+  if (!src.startsWith('data:')) return true;
+  // the desktop app opens no blob: windows (they would share its origin): the viewer already shows the full image
+  return RASTER.test(src) && !isDesktopApp();
+}
+
 async function openFullSize(src: string) {
   if (!src.startsWith('data:')) { window.open(src, '_blank', 'noopener'); return; }
-  const blob = await (await fetch(src)).blob();
-  const url = URL.createObjectURL(blob);
+  const m = RASTER.exec(src);
+  if (!m) return;
+  // decode by hand instead of fetch(data:), and type the blob ourselves: never trust the type a data URL claims
+  const bin = atob(m[2]);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bytes], { type: m[1] }));
   window.open(url, '_blank', 'noopener');
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
@@ -117,7 +132,7 @@ export function Lightbox({ items, start, onClose }: { items: LightboxImage[]; st
           <div className={cx('text-[12px] text-white/55 truncate mt-0.5', it.path && 'font-mono')} title={it.path}>{it.path ?? t('viewer.attached')}</div>
         </div>
         <div className="absolute right-3 top-3 flex gap-2 pointer-events-auto">
-          <button type="button" aria-label={t('viewer.openFullSize')} title={t('viewer.openFullSizeTitle')} onClick={() => void openFullSize(it.src)} className={iconBtn}><Maximize2 size={17} /></button>
+          {canOpenFullSize(it.src) && <button type="button" aria-label={t('viewer.openFullSize')} title={t('viewer.openFullSizeTitle')} onClick={() => void openFullSize(it.src)} className={iconBtn}><Maximize2 size={17} /></button>}
           <button type="button" aria-label={t('common:actions.close')} title={t('viewer.closeEsc')} onClick={onClose} className={iconBtn}><X size={19} /></button>
         </div>
       </div>

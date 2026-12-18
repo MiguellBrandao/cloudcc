@@ -29,7 +29,7 @@ export interface StatusResponse {
 export interface SetupAccountRequest { token: string; username: string; password: string }
 /** Password rules enforced by the server; the UI mirrors them. */
 export interface PasswordCheck {
-  minLength: boolean;      // >= 6
+  minLength: boolean;      // >= 10
   hasLetter: boolean;      // at least one letter
   hasNumber: boolean;      // at least one digit
   hasSymbol: boolean;      // at least one character that is not a letter or digit
@@ -65,6 +65,44 @@ export type LoginResponse = { ok: true } | { ok: false; needTotp: true } ;
 
 /** GET /api/auth/devices */
 export interface Device { id: string; label: string; createdAt: number; lastSeen: number; current: boolean }
+
+/** GET /api/auth/events -> SecurityEvent[] (newest first): sign-ins, failures and security changes */
+export type SecurityEventKind =
+  | 'login' | 'loginFailed' | 'locked' | 'logout' | 'deviceRevoked' | 'passwordChanged' | 'totpEnabled' | 'totpDisabled'
+  | 'passkeyAdded' | 'passkeyRemoved' | 'remoteChanged' | 'lanChanged' | 'folderTrusted';
+export interface SecurityEvent {
+  at: number;
+  kind: SecurityEventKind;
+  /** client address as CloudCC saw it (behind a tunnel, the forwarded one) */
+  ip?: string;
+  device?: string;
+  /** how they signed in: password, passkey, desktop; or what changed */
+  detail?: string;
+}
+
+/**
+ * Some actions (passkeys, two-factor, remote access) need a fresh confirmation of who you are: when the last one is
+ * older than a few minutes the server answers 403 { code: 'reauthRequired' }. POST /api/auth/reauth with the password
+ * (and the 6-digit code when two-factor is on), or with a passkey through /api/auth/reauth/passkey/{options,verify},
+ * then retry.
+ */
+export interface ReauthRequest { password: string; code?: string }
+
+/** GET /api/trust?profileId&cwd ; POST /api/trust { cwd } trusts the folder */
+export interface TrustFinding {
+  kind: 'hook' | 'mcp' | 'command' | 'env' | 'plugin' | 'permission';
+  /** hook event, server name, setting name or plugin id */
+  name: string;
+  /** the command, URL or value, shortened */
+  detail?: string;
+  /** where it was found, relative to the folder */
+  file: string;
+}
+export interface TrustResponse {
+  /** true when the folder is trusted, or has nothing that would run */
+  trusted: boolean;
+  findings: TrustFinding[];
+}
 /** DELETE /api/auth/devices/:id -> { ok: true } */
 
 // ---------- profiles ----------
@@ -187,7 +225,11 @@ export type ErrorCode =
   // add project
   | 'systemFolder' | 'folderUnreadable' | 'notAFolder' | 'folderNameInvalid' | 'targetNotEmpty' | 'targetExists'
   | 'cloneUrlInvalid' | 'cloneUrlCredentials' | 'cloneFailed' | 'cloneAuthFailed' | 'cloneNotFound' | 'cloneJobUnknown'
-  | 'projectHasChats' | 'notSavedProject' | 'gitMissing' | 'projectsDirInvalid';
+  | 'projectHasChats' | 'notSavedProject' | 'gitMissing' | 'projectsDirInvalid'
+  // security
+  | 'reauthRequired' | 'reauthFailed' | 'loginBusy' | 'bodyTooLarge' | 'hostNotAllowed' | 'folderNotTrusted'
+  | 'permissionModeInvalid' | 'imageTypeInvalid'
+  | 'publicUrlNeedsHttps';
 
 /** A status line from CloudCC in a chat. 'limit' params: { limit: 'fiveHour' | 'weekly' | 'usage', resetsAt?: ms } */
 export type NoticeCode =
@@ -310,7 +352,11 @@ export type ChatEvent =
 export type ChatServerMessage =
   | { type: 'started'; clientRef: string; liveId: string }
   | { type: 'event'; liveId: string; event: ChatEvent }
-  | { type: 'error'; liveId?: string; message: string; /** 'gone': that live chat no longer exists (CloudCC restarted) */ code?: 'gone' };
+  | {
+      type: 'error'; liveId?: string; message: string;
+      /** 'gone': that live chat no longer exists (CloudCC restarted); 'untrusted': trust the folder first (GET /api/trust) */
+      code?: 'gone' | 'untrusted';
+    };
 
 // ---------- terminals ----------
 // Terminals belong to a project (or, for chats outside a project, to their folder), not to a chat.
@@ -767,7 +813,7 @@ export interface AddProjectResult { projectId: string; path: string }
 // /ws/events and show it in the user's language; closed ones get a Web Push whose text the server fills from
 // templates the device sent in its own language when it subscribed.
 
-export type NotifyKind = 'approval' | 'question' | 'finished' | 'error' | 'agent' | 'terminal' | 'usage';
+export type NotifyKind = 'approval' | 'question' | 'finished' | 'error' | 'agent' | 'terminal' | 'usage' | 'signin';
 export type NotifyPrefs = Record<NotifyKind, boolean>;
 
 export interface AppNotification {

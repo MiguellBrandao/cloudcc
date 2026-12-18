@@ -13,8 +13,6 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="CloudCC">
 <meta name="application-name" content="CloudCC">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* The boot screen: painted before any script runs, then kept by React (components/Skeletons.tsx, BootScreen) until the
    app is ready. It fades in after 200ms, so a fast start shows no flash. */
@@ -29,17 +27,7 @@
 @keyframes boot-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
 @media (prefers-reduced-motion: reduce) { .boot-bar > span { animation-duration: 3s; } .boot-mark { animation: none; } }
 </style>
-<script>
-  // The boot screen in the theme picked in Settings > Appearance (lib/prefs.ts saves these colours).
-  try {
-    var b = JSON.parse(localStorage.getItem('cloudcc.boot') || 'null');
-    if (b) {
-      var r = document.documentElement.style;
-      r.setProperty('--boot-bg', b.bg); r.setProperty('--boot-line', b.line); r.setProperty('--boot-muted', b.muted); r.setProperty('--boot-accent', b.accent);
-      r.background = b.bg; r.colorScheme = b.dark ? 'dark' : 'light';
-    }
-  } catch (e) {}
-</script>
+<script src="/boot.js"></script>
 </head>
 <body>
 <div id="root"><div class="boot" role="status"><div class="boot-inner"><span class="boot-mark"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg></span><span class="boot-bar"><span></span></span><span class="boot-label"></span></div></div></div>

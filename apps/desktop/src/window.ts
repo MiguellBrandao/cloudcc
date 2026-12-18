@@ -37,11 +37,14 @@ const startFile = () => path.join(assets(), 'start.html');
 
 /**
  * Only the CloudCC the app is connected to loads inside the window: the remote origin exactly, or the local engine
- * (both spellings of loopback).
+ * (both spellings of loopback). Only http and https documents: `blob:https://host/…` has the origin of the host it
+ * was made on, and a blob or data document (an image a transcript turned into a blob, say an SVG or HTML one) must
+ * never run as the engine, with its permissions and the preload bridge.
  */
 export function isEngineUrl(raw: string): boolean {
   try {
     const u = new URL(raw);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
     if (remote) return u.origin === remote;
     return u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1') && Number(u.port) === enginePort();
   } catch {
@@ -60,6 +63,7 @@ function isFile(raw: string, file: string) {
 const isSplashUrl = (raw: string) => isFile(raw, splashFile());
 export const isStartUrl = (raw: string) => isFile(raw, startFile());
 
+/** Only web and mail links leave the app, never file:, smb:, custom schemes and the like. */
 function openExternal(raw: string) {
   try {
     const u = new URL(raw);
@@ -118,12 +122,7 @@ export function createWindow(show: boolean): BrowserWindow {
     icon: process.platform === 'linux' ? path.join(assets(), 'icon.png') : undefined,
     autoHideMenuBar: process.platform !== 'darwin',
     webPreferences: {
-      preload: path.join(__dirname, 'preload.cjs'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-      webviewTag: false,
-      spellcheck: true,
+      ...secureWebPreferences(),
       // Keep chats, timers and notifications alive while the window is hidden in the tray.
       backgroundThrottling: false,
     },
@@ -160,30 +159,74 @@ export function createWindow(show: boolean): BrowserWindow {
     if (win === w) win = undefined;
   });
 
-  const wc = w.webContents;
-  // Links to anything but the engine open in the default browser.
+  // Links, popups and navigation: see guardWebContents, applied to every web contents of the app.
+  return w;
+}
+
+// ---------------- what may load where ----------------
+
+/** The same locked-down settings for the main window and every popup the engine opens. */
+const secureWebPreferences = (): Electron.WebPreferences => ({
+  preload: path.join(__dirname, 'preload.cjs'),
+  contextIsolation: true,
+  nodeIntegration: false,
+  nodeIntegrationInSubFrames: false,
+  sandbox: true,
+  webviewTag: false,
+  webSecurity: true,
+  allowRunningInsecureContent: false,
+  spellcheck: true,
+});
+
+/** The app's own pages (start screen, status screen) load only in the main window, where their IPC is meant to be. */
+function mayLoad(wc: Electron.WebContents, url: string) {
+  if (isEngineUrl(url)) return true;
+  return !!win && !win.isDestroyed() && wc === win.webContents && (isSplashUrl(url) || isStartUrl(url));
+}
+
+/** A subframe may show the engine or an empty document; nothing else (no iframes of other sites inside the app). */
+const subframeMayLoad = (url: string) => isEngineUrl(url) || url === 'about:blank' || url === 'about:srcdoc';
+
+/**
+ * One policy for every web contents the app ever creates (the main window, popups the engine opens, anything else):
+ *  - window.open / target=_blank: an engine URL opens as a child window with the same secure settings; an http(s)
+ *    or mailto link opens in the default browser; everything else (blob:, data:, file:, javascript:…) is denied;
+ *  - navigation and redirects: only the engine and the app's own pages load in the app; a web link goes to the
+ *    default browser, anything else is blocked;
+ *  - <webview> is never attached.
+ */
+function guardWebContents(wc: Electron.WebContents) {
   wc.setWindowOpenHandler(({ url }) => {
     if (isEngineUrl(url)) {
       return {
         action: 'allow',
-        overrideBrowserWindowOptions: {
-          backgroundColor: '#0C0D0F',
-          autoHideMenuBar: true,
-          webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true },
-        },
+        overrideBrowserWindowOptions: { backgroundColor: '#0C0D0F', autoHideMenuBar: true, webPreferences: secureWebPreferences() },
       };
     }
     openExternal(url);
     return { action: 'deny' };
   });
-  const guard = (e: Electron.Event, url: string) => {
-    if (isEngineUrl(url) || isSplashUrl(url) || isStartUrl(url)) return;
+  wc.on('will-navigate', (e) => {
+    if (mayLoad(wc, e.url)) return;
     e.preventDefault();
-    openExternal(url);
-  };
-  wc.on('will-navigate', guard);
-  wc.on('will-redirect', guard);
-  return w;
+    openExternal(e.url);
+  });
+  wc.on('will-redirect', (e) => {
+    if (e.isMainFrame ? mayLoad(wc, e.url) : subframeMayLoad(e.url)) return;
+    e.preventDefault();
+    if (e.isMainFrame) openExternal(e.url);
+  });
+  // Subframes only: the main frame is handled by will-navigate above (both events fire for it).
+  wc.on('will-frame-navigate', (e) => {
+    if (e.isMainFrame || subframeMayLoad(e.url)) return;
+    e.preventDefault();
+  });
+  wc.on('will-attach-webview', (e) => e.preventDefault());
+}
+
+/** Call once, before any window exists. */
+export function installNavigationGuards() {
+  app.on('web-contents-created', (_e, wc) => guardWebContents(wc));
 }
 
 export function showWindow() {

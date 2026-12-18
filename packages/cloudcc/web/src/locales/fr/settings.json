@@ -68,7 +68,8 @@
       "qrAlt": "QR code de l'adresse du réseau local",
       "off": "Désactivé. Seul cet ordinateur peut ouvrir CloudCC, à l'adresse <0>http://localhost:{{port}}</0>.",
       "offConfirmTitle": "Désactiver le réseau local ?",
-      "offConfirmBody": "Cet appareil est connecté via le réseau local, il sera donc déconnecté. Pour rouvrir CloudCC, utilisez <0>{{url}}</0> sur l'ordinateur qui l'exécute."
+      "offConfirmBody": "Cet appareil est connecté via le réseau local, il sera donc déconnecté. Pour rouvrir CloudCC, utilisez <0>{{url}}</0> sur l'ordinateur qui l'exécute.",
+      "httpWarning": "Sur le réseau local, CloudCC utilise du http simple, sans chiffrement. Activez-le uniquement chez vous ou sur un réseau de confiance, jamais sur un Wi-Fi public. Tailscale vous donne une connexion chiffrée depuis n'importe où."
     },
     "anywhere": {
       "title": "Accès de n'importe où",
@@ -115,7 +116,8 @@
       "step2": "Choisissez l'adresse de CloudCC",
       "hostname": "Nom d'hôte",
       "createTunnel": "Créer le tunnel",
-      "createsTunnel": "Crée un tunnel nommé cloudcc, ajoute l'enregistrement DNS et le démarre avec HTTPS."
+      "createsTunnel": "Crée un tunnel nommé cloudcc, ajoute l'enregistrement DNS et le démarre avec HTTPS.",
+      "overwriteWarning": "Si ce nom pointe déjà quelque part (un site web, un serveur de messagerie), cet enregistrement DNS est remplacé. Utilisez un nom que vous n'utilisez pas encore."
     },
     "open": "Ouvrir",
     "hero": {
@@ -148,7 +150,9 @@
       "turnOffTitle": "Désactiver la double authentification",
       "yourPassword": "Votre mot de passe",
       "confirmWithPassword": "Saisissez votre mot de passe pour confirmer.",
-      "turnedOff": "Double authentification désactivée"
+      "turnedOff": "Double authentification désactivée",
+      "codeTitle": "Saisissez un code actuel",
+      "codeBody": "Le code à 6 chiffres de votre app d'authentification, ou un code de récupération."
     },
     "passkeys": {
       "title": "Passkeys",
@@ -167,8 +171,30 @@
     "changeDialog": {
       "current": "Mot de passe actuel",
       "new": "Nouveau mot de passe",
-      "newHint": "Au moins 6 caractères, avec une lettre, un chiffre et un symbole.",
+      "newHint": "Au moins 10 caractères, avec une lettre, un chiffre et un symbole.",
       "confirm": "Confirmer le nouveau mot de passe"
+    },
+    "activity": {
+      "title": "Activité récente",
+      "desc": "Connexions et changements de sécurité sur ce CloudCC. Si vous en voyez une qui ne vient pas de vous, déconnectez cet appareil et changez votre mot de passe.",
+      "empty": "Rien pour l'instant.",
+      "more": "Tout afficher ({{count}})",
+      "less": "Afficher moins",
+      "kind": {
+        "login": "Connexion",
+        "loginFailed": "Échec de connexion",
+        "locked": "Connexion suspendue après des échecs",
+        "logout": "Déconnexion",
+        "deviceRevoked": "Appareil déconnecté",
+        "passwordChanged": "Mot de passe changé",
+        "totpEnabled": "Double authentification activée",
+        "totpDisabled": "Double authentification désactivée",
+        "passkeyAdded": "Passkey ajoutée",
+        "passkeyRemoved": "Passkey supprimée",
+        "remoteChanged": "Accès à distance modifié",
+        "lanChanged": "Accès au réseau local modifié",
+        "folderTrusted": "Dossier approuvé"
+      }
     }
   },
   "passkeyList": {

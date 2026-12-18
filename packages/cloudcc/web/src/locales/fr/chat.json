@@ -427,5 +427,20 @@
   },
   "socket": {
     "somethingWrong": "Une erreur s'est produite"
+  },
+  "trust": {
+    "title": "Faire confiance à ce dossier ?",
+    "body": "<b>{{folder}}</b> a ses propres réglages Claude Code qui lancent des commandes sur cet ordinateur quand Claude démarre ici. Faites-lui confiance uniquement si vous savez d'où vient son code.",
+    "confirm": "Faire confiance et démarrer",
+    "kind": {
+      "hook": "Hook",
+      "mcp": "Serveur MCP",
+      "command": "Commande",
+      "env": "Environnement",
+      "plugin": "Plugin",
+      "permission": "Permission"
+    },
+    "more_one": "et {{count}} de plus",
+    "more_other": "et {{count}} de plus"
   }
 }

@@ -68,7 +68,8 @@
       "qrAlt": "QR code for the local network address",
       "off": "Off. Only this computer can open CloudCC, at <0>http://localhost:{{port}}</0>.",
       "offConfirmTitle": "Turn off the local network?",
-      "offConfirmBody": "This device is connected through the local network, so it will be disconnected. To open CloudCC again, use <0>{{url}}</0> on the computer that runs it."
+      "offConfirmBody": "This device is connected through the local network, so it will be disconnected. To open CloudCC again, use <0>{{url}}</0> on the computer that runs it.",
+      "httpWarning": "On the local network CloudCC uses plain http, without encryption. Turn it on only at home or on a network you trust, never on public Wi-Fi. Tailscale gives you an encrypted connection from anywhere."
     },
     "anywhere": {
       "title": "Access from anywhere",
@@ -115,7 +116,8 @@
       "step2": "Choose the address for CloudCC",
       "hostname": "Hostname",
       "createTunnel": "Create tunnel",
-      "createsTunnel": "Creates a tunnel named cloudcc, adds the DNS record and starts it with HTTPS."
+      "createsTunnel": "Creates a tunnel named cloudcc, adds the DNS record and starts it with HTTPS.",
+      "overwriteWarning": "If this name already points somewhere (a website, an email server), that DNS record is replaced. Use a name you do not use yet."
     },
     "open": "Open",
     "hero": {
@@ -148,7 +150,9 @@
       "turnOffTitle": "Turn off two-factor",
       "yourPassword": "Your password",
       "confirmWithPassword": "Enter your password to confirm.",
-      "turnedOff": "Two-factor turned off"
+      "turnedOff": "Two-factor turned off",
+      "codeTitle": "Type a current code",
+      "codeBody": "The 6-digit code from your authenticator app, or a recovery code."
     },
     "passkeys": {
       "title": "Passkeys",
@@ -167,8 +171,30 @@
     "changeDialog": {
       "current": "Current password",
       "new": "New password",
-      "newHint": "At least 6 characters, with a letter, a number and a symbol.",
+      "newHint": "At least 10 characters, with a letter, a number and a symbol.",
       "confirm": "Confirm new password"
+    },
+    "activity": {
+      "title": "Recent activity",
+      "desc": "Sign-ins and security changes on this CloudCC. If you see one that was not you, sign that device out and change your password.",
+      "empty": "Nothing yet.",
+      "more": "Show all {{count}}",
+      "less": "Show less",
+      "kind": {
+        "login": "Signed in",
+        "loginFailed": "Failed sign-in",
+        "locked": "Sign-in paused after failed attempts",
+        "logout": "Signed out",
+        "deviceRevoked": "Device signed out",
+        "passwordChanged": "Password changed",
+        "totpEnabled": "Two-factor turned on",
+        "totpDisabled": "Two-factor turned off",
+        "passkeyAdded": "Passkey added",
+        "passkeyRemoved": "Passkey removed",
+        "remoteChanged": "Remote access changed",
+        "lanChanged": "Local network access changed",
+        "folderTrusted": "Folder trusted"
+      }
     }
   },
   "passkeyList": {

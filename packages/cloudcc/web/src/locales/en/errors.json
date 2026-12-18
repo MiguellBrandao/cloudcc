@@ -9,7 +9,7 @@
     "setupLink": "Open the setup link printed in your terminal.",
     "usernameFormat": "Use 2-32 letters, numbers, dots, dashes or underscores for the username",
     "passwordWeak": "The password does not meet the requirements",
-    "loginLocked": "Too many failed attempts. Try again in 15 minutes.",
+    "loginLocked": "Too many failed attempts. Try again in {{minutes}} min.",
     "loginInvalid": "Wrong username, password or code",
     "passkeyUnknown": "That passkey is not registered for this account and address",
     "currentPasswordWrong": "The current password is wrong",
@@ -117,8 +117,18 @@
     "gitMissing": "Git is not installed on this computer.",
     "projectsDirInvalid": "Type the full path of a folder, like ~/Projects.",
     "desktopPasskeyRequest": "Invalid request from the CloudCC app.",
-    "desktopPasskeyCode": "That sign-in expired or was already used. Try again from the app."
+    "desktopPasskeyCode": "That sign-in expired or was already used. Try again from the app.",
+    "publicUrlNeedsHttps": "Use an https address. Plain http is only allowed on a private network (LAN, Tailscale, this computer).",
+    "reauthRequired": "Confirm it's you to continue",
+    "reauthFailed": "Wrong password or code",
+    "loginBusy": "Too many sign-ins at once. Try again in a moment.",
+    "bodyTooLarge": "The request is too large",
+    "hostNotAllowed": "CloudCC does not answer to this address. Add it to CLOUDCC_ALLOWED_HOSTS if it is yours.",
+    "folderNotTrusted": "Trust this folder before Claude starts in it.",
+    "permissionModeInvalid": "That permission mode is not available",
+    "imageTypeInvalid": "Only PNG, JPEG, GIF and WebP images can be sent"
   },
   "chatGone": "This chat was closed by a CloudCC restart.",
-  "network": "Could not reach CloudCC. Check your connection."
+  "network": "Could not reach CloudCC. Check your connection.",
+  "chatUntrusted": "Trust this folder before Claude starts in it."
 }

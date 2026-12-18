@@ -1,3 +1,4 @@
+import { privateIPv4 } from './listeners.js';
 import { spawn, execFile, type ChildProcess } from 'node:child_process';
 import dns from 'node:dns';
 import fs from 'node:fs';
@@ -11,6 +12,7 @@ import QRCode from 'qrcode';
 import type { OsKind, SystemResponse } from '../shared/api.js';
 import { DATA_DIR, getConfig, updateConfig } from './store.js';
 import { VERSION } from './version.js';
+import { HttpError } from './files.js';
 
 const run = promisify(execFile);
 const started = Date.now();
@@ -144,12 +146,19 @@ function serviceEnv(): Record<string, string> {
 /** Marker of a service installed by the desktop app: its launcher file name. */
 export const DESKTOP_LAUNCHER = 'desktop-engine.mjs';
 
+/** The service log can hold paths and error text: keep its folder to this user only (also fixes older installs). */
+export function secureLogDir() {
+  fs.mkdirSync(logDir, { recursive: true, mode: 0o700 });
+  if (process.platform === 'win32') return;
+  try { if (fs.statSync(logDir).uid === process.getuid?.()) fs.chmodSync(logDir, 0o700); } catch { /* not ours */ }
+}
+
 export async function installService() {
   if (process.env.CLOUDCC_NO_SERVICE) throw new Error('The background service is turned off for this run (CLOUDCC_NO_SERVICE).');
   const cli = process.env.CLOUDCC_SERVICE_ENTRY || (await stableCliPath());
   const node = process.env.CLOUDCC_SERVICE_EXEC || process.execPath;
   const extra = serviceEnv();
-  fs.mkdirSync(logDir, { recursive: true });
+  secureLogDir();
   const m = serviceManager();
   if (m === 'launchd') {
     fs.mkdirSync(path.dirname(plistPath), { recursive: true });
@@ -338,7 +347,7 @@ export function lanUrls(port: number): string[] {
   const out: string[] = [];
   for (const list of Object.values(os.networkInterfaces())) {
     for (const i of list ?? []) {
-      if (i.family === 'IPv4' && !i.internal) out.push(`http://${i.address}:${port}`);
+      if (i.family === 'IPv4' && !i.internal && privateIPv4(i.address)) out.push(`http://${i.address}:${port}`);
     }
   }
   return out;
@@ -535,6 +544,18 @@ export async function tailscaleEnable() {
   verifyPublic();
 }
 
+/** Host names and addresses that only a private network reaches (LAN, Tailscale, this computer). */
+function privateHost(host: string) {
+  const h = host.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
+  if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local') || h.endsWith('.ts.net')) return true;
+  const m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(h);
+  if (m) {
+    const [a, b] = [Number(m[1]), Number(m[2])];
+    return a === 10 || a === 127 || (a === 172 && b >= 16 && b < 32) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b < 128) || (a === 169 && b === 254);
+  }
+  return h === '::1' || /^f[cd][0-9a-f]{2}:/.test(h) || /^fe[89ab][0-9a-f]:/.test(h);
+}
+
 export function setManual(publicUrl: string) {
   let u: URL;
   try {
@@ -542,6 +563,9 @@ export function setManual(publicUrl: string) {
   } catch {
     throw new Error('Enter a full URL, like https://claude.example.com');
   }
+  // Plain http sends the password and session cookie in clear text: only over a private network.
+  if (u.protocol === 'http:' && !privateHost(u.hostname)) throw new HttpError(400, 'Use an https address. Plain http is only allowed on a private network', 'publicUrlNeedsHttps');
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new Error('Enter a full URL, like https://claude.example.com');
   updateConfig((c) => {
     c.remote = { mode: 'manual', publicUrl: u.origin };
   });
@@ -555,7 +579,9 @@ export async function disableRemote() {
     tunnelProc = undefined;
     p?.kill();
   }
-  if (mode === 'tailscale') await run('tailscale', ['serve', 'reset']).catch(() => {});
+  // Only CloudCC's own mapping (what `tailscale serve --bg <port>` added: https on 443). `serve reset` would also
+  // wipe anything else the person serves with Tailscale.
+  if (mode === 'tailscale') await run('tailscale', ['serve', '--https=443', 'off']).catch(() => {});
   updateConfig((c) => {
     c.remote = { mode: 'none' };
   });

@@ -36,6 +36,7 @@ let tray: Tray | undefined;
 let busy = false;
 
 isolateUserData();
+win.installNavigationGuards();
 app.setName('CloudCC');
 trustSavedLanRemote();
 if (process.platform === 'win32') app.setAppUserModelId('dev.cloudcc.app');

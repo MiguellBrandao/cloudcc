@@ -12,7 +12,12 @@ export class ApiError extends Error {
 let onUnauthorized: (() => void) | null = null;
 export function setUnauthorizedHandler(fn: () => void) { onUnauthorized = fn; }
 
-async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
+/** Asks the person to confirm who they are (password, code or passkey); true when they did. See ReauthRequest. */
+let onReauth: (() => Promise<boolean>) | null = null;
+export function setReauthHandler(fn: (() => Promise<boolean>) | null) { onReauth = fn; }
+
+async function request<T>(method: string, url: string, body?: unknown, retried = false): Promise<T> {
+  const reqBody = body;
   const init: RequestInit = { method, credentials: 'include', headers: {} };
   if (body instanceof FormData) init.body = body;
   else if (body !== undefined) {
@@ -35,6 +40,10 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
       const j = await res.json();
       if (j && typeof j.error === 'string') { body = j; msg = j.error; }
     } catch { /* not json */ }
+    // A sensitive action and the last sign-in is not recent: confirm who you are, then the same request goes again.
+    if (res.status === 403 && body?.code === 'reauthRequired' && onReauth && !retried) {
+      if (await onReauth()) return request<T>(method, url, reqBody, true);
+    }
     if (res.status === 401 && onUnauthorized && !url.startsWith('/api/auth/login') && !url.startsWith('/api/setup')) onUnauthorized();
     throw new ApiError(res.status, body ? serverError(body) : msg, body?.code, body?.params);
   }

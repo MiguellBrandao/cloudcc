@@ -427,5 +427,19 @@
   },
   "socket": {
     "somethingWrong": "發生錯誤"
+  },
+  "trust": {
+    "title": "要信任這個資料夾嗎？",
+    "body": "<b>{{folder}}</b> 有自己的 Claude Code 設定，Claude 在這裡啟動時會在這台電腦上執行指令。只有在你知道程式碼來源時才信任它。",
+    "confirm": "信任並開始",
+    "kind": {
+      "hook": "Hook",
+      "mcp": "MCP 伺服器",
+      "command": "指令",
+      "env": "環境變數",
+      "plugin": "Plugin",
+      "permission": "權限"
+    },
+    "more_other": "以及另外 {{count}} 項"
   }
 }

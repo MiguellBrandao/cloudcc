@@ -68,7 +68,8 @@
       "qrAlt": "Kode QR untuk alamat jaringan lokal",
       "off": "Nonaktif. Hanya komputer ini yang bisa membuka CloudCC, di <0>http://localhost:{{port}}</0>.",
       "offConfirmTitle": "Matikan jaringan lokal?",
-      "offConfirmBody": "Perangkat ini terhubung lewat jaringan lokal, jadi koneksinya akan terputus. Untuk membuka CloudCC lagi, gunakan <0>{{url}}</0> di komputer yang menjalankannya."
+      "offConfirmBody": "Perangkat ini terhubung lewat jaringan lokal, jadi koneksinya akan terputus. Untuk membuka CloudCC lagi, gunakan <0>{{url}}</0> di komputer yang menjalankannya.",
+      "httpWarning": "Di jaringan lokal, CloudCC memakai http biasa tanpa enkripsi. Nyalakan hanya di rumah atau di jaringan yang kamu percaya, jangan di Wi-Fi publik. Tailscale memberimu koneksi terenkripsi dari mana saja."
     },
     "anywhere": {
       "title": "Akses dari mana saja",
@@ -115,7 +116,8 @@
       "step2": "Pilih alamat untuk CloudCC",
       "hostname": "Hostname",
       "createTunnel": "Buat tunnel",
-      "createsTunnel": "Membuat tunnel bernama cloudcc, menambahkan record DNS, dan menjalankannya dengan HTTPS."
+      "createsTunnel": "Membuat tunnel bernama cloudcc, menambahkan record DNS, dan menjalankannya dengan HTTPS.",
+      "overwriteWarning": "Jika nama ini sudah mengarah ke suatu tempat (situs web, server email), catatan DNS itu akan diganti. Pakai nama yang belum kamu gunakan."
     },
     "open": "Buka",
     "hero": {
@@ -148,7 +150,9 @@
       "turnOffTitle": "Matikan dua faktor",
       "yourPassword": "Kata sandimu",
       "confirmWithPassword": "Masukkan kata sandimu untuk konfirmasi.",
-      "turnedOff": "Dua faktor dimatikan"
+      "turnedOff": "Dua faktor dimatikan",
+      "codeTitle": "Ketik kode saat ini",
+      "codeBody": "Kode 6 digit dari aplikasi autentikatormu, atau kode pemulihan."
     },
     "passkeys": {
       "title": "Kunci sandi",
@@ -167,8 +171,30 @@
     "changeDialog": {
       "current": "Kata sandi saat ini",
       "new": "Kata sandi baru",
-      "newHint": "Minimal 6 karakter, dengan huruf, angka, dan simbol.",
+      "newHint": "Minimal 10 karakter, dengan huruf, angka, dan simbol.",
       "confirm": "Konfirmasi kata sandi baru"
+    },
+    "activity": {
+      "title": "Aktivitas terbaru",
+      "desc": "Proses masuk dan perubahan keamanan di CloudCC ini. Jika ada yang bukan kamu, keluarkan perangkat itu dan ganti kata sandimu.",
+      "empty": "Belum ada apa-apa.",
+      "more": "Tampilkan semua {{count}}",
+      "less": "Tampilkan lebih sedikit",
+      "kind": {
+        "login": "Masuk",
+        "loginFailed": "Gagal masuk",
+        "locked": "Masuk dijeda setelah percobaan gagal",
+        "logout": "Keluar",
+        "deviceRevoked": "Perangkat dikeluarkan",
+        "passwordChanged": "Kata sandi diganti",
+        "totpEnabled": "Dua faktor dinyalakan",
+        "totpDisabled": "Dua faktor dimatikan",
+        "passkeyAdded": "Kunci sandi ditambahkan",
+        "passkeyRemoved": "Kunci sandi dihapus",
+        "remoteChanged": "Akses jarak jauh diubah",
+        "lanChanged": "Akses jaringan lokal diubah",
+        "folderTrusted": "Folder dipercayai"
+      }
     }
   },
   "passkeyList": {

@@ -6,14 +6,29 @@ import { commandExists } from './system.js';
 
 const exec = promisify(execFile);
 
+// Paths from the web app are file names, never patterns: with literal pathspecs a file called `*` or `:(top)`
+// only ever matches itself in add, restore and clean.
+const gitEnv = () => ({ ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', GIT_LITERAL_PATHSPECS: '1' });
+
 async function git(cwd: string, args: string[], opts: { maxBuffer?: number } = {}) {
-  const { stdout } = await exec('git', args, { cwd, maxBuffer: opts.maxBuffer ?? 20 * 1024 * 1024, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0' } });
+  const { stdout } = await exec('git', [...NO_FSMONITOR, ...args], { cwd, maxBuffer: opts.maxBuffer ?? 20 * 1024 * 1024, env: gitEnv() });
   return stdout;
 }
 
+/**
+ * A cloned repo can carry config that runs a program. core.fsmonitor runs one on nearly every command and is only a
+ * speed-up, so it is always off. Calls CloudCC makes on its own, just to show state (status, diff, log, branches),
+ * run whenever a project is opened, so they also skip hooks. Commit, push, pull and checkout keep the user's hooks:
+ * the user asked for those.
+ */
+const NO_FSMONITOR = ['-c', 'core.fsmonitor=false'];
+const NO_HOOKS = process.platform === 'win32' ? 'NUL' : '/dev/null';
+const READ_ONLY = ['-c', `core.hooksPath=${NO_HOOKS}`];
+const readGit = (cwd: string, args: string[], opts?: { maxBuffer?: number }) => git(cwd, [...READ_ONLY, ...args], opts);
+
 export async function isRepo(cwd: string) {
   try {
-    return (await git(cwd, ['rev-parse', '--is-inside-work-tree'])).trim() === 'true';
+    return (await readGit(cwd, ['rev-parse', '--is-inside-work-tree'])).trim() === 'true';
   } catch {
     return false;
   }
@@ -22,7 +37,7 @@ export async function isRepo(cwd: string) {
 /** Parses `git status --porcelain=v2 --branch -z`. */
 export async function gitStatus(cwd: string): Promise<GitStatusResponse> {
   if (!(await isRepo(cwd))) return { isRepo: false, ahead: 0, behind: 0, files: [] };
-  const out = await git(cwd, ['status', '--porcelain=v2', '--branch', '--untracked-files=all', '-z']);
+  const out = await readGit(cwd, ['status', '--porcelain=v2', '--branch', '--untracked-files=all', '-z']);
   const res: GitStatusResponse = { isRepo: true, ahead: 0, behind: 0, files: [] };
   const parts = out.split('\0');
   for (let i = 0; i < parts.length; i++) {
@@ -51,7 +66,7 @@ export async function gitStatus(cwd: string): Promise<GitStatusResponse> {
     }
   }
   try {
-    res.remoteUrl = (await git(cwd, ['remote', 'get-url', 'origin'])).trim() || undefined;
+    res.remoteUrl = (await readGit(cwd, ['remote', 'get-url', 'origin'])).trim() || undefined;
   } catch {
     /* no origin */
   }
@@ -77,14 +92,14 @@ export async function gitStatusMap(cwd: string): Promise<Map<string, FileEntry['
 }
 
 export async function gitDiff(cwd: string, file: string | undefined, staged: boolean) {
-  const args = ['diff', '--no-color', '--no-ext-diff'];
+  const args = ['diff', '--no-color', '--no-ext-diff', '--no-textconv'];
   if (staged) args.push('--cached');
   if (file) args.push('--', file);
-  let diff = await git(cwd, args);
+  let diff = await readGit(cwd, args);
   if (!diff && file && !staged) {
     // Untracked file: show it as an addition.
     try {
-      await exec('git', ['diff', '--no-index', '--no-color', '--', '/dev/null', file], { cwd });
+      await exec('git', [...NO_FSMONITOR, ...READ_ONLY, 'diff', '--no-index', '--no-color', '--no-ext-diff', '--no-textconv', '--', '/dev/null', file], { cwd, env: gitEnv() });
     } catch (e) {
       diff = (e as { stdout?: string }).stdout ?? '';
     }
@@ -106,12 +121,12 @@ export async function discard(cwd: string, paths: string[]) {
 export async function commit(cwd: string, message: string) {
   if (!message.trim()) throw new Error('Write a commit message first');
   await git(cwd, ['commit', '-m', message]);
-  return (await git(cwd, ['rev-parse', '--short', 'HEAD'])).trim();
+  return (await readGit(cwd, ['rev-parse', '--short', 'HEAD'])).trim();
 }
 
 async function gitOutput(cwd: string, args: string[]) {
   try {
-    const { stdout, stderr } = await exec('git', args, { cwd, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
+    const { stdout, stderr } = await exec('git', [...NO_FSMONITOR, ...args], { cwd, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
     return `${stdout}${stderr}`.trim();
   } catch (e) {
     const err = e as { stderr?: string; message: string };
@@ -123,18 +138,19 @@ export const push = (cwd: string) => gitOutput(cwd, ['push', '--set-upstream', '
 export const pull = (cwd: string) => gitOutput(cwd, ['pull', '--ff-only']);
 
 export async function branches(cwd: string) {
-  const out = await git(cwd, ['branch', '--format=%(refname:short)']);
-  const current = (await git(cwd, ['branch', '--show-current'])).trim();
+  const out = await readGit(cwd, ['branch', '--format=%(refname:short)']);
+  const current = (await readGit(cwd, ['branch', '--show-current'])).trim();
   return { current, branches: out.split('\n').filter(Boolean) };
 }
 
 export async function checkout(cwd: string, branch: string, create?: boolean) {
-  if (!/^[\w./-]+$/.test(branch)) throw new Error('Invalid branch name');
+  // No leading '-': git would read the name as an option.
+  if (!/^[\w./][\w./-]*$/.test(branch)) throw new Error('Invalid branch name');
   await gitOutput(cwd, create ? ['switch', '-c', branch] : ['switch', branch]);
 }
 
 export async function log(cwd: string) {
-  const out = await git(cwd, ['log', '-n', '30', '--pretty=format:%h%x1f%s%x1f%an%x1f%at']);
+  const out = await readGit(cwd, ['log', '-n', '30', '--pretty=format:%h%x1f%s%x1f%an%x1f%at']);
   return out.split('\n').filter(Boolean).map((l) => {
     const [hash, subject, author, at] = l.split('\x1f');
     return { hash, subject, author, date: Number(at) * 1000 };
@@ -142,8 +158,8 @@ export async function log(cwd: string) {
 }
 
 export async function suggestMessage(cwd: string, env: Record<string, string | undefined>) {
-  let diff = await git(cwd, ['diff', '--cached', '--no-color']);
-  if (!diff.trim()) diff = await git(cwd, ['diff', '--no-color']);
+  let diff = await readGit(cwd, ['diff', '--cached', '--no-color', '--no-ext-diff', '--no-textconv']);
+  if (!diff.trim()) diff = await readGit(cwd, ['diff', '--no-color', '--no-ext-diff', '--no-textconv']);
   if (!diff.trim()) throw new Error('There are no changes to describe');
   if (diff.length > 60_000) diff = diff.slice(0, 60_000) + '\n… (diff truncated)';
   const q = query({

@@ -150,14 +150,31 @@ export function renamePath(projectId: string, from: string, to: string) {
   const root = projectRoot(projectId);
   const a = safeJoin(root, from);
   const b = safeJoin(root, to);
+  if (isRoot(root, a)) throw new HttpError(400, 'Refusing to move the project root', 'deleteProjectRoot');
   if (fs.existsSync(b)) throw new HttpError(409, 'Something with that name already exists', 'nameExists');
   fs.mkdirSync(path.dirname(b), { recursive: true });
   fs.renameSync(a, b);
 }
 
+/**
+ * True when `target` (already passed through safeJoin) is the project folder itself. Comparing the resolved and real
+ * paths catches spellings like './', 'a/..' or a link back to the root, which a check on the raw text would miss.
+ */
+function isRoot(root: string, target: string) {
+  const rootReal = fs.realpathSync(root);
+  if (path.resolve(target) === path.resolve(root) || path.resolve(target) === rootReal) return true;
+  try {
+    return fs.realpathSync(target) === rootReal;
+  } catch {
+    return false;
+  }
+}
+
 export function deletePath(projectId: string, rel: string) {
-  if (!rel || rel === '.' || rel === '/') throw new HttpError(400, 'Refusing to delete the project root', 'deleteProjectRoot');
-  fs.rmSync(safeJoin(projectRoot(projectId), rel), { recursive: true, force: false });
+  const root = projectRoot(projectId);
+  const target = safeJoin(root, rel);
+  if (!rel || isRoot(root, target)) throw new HttpError(400, 'Refusing to delete the project root', 'deleteProjectRoot');
+  fs.rmSync(target, { recursive: true, force: false });
 }
 
 export function saveUpload(projectId: string, dirRel: string, name: string, data: Buffer) {

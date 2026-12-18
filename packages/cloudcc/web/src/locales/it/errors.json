@@ -9,7 +9,7 @@
     "setupLink": "Apri il link di configurazione stampato nel terminale.",
     "usernameFormat": "Usa da 2 a 32 lettere, numeri, punti, trattini o trattini bassi per il nome utente",
     "passwordWeak": "La password non soddisfa i requisiti",
-    "loginLocked": "Troppi tentativi non riusciti. Riprova tra 15 minuti.",
+    "loginLocked": "Troppi tentativi falliti. Riprova tra {{minutes}} min.",
     "loginInvalid": "Nome utente, password o codice errati",
     "passkeyUnknown": "Questa passkey non è registrata per questo account e indirizzo",
     "currentPasswordWrong": "La password attuale è errata",
@@ -117,8 +117,18 @@
     "gitMissing": "Git non è installato su questo computer.",
     "projectsDirInvalid": "Scrivi il percorso completo di una cartella, come ~/Projects.",
     "desktopPasskeyRequest": "Richiesta non valida dall’app CloudCC.",
-    "desktopPasskeyCode": "Questo accesso è scaduto o è già stato usato. Riprova dall’app."
+    "desktopPasskeyCode": "Questo accesso è scaduto o è già stato usato. Riprova dall’app.",
+    "publicUrlNeedsHttps": "Usa un indirizzo https. Il semplice http è consentito solo su una rete privata (LAN, Tailscale, questo computer).",
+    "reauthRequired": "Conferma che sei tu per continuare",
+    "reauthFailed": "Password o codice errati",
+    "loginBusy": "Troppi accessi contemporanei. Riprova tra un momento.",
+    "bodyTooLarge": "La richiesta è troppo grande",
+    "hostNotAllowed": "CloudCC non risponde a questo indirizzo. Aggiungilo a CLOUDCC_ALLOWED_HOSTS se è tuo.",
+    "folderNotTrusted": "Fidati di questa cartella prima che Claude parta al suo interno.",
+    "permissionModeInvalid": "Questa modalità dei permessi non è disponibile",
+    "imageTypeInvalid": "Puoi inviare solo immagini PNG, JPEG, GIF e WebP"
   },
   "chatGone": "Questa chat è stata chiusa da un riavvio di CloudCC.",
-  "network": "Impossibile raggiungere CloudCC. Controlla la connessione."
+  "network": "Impossibile raggiungere CloudCC. Controlla la connessione.",
+  "chatUntrusted": "Fidati di questa cartella prima che Claude parta al suo interno."
 }

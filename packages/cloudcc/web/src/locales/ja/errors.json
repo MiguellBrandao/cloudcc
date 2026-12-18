@@ -9,7 +9,7 @@
     "setupLink": "ターミナルに表示されたセットアップリンクを開いてください。",
     "usernameFormat": "ユーザー名には英字、数字、ドット、ハイフン、アンダースコアを2〜32文字で使ってください",
     "passwordWeak": "パスワードが要件を満たしていません",
-    "loginLocked": "失敗した試行が多すぎます。15分後にもう一度試してください。",
+    "loginLocked": "失敗した試行が多すぎます。{{minutes}}分後にもう一度試してください。",
     "loginInvalid": "ユーザー名、パスワード、またはコードが違います",
     "passkeyUnknown": "そのパスキーはこのアカウントとアドレスに登録されていません",
     "currentPasswordWrong": "現在のパスワードが違います",
@@ -117,8 +117,18 @@
     "gitMissing": "このコンピュータに Git がインストールされていません。",
     "projectsDirInvalid": "~/Projects のように、フォルダのフルパスを入力してください。",
     "desktopPasskeyRequest": "CloudCC アプリからのリクエストが無効です。",
-    "desktopPasskeyCode": "このサインインは期限切れか、すでに使用されています。アプリからもう一度お試しください。"
+    "desktopPasskeyCode": "このサインインは期限切れか、すでに使用されています。アプリからもう一度お試しください。",
+    "publicUrlNeedsHttps": "https のアドレスを使ってください。暗号化なしの http はプライベートネットワーク（LAN、Tailscale、このコンピュータ）でのみ使えます。",
+    "reauthRequired": "続けるには本人確認をしてください",
+    "reauthFailed": "パスワードまたはコードが違います",
+    "loginBusy": "同時のサインインが多すぎます。少し待ってからもう一度試してください。",
+    "bodyTooLarge": "リクエストが大きすぎます",
+    "hostNotAllowed": "CloudCC はこのアドレスには応答しません。自分のアドレスなら CLOUDCC_ALLOWED_HOSTS に追加してください。",
+    "folderNotTrusted": "Claude をこのフォルダで起動する前に、フォルダを信頼してください。",
+    "permissionModeInvalid": "その権限モードは使えません",
+    "imageTypeInvalid": "送信できる画像は PNG、JPEG、GIF、WebP のみです"
   },
   "chatGone": "このチャットは CloudCC の再起動で閉じられました。",
-  "network": "CloudCC に接続できませんでした。接続を確認してください。"
+  "network": "CloudCC に接続できませんでした。接続を確認してください。",
+  "chatUntrusted": "Claude をこのフォルダで起動する前に、フォルダを信頼してください。"
 }

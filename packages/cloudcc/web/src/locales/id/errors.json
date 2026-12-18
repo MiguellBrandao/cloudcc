@@ -9,7 +9,7 @@
     "setupLink": "Buka tautan penyiapan yang dicetak di terminalmu.",
     "usernameFormat": "Gunakan 2-32 huruf, angka, titik, tanda hubung, atau garis bawah untuk nama pengguna",
     "passwordWeak": "Kata sandi tidak memenuhi persyaratan",
-    "loginLocked": "Terlalu banyak percobaan gagal. Coba lagi dalam 15 menit.",
+    "loginLocked": "Terlalu banyak percobaan gagal. Coba lagi dalam {{minutes}} menit.",
     "loginInvalid": "Nama pengguna, kata sandi, atau kode salah",
     "passkeyUnknown": "Kunci sandi itu tidak terdaftar untuk akun dan alamat ini",
     "currentPasswordWrong": "Kata sandi saat ini salah",
@@ -117,8 +117,18 @@
     "gitMissing": "Git belum terpasang di komputer ini.",
     "projectsDirInvalid": "Ketik path lengkap sebuah folder, seperti ~/Projects.",
     "desktopPasskeyRequest": "Permintaan tidak valid dari aplikasi CloudCC.",
-    "desktopPasskeyCode": "Proses masuk itu sudah kedaluwarsa atau sudah dipakai. Coba lagi dari aplikasi."
+    "desktopPasskeyCode": "Proses masuk itu sudah kedaluwarsa atau sudah dipakai. Coba lagi dari aplikasi.",
+    "publicUrlNeedsHttps": "Pakai alamat https. http biasa hanya diizinkan di jaringan pribadi (LAN, Tailscale, komputer ini).",
+    "reauthRequired": "Pastikan ini kamu untuk lanjut",
+    "reauthFailed": "Kata sandi atau kode salah",
+    "loginBusy": "Terlalu banyak proses masuk sekaligus. Coba lagi sebentar lagi.",
+    "bodyTooLarge": "Permintaannya terlalu besar",
+    "hostNotAllowed": "CloudCC tidak menjawab alamat ini. Tambahkan ke CLOUDCC_ALLOWED_HOSTS jika itu milikmu.",
+    "folderNotTrusted": "Percayai folder ini sebelum Claude mulai di dalamnya.",
+    "permissionModeInvalid": "Mode izin itu tidak tersedia",
+    "imageTypeInvalid": "Hanya gambar PNG, JPEG, GIF, dan WebP yang bisa dikirim"
   },
   "chatGone": "Chat ini ditutup karena CloudCC dimulai ulang.",
-  "network": "Tidak dapat menjangkau CloudCC. Periksa koneksimu."
+  "network": "Tidak dapat menjangkau CloudCC. Periksa koneksimu.",
+  "chatUntrusted": "Percayai folder ini sebelum Claude mulai di dalamnya."
 }

@@ -334,11 +334,14 @@ function Timeline({ items }: { items: TurnItem[] }) {
   );
 }
 
+/** Only raster images become data: URLs in the page (see LocalFile's openFullSize). */
+const SAFE_IMAGE = /^image\/(png|jpeg|gif|webp)$/;
+
 /** Attachments of a user message as small chips, like VS Code: "Image 1", "Image 2", then the files. */
 function AttachmentChips({ imgs, files, spaced }: { imgs: Extract<Block, { type: 'image' }>[]; files: Extract<Block, { type: 'file' }>[]; spaced: boolean }) {
   const { t } = useTranslation(['chat', 'common']);
   const viewable: LightboxImage[] = [];
-  const idx = imgs.map((im, i) => (im.data ? viewable.push({ src: `data:${im.mediaType};base64,${im.data}`, name: t('attachment.image', { n: i + 1 }) }) - 1 : -1));
+  const idx = imgs.map((im, i) => (im.data && SAFE_IMAGE.test(im.mediaType) ? viewable.push({ src: `data:${im.mediaType};base64,${im.data}`, name: t('attachment.image', { n: i + 1 }) }) - 1 : -1));
   const chip = 'inline-flex items-center gap-1.5 h-7 max-w-[240px] rounded-lg border border-line2 bg-surface text-soft text-[12.5px] whitespace-nowrap';
   return (
     <div className={cx('flex flex-wrap gap-1.5', spaced && 'mt-2.5')}>

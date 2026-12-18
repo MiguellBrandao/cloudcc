@@ -7,7 +7,8 @@
     "agent": "A sub-agent finished",
     "terminal": "A command finished",
     "usage": "Usage near the limit",
-    "test": "CloudCC notifications work"
+    "test": "CloudCC notifications work",
+    "signin": "New sign-in to CloudCC"
   },
   "testBody": "You will get notifications like this one on this device.",
   "usageBody": "{{percent}}% of your limit used",
@@ -53,7 +54,8 @@
       "error": "Claude stops with an error",
       "agent": "A sub-agent finishes",
       "terminal": "A long command finishes in a terminal",
-      "usage": "Usage gets near the limit"
+      "usage": "Usage gets near the limit",
+      "signin": "Someone signs in"
     },
     "eventsHint": {
       "approval": "So you can allow or deny it",
@@ -62,7 +64,8 @@
       "error": "Usage limits, sign-in problems and other errors",
       "agent": "Each helper Claude started for part of a task",
       "terminal": "Commands that ran for 15 seconds or more",
-      "usage": "When a plan limit is almost used up"
+      "usage": "When a plan limit is almost used up",
+      "signin": "A new device signed in to your account. If it was not you, sign it out in Settings"
     },
     "devicesTitle": "Phones with notifications",
     "devicesEmpty": "No phone yet. Open CloudCC on your phone, add it to the Home Screen and turn notifications on there.",
