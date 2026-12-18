@@ -6,85 +6,71 @@
 
 **Your own cloud for Claude Code.**
 
-Run it on your computer. Open your projects, chats, live sessions, terminal, files and Git<br>
+Runs on your computer. Open your projects, chats, live sessions, terminals, files and Git<br>
 from your phone, your laptop or your own domain.
 
 [![npm](https://img.shields.io/npm/v/cloudcc?color=F0883E&label=npm)](https://www.npmjs.com/package/cloudcc)
 [![License: MIT](https://img.shields.io/badge/license-MIT-3FB97A)](https://github.com/MiguellBrandao/cloudcc/blob/main/LICENSE)
 ![Node](https://img.shields.io/badge/node-%E2%89%A522-6CB6FF)
 ![Platforms](https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-supported-9A9DA3)
-[![CI](https://github.com/MiguellBrandao/cloudcc/actions/workflows/ci.yml/badge.svg)](https://github.com/MiguellBrandao/cloudcc/actions/workflows/ci.yml)
+
+[Website](https://cloudcc.dev) · [Docs](https://cloudcc.dev/docs/) · [Desktop app](https://cloudcc.dev/download/) · [GitHub](https://github.com/MiguellBrandao/cloudcc)
 
 ```bash
 npx cloudcc
 ```
 
-<img src="https://raw.githubusercontent.com/MiguellBrandao/cloudcc/main/docs/images/home.png" alt="CloudCC home screen with projects, chats and running sessions" width="100%">
+<img src="https://raw.githubusercontent.com/MiguellBrandao/cloudcc/main/apps/site/public/screenshots/hero-chat.webp" alt="A CloudCC chat: Claude edits files, runs the tests and reports back" width="100%">
 
 </div>
 
----
+## What it is
 
-## Contents
+CloudCC is a small server that runs next to Claude Code on your own machine. It reads every Claude Code folder you have (`~/.claude`, `~/.claude-work`, …), sorts sessions into **projects** and **chats**, and gives you a full web app to keep working from your phone, another computer or your own domain.
 
-- [Why CloudCC](#why-cloudcc)
-- [Features](#features)
-- [Quick start](#quick-start)
-- [First run, step by step](#first-run-step-by-step)
-- [Using CloudCC](#using-cloudcc)
-- [Open it from anywhere](#open-it-from-anywhere)
-- [Background service](#background-service)
-- [CLI reference](#cli-reference)
-- [Configuration and data](#configuration-and-data)
-- [Security](#security)
-- [Troubleshooting](#troubleshooting)
-- [Development](#development)
-- [Roadmap](#roadmap)
-- [FAQ](#faq)
+Your code and your conversations stay on your computer. There is no CloudCC account and no CloudCC server in the middle.
 
-## Why CloudCC
-
-Claude Code runs on your computer. That is great until you walk away from it: a long task finishes and you don't know, Claude waits for a permission you can't give, or you want to start something new from the couch.
-
-CloudCC is a small server that runs next to Claude Code on your own machine. It reads every Claude Code folder you have (`~/.claude`, `~/.claude-work`, …), sorts sessions into **projects** and **chats**, and gives you a full web app, installable on your phone, to keep working from anywhere.
-
-Your code and your conversations never leave your computer. There is no CloudCC account and no CloudCC server in the middle.
+**Prefer an app?** The [desktop app](https://cloudcc.dev/download/) for macOS, Windows and Linux installs everything it needs, without Node.js. It is also on [GitHub Releases](https://github.com/MiguellBrandao/cloudcc/releases/latest).
 
 ## Features
 
 | | |
 |---|---|
-| **Projects and chats, sorted for you** | Every session from every `.claude*` folder. Folders that look like code (Git, `package.json`, `pyproject.toml`, `CLAUDE.md`…) become projects; the rest (home, Downloads, scratch folders) are chats. You can override it. |
-| **Full chat, like Claude Code in VS Code** | Model picker (Opus, Sonnet, Haiku, Fable), reasoning effort, **Auto / Plan / Accept edits / Manual** modes (Shift+Tab), file and image attachments, `@` file mentions, `/` commands, context usage, tool calls with diffs, and permission requests you approve from your phone. |
-| **Real shell** | The `claude` CLI or your own shell in a real terminal (PTY), with tabs and a key row (Esc, Tab, Ctrl+C, arrows) for phone keyboards. Disconnect and come back: the terminal is still there. |
-| **File manager** | Browse, edit with syntax highlighting, upload (drag and drop), download, rename, delete. |
-| **Source control** | Git status, diffs, stage, commit (Claude can write the message), branches, pull, push, open a pull request. |
-| **Running and archived** | See what is running right now, including sessions started in your terminal or IDE, and archive what you are done with. |
-| **Several Claude accounts** | Each `.claude*` folder is a profile. Pick the account when you start a session. With one profile, the switcher stays out of the way. |
-| **Open it from anywhere** | Local network with a QR code, Tailscale, or your own domain through Cloudflare Tunnel, without opening ports. Or bring your own reverse proxy. |
-| **Always on** | Installs itself as a native background service on macOS, Windows and Linux, and keeps the computer awake while Claude works. |
-| **Secure by default** | Localhost only until you say otherwise, Argon2 passwords, passkeys (Face ID, Touch ID, Windows Hello), optional two-factor (TOTP) with recovery codes, per-device sessions you can revoke, lockout after failed attempts. |
+| **Chat like the VS Code extension** | Model menu (Default, Opus, Fable, Sonnet, Haiku, more models), effort and Ultracode. Modes **Manual, Accept edits, Plan, Auto** (Shift+Tab). `/` commands, `@` file mentions, attachments, voice dictation, questions and approvals, notices. |
+| **Agent map** | Every sub-agent live, with its activity, duration and tokens, plus the task list. Each turn reads as a timeline of tool rows with diffs. |
+| **Claude in Chrome and artifacts** | Chats can use Claude in Chrome and publish Claude artifacts, switched per profile. |
+| **Project terminals** | Real shells that live on the server, the same tabs on every device. Open a chat in the Claude CLI while the web chat stays read only. |
+| **Files and Git** | Edit files, upload and download. Diffs, commit (Claude can write the message), branches, pull, push. |
+| **Plugins, skills and connectors** | Marketplaces, plugins, skills and MCP connectors, everywhere or per project. |
+| **Add a project** | Open a folder, clone from GitHub or any git URL, or start a new project. |
+| **Every Claude account** | Each `.claude*` folder is a profile, with its plan usage. |
+| **Notifications** | In the app, in the browser and as Web Push on your phone. |
+| **On your phone** | Installable as a PWA, with a layout made for small screens. |
+| **Open it from anywhere** | Local network (QR code), Tailscale, Cloudflare Tunnel with your domain (guided), or your own proxy. |
+| **Always on** | A background service on macOS, Windows and Linux that keeps the computer awake while Claude works and recovers chats after a restart. |
+| **Secure sign-in** | Localhost only by default, Argon2 passwords, passkeys, optional two-factor. |
+| **11 languages** | In the app, the CLI and the site. |
 
 <table>
 <tr>
-<td width="50%"><img src="https://raw.githubusercontent.com/MiguellBrandao/cloudcc/main/docs/images/chat.png" alt="Chat view with tool calls and a permission request"></td>
-<td width="50%"><img src="https://raw.githubusercontent.com/MiguellBrandao/cloudcc/main/docs/images/shell.png" alt="Shell view running the claude CLI"></td>
+<td width="50%"><img src="https://raw.githubusercontent.com/MiguellBrandao/cloudcc/main/apps/site/public/screenshots/agent-map.webp" alt="The agent map with three sub-agents and a task list"></td>
+<td width="50%"><img src="https://raw.githubusercontent.com/MiguellBrandao/cloudcc/main/apps/site/public/screenshots/terminal.webp" alt="A project terminal tab"></td>
 </tr>
 <tr>
-<td width="50%"><img src="https://raw.githubusercontent.com/MiguellBrandao/cloudcc/main/docs/images/files.png" alt="File manager with code editor"></td>
-<td width="50%"><img src="https://raw.githubusercontent.com/MiguellBrandao/cloudcc/main/docs/images/git.png" alt="Source control with diff"></td>
+<td width="50%"><img src="https://raw.githubusercontent.com/MiguellBrandao/cloudcc/main/apps/site/public/screenshots/plugins.webp" alt="The Plugins page"></td>
+<td width="50%"><img src="https://raw.githubusercontent.com/MiguellBrandao/cloudcc/main/apps/site/public/screenshots/git.webp" alt="Source control: a diff and the commit history"></td>
 </tr>
 </table>
 
 ## Quick start
 
-**Requirements:** [Claude Code](https://docs.claude.com/en/docs/claude-code) installed and signed in, and Node.js 22 or newer.
+**Requirements:** [Claude Code](https://docs.claude.com/en/docs/claude-code) installed and signed in (run `claude` once), and Node.js 22 or newer.
 
 ```bash
 npx cloudcc
 ```
 
-That's it. CloudCC starts, finds your Claude folders and **opens the setup page in your browser**.
+CloudCC starts, finds your Claude folders and **opens the setup page in your browser**.
 
 <details>
 <summary>Other ways to install</summary>
@@ -93,118 +79,52 @@ That's it. CloudCC starts, finds your Claude folders and **opens the setup page 
 # Install globally, then run `cloudcc`
 npm install -g cloudcc
 
-# macOS / Linux one-liner (installs Node first if you need it)
+# macOS / Linux: checks for Node.js 22+, installs CloudCC with npm, then starts it
 curl -fsSL https://cloudcc.dev/install | sh
 
-# Windows (PowerShell)
+# Windows (PowerShell): installs Node.js with winget if missing, then CloudCC
 irm https://cloudcc.dev/install.ps1 | iex
 ```
 
 </details>
 
-## First run, step by step
+## First run
 
-When CloudCC starts for the first time it prints a **one-time setup link** and opens it for you:
+The first start prints a **one-time setup link** (`http://localhost:4317/setup?token=…`) and opens it. Only someone who can see your terminal can create the account. On a machine without a screen, open it through an SSH tunnel (`ssh -L 4317:localhost:4317 your-machine`), or print it again with `cloudcc setup`.
 
-```text
- >_  CloudCC v0.1.0
+The setup takes about two minutes: your account (password, plus an optional passkey and two-factor), the Claude profiles to show, your Git account, and **Always on**: start with your computer, keep it awake while Claude works and open access on your local network. Then scan the QR code with your phone.
 
-  ✓ Data folder   ~/.cloudcc
-  ✓ Claude profiles found: ~/.claude, ~/.claude-work
-  ✓ Running on    http://localhost:4317
+## On your phone
 
-  → Finish the setup here (one-time link):
-    http://localhost:4317/setup?token=…
-```
+Open your CloudCC address on the phone and add it to the home screen:
 
-The link carries a token, so nobody else on your network can claim your CloudCC before you do. On a machine without a screen (for example over SSH), just open the printed link from another device.
+- **iPhone and iPad:** in Safari, tap Share, then Add to Home Screen.
+- **Android:** in Chrome, open the menu, then tap Install app.
 
-The setup takes about two minutes:
+Over plain `http://` (a LAN address), notifications on iPhone and iPad need HTTPS and Android only adds a shortcut. Tailscale or a custom domain gives you HTTPS.
 
-1. **Create your account.** A username and a password of at least 6 characters with a letter, a number and a symbol, not a common one and not your username. You can show the password while typing, and there is a confirmation field and a strength meter.
-
-   <img src="https://raw.githubusercontent.com/MiguellBrandao/cloudcc/main/docs/images/setup.png" alt="Setup, step 1: create your account" width="100%">
-
-2. **Security (optional).** Add a passkey to sign in with Face ID, Touch ID, Windows Hello or a security key, and/or scan a QR code with any authenticator app (1Password, Google Authenticator, Authy…) and save the 10 recovery codes. You can skip this and do it later in **Settings › Security**.
-3. **Claude profiles.** CloudCC lists every `.claude*` folder it found. Keep the ones you want, give them a name ("Personal", "Work") and pick the default.
-4. **Git account.** CloudCC shows the Git identity and GitHub account it detected (through the `gh` CLI). Not signed in? Run `gh auth login` later from the Terminal tab.
-5. **Always on.** CloudCC shows the operating system it detected and offers to start with your computer, keep it awake while Claude works, and open access on your local network.
-6. **Done.** Scan the QR code with your phone and you're in.
-
-## Using CloudCC
-
-### Home
-
-Running sessions sit at the top (a session waiting for your approval is highlighted). Below, four tabs: **Projects**, **Chats**, **Running** and **Archive**. Search filters everything as you type.
-
-### Projects and chats
-
-A session belongs to a **project** when its folder still exists and looks like code: it has `.git`, `package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, `CLAUDE.md` or a similar file. Sessions started in your home folder, `Downloads`, `Documents`, `Desktop` or temporary scratch folders are **chats**. Sessions in Claude Code worktrees (`…/.claude/worktrees/…`) are grouped under their main project.
-
-A project page lists its sessions (filter by running, stopped, archived), shows a preview of `CLAUDE.md` and lets you start a new **chat** or **shell** with the account you choose.
-
-### A session
-
-The bar at the top switches between four views of the same session:
-
-- **Chat**: the conversation, rendered like Claude Code in VS Code. Pick the model and effort, cycle the mode with the mode button or **Shift+Tab**, attach files or paste images, type `/` for commands and `@` to mention a file. When Claude asks to run something, approve it with **Allow**, **Always allow** or **Deny**.
-- **Terminal**: real terminals that belong to the project, so every chat of the project and every device shows the same tabs. Each opens at the project root (or a folder you pick) and keeps running when you close the page. Start Claude Code in one, or continue a chat in the CLI with `claude --resume`. Commands that are running show up on the Running page.
-- **Files**: the project's files with an editor (Cmd/Ctrl+S saves), upload, download and more.
-- **Git**: changes, diffs, commit, branches, pull and push.
-
-### On your phone
-
-CloudCC is a Progressive Web App. Open it in Safari or Chrome and choose **Add to Home Screen** to get an app icon and a full-screen view. Every screen adapts to small screens: the sidebar becomes a top bar, the session views become icons, and the terminal gets a row of keys your phone keyboard doesn't have.
-
-<p align="center"><img src="https://raw.githubusercontent.com/MiguellBrandao/cloudcc/main/docs/images/mobile.png" alt="CloudCC on a phone" width="300"></p>
+<p align="center">
+<img src="https://raw.githubusercontent.com/MiguellBrandao/cloudcc/main/apps/site/public/screenshots/phone-home.webp" alt="The CloudCC home screen on a phone" width="240">
+&nbsp;&nbsp;
+<img src="https://raw.githubusercontent.com/MiguellBrandao/cloudcc/main/apps/site/public/screenshots/phone-chat.webp" alt="A chat on a phone" width="240">
+</p>
 
 ## Open it from anywhere
 
-By default CloudCC only listens on `127.0.0.1`, so only your computer can open it. Choose how you reach it in **Settings › Remote access**:
+CloudCC always listens on `127.0.0.1:4317`. Choose how else you reach it in **Settings › Remote access**:
 
-<img src="https://raw.githubusercontent.com/MiguellBrandao/cloudcc/main/docs/images/settings.png" alt="Settings, remote access" width="100%">
+| Option | You need | Good for |
+|---|---|---|
+| Local network | Nothing | A phone on the same Wi-Fi (QR code) |
+| Tailscale | The Tailscale app on each device | Private HTTPS access, no domain |
+| Custom domain (Cloudflare Tunnel) | A domain using Cloudflare DNS and `cloudflared` | Your own address, no open ports |
+| Advanced | Your own reverse proxy (with WebSockets) | An existing VPS, Caddy, nginx |
 
-### Local network
-
-Turn on **Local network** and CloudCC also listens on your LAN address (for example `http://192.168.1.42:4317`). Scan the QR code with a phone on the same Wi-Fi.
-
-### Guided: Cloudflare Tunnel (your own domain)
-
-The best option if you have a domain. Free, with automatic HTTPS and no open ports.
-
-1. Install `cloudflared`: `brew install cloudflared` (macOS), `winget install Cloudflare.cloudflared` (Windows) or the [Linux packages](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/).
-2. Your domain's DNS must be on Cloudflare. **The domain stays registered where it is** (Hostinger, GoDaddy, Namecheap…); you only point its nameservers to Cloudflare, which is free. Cloudflare imports your existing DNS records, but check that your website and email records came across.
-3. In CloudCC, click **Sign in to Cloudflare**, pick the domain in the page that opens, then type a hostname such as `claude.example.com` and click **Connect**.
-
-CloudCC creates a tunnel called `cloudcc`, adds the DNS record and keeps the tunnel running, including after a restart.
-
-### Tailscale (no domain needed)
-
-Install [Tailscale](https://tailscale.com/download) on your computer and your phone, sign in to both, and click **Enable Tailscale** in CloudCC. You get a private HTTPS address like `https://my-mac.tail1234.ts.net` that only your own devices can reach.
-
-### Advanced: I'll handle access
-
-Already have a VPS or a reverse proxy? CloudCC shows its local port. Point your proxy at it and enter the public URL. A minimal Caddy example on a server connected to your computer (for example over WireGuard or Tailscale):
-
-```caddyfile
-claude.example.com {
-  reverse_proxy 100.64.0.2:4317
-}
-```
-
-> Exposing CloudCC to the internet means its login page is public. Use a strong password and turn on two-factor.
+Step-by-step guides are in the [docs](https://cloudcc.dev/docs/#remote).
 
 ## Background service
 
-CloudCC can start when you log in and restart if it stops. The setup offers it, or run `cloudcc service install`. It always installs **for your user only**, so it never asks for an admin password.
-
-| System | How | Where |
-|---|---|---|
-| macOS | LaunchAgent | `~/Library/LaunchAgents/dev.cloudcc.plist` |
-| Windows | Task Scheduler task at log on (hidden window) | Task Scheduler › CloudCC |
-| Linux | systemd user service + lingering | `~/.config/systemd/user/cloudcc.service` |
-
-If you started CloudCC with `npx`, installing the service first installs CloudCC globally, so the service doesn't depend on npm's temporary cache. While Claude is working, CloudCC keeps the computer awake (`caffeinate`, `SetThreadExecutionState` or `systemd-inhibit`); you can turn this off in Settings.
+CloudCC installs as a service **for your user only** (no admin password): a LaunchAgent on macOS, a Task Scheduler task on Windows, a systemd user unit on Linux. The setup offers it, or run `cloudcc service install`. When started with `npx`, installing the service first installs CloudCC globally so it doesn't depend on npm's cache.
 
 ## CLI reference
 
@@ -212,140 +132,61 @@ If you started CloudCC with `npx`, installing the service first installs CloudCC
 cloudcc                      Start CloudCC (same as `cloudcc start`)
 cloudcc start [options]
     -p, --port <port>        Port to listen on (default 4317)
-    --host <host>            Address to bind (default 127.0.0.1, 0.0.0.0 with LAN access on)
+    --host <host>            Address to bind (default 127.0.0.1, or 0.0.0.0 with LAN access on)
     --no-open                Don't open the browser
-cloudcc setup                Print and open the one-time setup link
+cloudcc setup                Print (and open) the one-time setup link
 cloudcc status               Is CloudCC running?
-cloudcc service install      Start CloudCC when you log in
+cloudcc service install      Install the background service and start it
 cloudcc service uninstall    Remove the background service
-cloudcc service status       Show the service state
+cloudcc service status       Show the state of the service (--json for scripts)
+cloudcc service start        Start the background service
+cloudcc service stop         Stop it (it starts again at your next login)
 cloudcc reset-password       Set a new password (also turns off two-factor and signs out every device)
-cloudcc --version
+cloudcc help [command]       Help for a command
+
+Global options
+    --lang <code>            Language for messages: en, pt-PT, pt-BR, es, fr, de, it, ja, ko, zh-TW, id
+    -v, --version            Print the version
+    -h, --help               Show help
 ```
 
 ## Configuration and data
 
-CloudCC keeps its own data in `~/.cloudcc`:
-
-| File | What |
-|---|---|
-| `config.json` | Account (Argon2 hash), device sessions, profiles, remote access settings. Readable only by you. |
-| `meta.json` | Your archive, pins, renamed sessions and project overrides. |
-| `logs/cloudcc.log` | Output of the background service. |
-
-CloudCC **reads** Claude Code's session files and never edits them; archiving and renaming are stored in `meta.json`. Sessions you start in CloudCC are regular Claude Code sessions, so they also show up in the CLI and in your IDE.
-
-Environment variables:
+CloudCC keeps its data in `~/.cloudcc`: `config.json` (account, devices, profiles, remote access; readable only by you), `meta.json` (pins and names), `notifications.json` and `logs/cloudcc.log`. It **reads** Claude Code's session files and never edits them. Sessions started in CloudCC are regular Claude Code sessions, so they also show up in the CLI and your IDE.
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `CLOUDCC_HOME` | `~/.cloudcc` | Where CloudCC stores its data |
 | `CLOUDCC_SCAN_HOME` | your home folder | Folder scanned for `.claude*` profiles |
+| `CLOUDCC_LANG` | system locale | Language of the CLI |
+| `CLOUDCC_CLAUDE_BIN` | bundled with the Agent SDK | Path to the Claude Code binary used for plugin commands |
+| `CLOUDCC_NO_SERVICE` | unset | Refuse to install, start or stop the background service in this run |
 | `CLOUDCC_DEBUG` | unset | Print server errors and Claude's stderr |
 
 ## Security
 
-CloudCC gives whoever signs in a terminal on your computer. It is built with that in mind:
-
-- **Localhost only by default.** LAN and remote access are opt-in.
-- **One-time setup link.** Only someone who can see your terminal can create the account.
-- **Strong passwords.** At least 6 characters with a letter, a number and a symbol, checked against common passwords and your username, hashed with Argon2id.
-- **Passkeys** (WebAuthn) to sign in without the password. Browsers allow them only on `https://` addresses and on `localhost`, and a passkey works on the address it was made on, so add one for each address you use (for example `localhost` and your own domain).
-- **Two-factor authentication** with any TOTP app, plus single-use recovery codes.
-- **Lockout**: 5 failed sign-ins lock the account for 15 minutes.
-- **Device sessions**: 30-day HttpOnly, SameSite cookies, listed in Settings, revocable one by one. Changing the password signs out every other device.
-- **Cross-site protection**: state-changing requests and WebSockets must come from the CloudCC page itself.
-- **Files stay inside projects**: the file manager refuses paths outside the project, symlinks included, and serves project files with a sandboxing Content-Security-Policy.
-- **Claude's permissions still apply**: the modes and the rules in your `settings.json` work as in the CLI; approvals simply appear in the browser.
+CloudCC gives whoever signs in a terminal on your computer, so: localhost only until you turn on remote access, a one-time setup link, Argon2id passwords, passkeys, TOTP two-factor with recovery codes, a 15-minute lockout after 5 failed sign-ins, 30-day per-device sessions you can revoke, cross-site request protection, a file manager that stays inside the project, and a confirmation before anything that runs code is installed. Claude Code's permission modes and your `settings.json` rules still apply.
 
 Found a vulnerability? See [SECURITY.md](https://github.com/MiguellBrandao/cloudcc/blob/main/SECURITY.md).
 
 ## Troubleshooting
 
-<details>
-<summary><b>The browser didn't open</b></summary>
+- **The browser didn't open:** copy the link printed in the terminal, or run `cloudcc setup`.
+- **Port 4317 is in use:** `cloudcc start --port 4318`. If CloudCC is already running, `cloudcc` just opens it.
+- **Forgot the password or lost your phone:** run `cloudcc reset-password` on the computer.
+- **"Not signed in to Claude":** run `claude` in a terminal and sign in. For a second profile: `CLAUDE_CONFIG_DIR=~/.claude-work claude`.
+- **The phone cannot reach the LAN address:** turn on Local network in Settings, use the same Wi-Fi and allow Node.js in your firewall.
+- **Linux service doesn't start after a reboot:** `loginctl enable-linger $USER`.
 
-Copy the link printed in the terminal. Lost it? Run `cloudcc setup`.
-</details>
-
-<details>
-<summary><b>Port 4317 is already in use</b></summary>
-
-Run `cloudcc start --port 4318`. If CloudCC itself is already running (for example as a service), `cloudcc` just opens it.
-</details>
-
-<details>
-<summary><b>I forgot my password or lost my phone</b></summary>
-
-On the computer, run `cloudcc reset-password`. It also turns off two-factor and signs out every device.
-</details>
-
-<details>
-<summary><b>The first message takes a while</b></summary>
-
-The very first session after installing prepares Claude Code's runtime, which can take up to a minute. After that, sessions start in well under a second.
-</details>
-
-<details>
-<summary><b>"Not signed in to Claude" or authentication errors in a chat</b></summary>
-
-CloudCC uses your existing Claude Code login. Run `claude` in a terminal and sign in (or `/login`). For a second profile, run `CLAUDE_CONFIG_DIR=~/.claude-work claude` once and sign in there.
-</details>
-
-<details>
-<summary><b>The service doesn't start on Linux after a reboot</b></summary>
-
-Lingering keeps user services running without an open session. Run `loginctl enable-linger $USER` (it may ask for your password once).
-</details>
-
-## Development
-
-This repository is a pnpm workspace:
-
-```text
-packages/cloudcc     The npm package: CLI + server (Node, Hono, Claude Agent SDK, node-pty) and the web app (React, Vite, Tailwind)
-apps/site            The website and docs (Next.js, static export)
-docs/images          Screenshots used in this README
-```
-
-```bash
-pnpm install
-pnpm dev          # server on :4317 with reload + Vite on :5173 (open http://localhost:5173)
-pnpm build        # builds packages/cloudcc/dist
-pnpm site:dev     # the website on :3000
-```
-
-Want to try it without touching your real data? Point it at another folder:
-
-```bash
-CLOUDCC_HOME=/tmp/cc-data CLOUDCC_SCAN_HOME=/tmp/fake-home pnpm dev
-```
-
-## Roadmap
-
-- [x] Projects, chats, running and archived sessions from every `.claude*` folder
-- [x] Live chat with models, effort, modes, attachments, commands and approvals
-- [x] Shell, files and Git
-- [x] Background service on macOS, Windows and Linux
-- [x] Local network, Tailscale, Cloudflare Tunnel and manual remote access
-- [ ] Passkeys (Face ID, Touch ID, Windows Hello)
-- [ ] Push notifications when Claude finishes or needs approval
-- [ ] Light theme
-- [ ] More languages
+More in the [docs](https://cloudcc.dev/docs/#troubleshooting).
 
 ## FAQ
 
-**Is this an official Anthropic product?**
-No. CloudCC is a community project and is not affiliated with Anthropic. It uses the official [Claude Agent SDK](https://docs.claude.com/en/api/agent-sdk/overview) and your own Claude Code login.
+**Is this an official Anthropic product?** No. CloudCC is a community project, not affiliated with Anthropic. It uses the official [Claude Agent SDK](https://docs.claude.com/en/api/agent-sdk/overview) and your own Claude Code login.
 
-**Does it cost anything?**
-CloudCC is free and open source. Your Claude usage is billed as usual by your Claude plan or API key.
+**Does it cost anything?** CloudCC is free and open source. Claude usage is billed as usual by your plan or API key.
 
-**Does my code go through a CloudCC server?**
-No. CloudCC runs on your computer. With Cloudflare or Tailscale, traffic goes through their network to your machine, encrypted, but there is no CloudCC service in between.
-
-**Can I use it with more than one Claude account?**
-Yes. Every `~/.claude*` folder with sessions is a profile, and each new session runs with the profile you pick.
+**Does my code go through a CloudCC server?** No. CloudCC runs on your computer; only what Claude Code already sends to Anthropic leaves it.
 
 ## License
 
