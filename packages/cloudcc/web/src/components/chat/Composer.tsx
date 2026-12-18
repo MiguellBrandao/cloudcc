@@ -18,14 +18,16 @@ import { useDictation } from '../../lib/dictation';
 import i18n from '../../i18n';
 
 export const MODE_ORDER: PermissionMode[] = ['auto', 'plan', 'acceptEdits', 'default'];
-// desk: no border, tinted; chip: the phone chips above the input, with a border
+// The mode button is always plain grey; the mode shows in the send button's colour instead.
+const NEUTRAL_DESK = 'bg-transparent text-soft hover:bg-hover hover:text-fg';
+const NEUTRAL_CHIP = 'bg-transparent border-line2 text-soft';
 // label and hint: chat.json mode.<key>.label / .hint
-const MODE_UI: Record<string, { key: 'auto' | 'plan' | 'acceptEdits' | 'default' | 'bypassPermissions'; icon: React.ReactNode; desk: string; chip: string }> = {
-  auto: { key: 'auto', icon: <Zap size={15} />, desk: 'bg-accent-bg text-accent', chip: 'bg-accent-bg border-accent-line text-accent' },
-  plan: { key: 'plan', icon: <ListTodo size={15} />, desk: 'bg-info-bg text-info', chip: 'bg-info-bg border-info-line text-info' },
-  acceptEdits: { key: 'acceptEdits', icon: <Pencil size={15} />, desk: 'bg-ok-bg text-ok', chip: 'bg-ok-bg border-ok-line text-ok' },
-  default: { key: 'default', icon: <Hand size={15} />, desk: 'bg-transparent text-soft hover:bg-hover', chip: 'bg-transparent border-line2 text-soft' },
-  bypassPermissions: { key: 'bypassPermissions', icon: <Zap size={15} />, desk: 'bg-danger-bg text-danger', chip: 'bg-danger-bg border-danger text-danger' },
+const MODE_UI: Record<string, { key: 'auto' | 'plan' | 'acceptEdits' | 'default' | 'bypassPermissions'; icon: React.ReactNode; desk: string; chip: string; send: string }> = {
+  auto: { key: 'auto', icon: <Zap size={15} />, desk: NEUTRAL_DESK, chip: NEUTRAL_CHIP, send: 'bg-accent text-white' },
+  plan: { key: 'plan', icon: <ListTodo size={15} />, desk: NEUTRAL_DESK, chip: NEUTRAL_CHIP, send: 'bg-[#2f81f7] text-white' },
+  acceptEdits: { key: 'acceptEdits', icon: <Pencil size={15} />, desk: NEUTRAL_DESK, chip: NEUTRAL_CHIP, send: 'bg-white text-black' },
+  default: { key: 'default', icon: <Hand size={15} />, desk: NEUTRAL_DESK, chip: NEUTRAL_CHIP, send: 'bg-accent text-white' },
+  bypassPermissions: { key: 'bypassPermissions', icon: <Zap size={15} />, desk: NEUTRAL_DESK, chip: NEUTRAL_CHIP, send: 'bg-accent text-white' },
 };
 
 export interface ComposerProps {
@@ -326,10 +328,10 @@ export function Composer(p: ComposerProps) {
   const roundSend = mobile ? 'rounded-full' : 'rounded-[10px]';
   const sendBtn = showStop ? (
     <button type="button" aria-label={p.stopping ? tr('composer.stopping') : tr('composer.stopClaude')} title={p.stopping ? tr('composer.stoppingEllipsis') : tr('composer.stopEsc')} onClick={p.onStop} disabled={p.stopping}
-      className={cx('shrink-0 w-10 h-10 bg-accent text-white border-0 inline-flex items-center justify-center hover:brightness-110 disabled:opacity-50 disabled:hover:brightness-100', roundSend)}><Square size={13} fill="currentColor" strokeWidth={0} /></button>
+      className={cx('shrink-0 w-10 h-10 border-0 inline-flex items-center justify-center hover:brightness-110 disabled:opacity-50', mode.send, ' disabled:hover:brightness-100', roundSend)}><Square size={13} fill="currentColor" strokeWidth={0} /></button>
   ) : (
     <button type="button" aria-label={tr('composer.send')} onClick={submit} disabled={!canSend}
-      className={cx('shrink-0 w-10 h-10 bg-accent text-white border-0 inline-flex items-center justify-center hover:brightness-110 disabled:opacity-60 disabled:hover:brightness-100', roundSend)}><ArrowUp size={18} strokeWidth={2.4} /></button>
+      className={cx('shrink-0 w-10 h-10 border-0 inline-flex items-center justify-center hover:brightness-110 disabled:opacity-60', mode.send, ' disabled:hover:brightness-100', roundSend)}><ArrowUp size={18} strokeWidth={2.4} /></button>
   );
   const slashBtn = (
     <button type="button" onClick={openMenu} aria-expanded={panel === 'commands' && menuQ !== null} aria-label={tr('composer.commands')} title={tr('composer.commandsSlash')}
