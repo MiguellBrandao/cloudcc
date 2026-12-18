@@ -115,7 +115,8 @@
       "hostname": "Hostname",
       "createTunnel": "Buat tunnel",
       "createsTunnel": "Membuat tunnel bernama cloudcc, menambahkan record DNS, dan menjalankannya dengan HTTPS."
-    }
+    },
+    "open": "Buka"
   },
   "security": {
     "password": "Kata sandi",

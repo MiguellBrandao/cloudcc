@@ -115,7 +115,8 @@
       "hostname": "ホスト名",
       "createTunnel": "トンネルを作成",
       "createsTunnel": "cloudcc という名前のトンネルを作成し、DNS レコードを追加して HTTPS で起動します。"
-    }
+    },
+    "open": "開く"
   },
   "security": {
     "password": "パスワード",

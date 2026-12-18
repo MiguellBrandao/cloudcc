@@ -115,7 +115,8 @@
       "hostname": "호스트 이름",
       "createTunnel": "터널 만들기",
       "createsTunnel": "cloudcc라는 터널을 만들고, DNS 레코드를 추가한 뒤 HTTPS로 시작해요."
-    }
+    },
+    "open": "열기"
   },
   "security": {
     "password": "비밀번호",

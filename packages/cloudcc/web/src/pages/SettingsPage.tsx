@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
   ArrowLeft, Bell, Check, ChevronDown, ChevronRight, Puzzle, Copy, ExternalLink, Gauge, Fingerprint, FolderPlus, GitBranch, GitPullRequest, Globe, KeyRound, Laptop, LogOut, Monitor, Power, RefreshCw, Server,
-  QrCode, Settings, ShieldCheck, Smartphone, Terminal, Users, Wifi,
+  Settings, ShieldCheck, Smartphone, Terminal, Users, Wifi,
 } from 'lucide-react';
 import type {
   Device, GitAccountResponse, Profile, SystemResponse, TotpStartResponse, TotpVerifyResponse,
@@ -126,7 +126,7 @@ function useQr(url?: string) {
 
 // ---------------- Remote ----------------
 
-function CopyButton({ text, label }: { text: string; label?: string }) {
+function CopyButton({ text, label, plain }: { text: string; label?: string; plain?: boolean }) {
   const { t } = useTranslation(['settings', 'common']);
   const [done, setDone] = useState(false);
   const name = label ?? t('copy.label');
@@ -138,41 +138,64 @@ function CopyButton({ text, label }: { text: string; label?: string }) {
         }
         setDone(true); setTimeout(() => setDone(false), 1400);
       }}
-      className="shrink-0 w-9 h-9 rounded-lg border border-line bg-transparent text-soft hover:text-fg inline-flex items-center justify-center">
+      className={cx('shrink-0 w-9 h-9 rounded-lg bg-transparent text-soft hover:text-fg inline-flex items-center justify-center', plain ? 'border-0 hover:bg-hover' : 'border border-line')}>
       {done ? <Check size={15} className="text-ok" /> : <Copy size={15} />}
     </button>
   );
 }
 
-function UrlRow({ url, pending }: { url: string; pending?: boolean }) {
+/** One address as a plain line: the URL, then copy and open. */
+function AddressLine({ url }: { url: string }) {
+  const { t } = useTranslation(['settings']);
   return (
-    <div className="flex items-center gap-2 min-w-0 h-11 bg-bg border border-line rounded-[10px] pl-3 pr-1">
-      {pending && <Spinner size={14} />}
-      {pending
-        ? <span className="flex-1 min-w-0 truncate font-mono text-[13px] text-muted">{url}</span>
-        : <a href={url} target="_blank" rel="noreferrer" className="flex-1 min-w-0 truncate font-mono text-[13px] text-fg no-underline hover:underline">{url}</a>}
-      <CopyButton text={url} />
+    <div className="flex items-center gap-1 min-w-0 py-1.5">
+      <a href={url} target="_blank" rel="noreferrer" className="flex-1 min-w-0 truncate font-mono text-[14px] text-fg no-underline hover:underline">{url}</a>
+      <CopyButton text={url} plain />
+      <a href={url} target="_blank" rel="noreferrer" aria-label={t('remote.open')} title={t('remote.open')}
+        className="shrink-0 w-9 h-9 rounded-lg text-soft hover:text-fg hover:bg-hover inline-flex items-center justify-center"><ExternalLink size={15} /></a>
     </div>
   );
 }
 
-/** Addresses on the left, the QR code for the first one on the right, at a size that matches the rows beside it. */
-function AddressPanel({ urls, qr, qrAlt, pending, note }: { urls: string[]; qr: string | null; qrAlt: string; pending?: boolean; note?: React.ReactNode }) {
+/** Addresses with the QR code for the first one beside them; no boxes around either. */
+function Addresses({ urls, qr, qrAlt, note }: { urls: string[]; qr: string | null; qrAlt: string; note?: React.ReactNode }) {
   const { t } = useTranslation(['settings']);
   return (
-    <div className="flex items-stretch gap-4 rounded-xl border border-line bg-sunken p-3">
-      <div className="flex-1 min-w-0 flex flex-col justify-center gap-2">
-        {urls.map((u) => <UrlRow key={u} url={u} pending={pending} />)}
-        {note && <div className="text-[12px] text-dim leading-snug px-0.5">{note}</div>}
+    <div className="flex items-center gap-6">
+      <div className="flex-1 min-w-0">
+        <div className="divide-y divide-line">{urls.map((u) => <AddressLine key={u} url={u} />)}</div>
+        {note && <div className="text-[12px] text-dim leading-snug mt-2 max-w-[520px]">{note}</div>}
       </div>
-      <div className="max-[899px]:hidden shrink-0 flex flex-col items-center justify-center gap-1.5 w-[104px]">
-        {pending || !qr
-          ? <div className="w-[84px] h-[84px] rounded-lg border border-dashed border-line3 flex items-center justify-center text-dim">{pending ? <Spinner size={16} /> : <QrCode size={22} />}</div>
-          : <img src={qr} alt={qrAlt} className="w-[84px] h-[84px] rounded-lg bg-white p-1" />}
-        <span className="text-[11px] text-dim text-center leading-tight">{pending ? t('remote.anywhere.qrPending') : t('remote.anywhere.scan')}</span>
-      </div>
+      {qr && (
+        <figure className="max-[899px]:hidden m-0 shrink-0 flex flex-col items-center gap-1.5">
+          <img src={qr} alt={qrAlt} className="w-[92px] h-[92px] rounded-lg bg-white p-1" />
+          <figcaption className="text-[11px] text-dim">{t('remote.anywhere.scan')}</figcaption>
+        </figure>
+      )}
     </div>
   );
+}
+
+/** A section of the page: icon, title and description on the left, a control on the right, content below. */
+function RemoteBlock({ icon, title, desc, aside, children }: { icon: React.ReactNode; title: string; desc: React.ReactNode; aside?: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <section className="py-6 first:pt-0 flex flex-col gap-4">
+      <div className="flex items-start gap-3.5">
+        <span className="w-9 h-9 rounded-[10px] bg-sunken border border-line inline-flex items-center justify-center shrink-0">{icon}</span>
+        <div className="flex-1 min-w-0">
+          <h2 className="m-0 text-[15px] font-semibold">{title}</h2>
+          <div className="text-[13px] text-muted mt-0.5">{desc}</div>
+        </div>
+        {aside}
+      </div>
+      {children && <div className="min-[900px]:pl-[50px]">{children}</div>}
+    </section>
+  );
+}
+
+function StatusDot({ tone, label }: { tone: 'ok' | 'accent' | 'danger' | 'neutral'; label: string }) {
+  const c = { ok: 'bg-ok', accent: 'bg-accent', danger: 'bg-danger', neutral: 'bg-dim' }[tone];
+  return <span className="inline-flex items-center gap-2 text-[13px] text-soft whitespace-nowrap mt-1.5"><span className={cx('w-2 h-2 rounded-full', c)} />{label}</span>;
 }
 
 type RemotePath = 'cloudflare' | 'tailscale' | 'manual';
@@ -210,7 +233,7 @@ function RemoteSection({ toast }: { toast: (m: string) => void }) {
     setTimeout(() => void refreshSystem().catch(() => undefined), 1200);
   };
   const r = sys.remote;
-  const statusTone = r.status === 'connected' ? 'ok' : r.status === 'error' ? 'danger' : r.status === 'starting' || r.status === 'verifying' ? 'accent' : 'neutral';
+  const statusTone: 'ok' | 'accent' | 'danger' | 'neutral' = r.status === 'connected' ? 'ok' : r.status === 'error' ? 'danger' : r.status === 'starting' || r.status === 'verifying' ? 'accent' : 'neutral';
   const statusLabel = t(`remote.status.${r.status}`);
   const verifyingMin = r.status === 'verifying' && r.verifyingSince ? Math.floor((Date.now() - r.verifyingSince) / 60_000) : 0;
   const remoteNote = r.status === 'verifying'
@@ -228,83 +251,69 @@ function RemoteSection({ toast }: { toast: (m: string) => void }) {
   return (
     <>
       {dialog.element}
-      <div className="flex flex-col gap-4 max-w-[760px]">
+      <div className="max-w-[760px] divide-y divide-line">
         {/* Local network first: it is the quickest way to open CloudCC on a phone. */}
-        <Card className="p-4 min-[900px]:p-5 flex flex-col gap-4">
-          <div className="flex items-start gap-3.5">
-            <Wifi size={22} className={sys.lan.enabled ? 'text-ok mt-0.5' : 'text-soft mt-0.5'} />
-            <div className="flex-1 min-w-0">
-              <div className="font-semibold">{t('remote.lan.title')}</div>
-              <div className="text-[13px] text-muted mt-0.5">{t('remote.lan.desc')}</div>
-            </div>
-            <Switch label={t('remote.lan.switch')} checked={sys.lan.enabled} disabled={busy === 'lan'}
-              onChange={(v) => void setLan(v)} />
-          </div>
-          {sys.lan.enabled ? (
-            sys.lan.urls.length
-              ? <AddressPanel urls={sys.lan.urls.slice(0, 2)} qr={lanQr} qrAlt={t('remote.lan.qrAlt')} note={t('remote.lan.passkeysNote')} />
-              : <div className="text-[13px] text-muted">{t('remote.lan.noAddress')}</div>
-          ) : <div className="text-[13px] text-muted"><Trans t={t} i18nKey="remote.lan.off" values={{ port: sys.port }} components={[<span className="font-mono text-soft" />]} /></div>}
-        </Card>
+        <RemoteBlock icon={<Wifi size={18} className={sys.lan.enabled ? 'text-ok' : 'text-soft'} />} title={t('remote.lan.title')} desc={t('remote.lan.desc')}
+          aside={<Switch label={t('remote.lan.switch')} checked={sys.lan.enabled} disabled={busy === 'lan'} onChange={(v) => void setLan(v)} />}>
+          {sys.lan.enabled
+            ? (sys.lan.urls.length
+              ? <Addresses urls={sys.lan.urls.slice(0, 2)} qr={lanQr} qrAlt={t('remote.lan.qrAlt')} note={t('remote.lan.passkeysNote')} />
+              : <div className="text-[13px] text-muted">{t('remote.lan.noAddress')}</div>)
+            : <div className="text-[13px] text-muted"><Trans t={t} i18nKey="remote.lan.off" values={{ port: sys.port }} components={[<span className="font-mono text-soft" />]} /></div>}
+        </RemoteBlock>
 
-        <Card className="p-4 min-[900px]:p-5 flex flex-col gap-4">
-          <div className="flex items-start gap-3.5">
-            <Globe size={22} className={r.status === 'connected' ? 'text-ok mt-0.5' : 'text-soft mt-0.5'} />
-            <div className="flex-1 min-w-0">
-              <div className="font-semibold">{t('remote.anywhere.title')}</div>
-              <div className="text-[13px] text-muted mt-0.5">{r.mode === 'none' ? t('remote.anywhere.pickHow') : t('remote.anywhere.using', { mode: modeLabel })}</div>
-            </div>
-            <Badge tone={statusTone}>{statusLabel}</Badge>
-          </div>
+        <RemoteBlock icon={<Globe size={18} className={r.status === 'connected' ? 'text-ok' : 'text-soft'} />} title={t('remote.anywhere.title')}
+          desc={r.mode === 'none' ? t('remote.anywhere.pickHow') : t('remote.anywhere.using', { mode: modeLabel })}
+          aside={<StatusDot tone={statusTone} label={statusLabel} />}>
+          <div className="flex flex-col gap-4">
+            {r.mode !== 'none' && (
+              <>
+                {r.publicUrl
+                  ? <Addresses urls={[r.publicUrl]} qr={r.status === 'connected' ? pubQr : null} qrAlt={t('remote.anywhere.qrAlt')} note={r.status === 'connected' ? undefined : remoteNote} />
+                  : remoteNote && <div className="text-[12px] text-dim">{remoteNote}</div>}
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="ghost" size="sm" onClick={() => setPath(path ? null : r.mode as RemotePath)}>{path ? t('remote.anywhere.hideOptions') : t('remote.anywhere.changeMethod')}</Button>
+                  <Button variant="ghost" size="sm" className="text-danger" loading={busy === 'disable'} onClick={() => run('disable', () => api.post<SystemResponse>('/api/remote/disable'), t('remote.anywhere.toastOff'))}>{t('common:actions.turnOff')}</Button>
+                </div>
+              </>
+            )}
 
-          {r.mode !== 'none' && (
-            <>
-              {r.publicUrl
-                ? <AddressPanel urls={[r.publicUrl]} qr={pubQr} qrAlt={t('remote.anywhere.qrAlt')} pending={r.status !== 'connected'} note={remoteNote} />
-                : remoteNote && <div className="text-[12px] text-dim">{remoteNote}</div>}
-              <div className="flex flex-wrap gap-2">
-                <Button variant="ghost" size="sm" loading={busy === 'disable'} onClick={() => run('disable', () => api.post<SystemResponse>('/api/remote/disable'), t('remote.anywhere.toastOff'))}>{t('common:actions.turnOff')}</Button>
-                <Button variant="ghost" size="sm" onClick={() => setPath(path ? null : r.mode as RemotePath)}>{path ? t('remote.anywhere.hideOptions') : t('remote.anywhere.changeMethod')}</Button>
+            {(r.mode === 'none' || path) && (
+              <div className="rounded-xl border border-line divide-y divide-line overflow-hidden">
+                {methods.map((m) => {
+                  const selected = path === m.k;
+                  const inUse = r.mode === m.k;
+                  return (
+                    <div key={m.k} className={cx(selected && 'bg-sunken')}>
+                      <button type="button" aria-expanded={selected} onClick={() => setPath(selected ? null : m.k)}
+                        className="w-full text-left flex items-start gap-3 px-4 py-3.5 bg-transparent border-0 text-fg hover:bg-hover">
+                        <span className={cx('mt-0.5', selected || m.k === 'cloudflare' ? 'text-accent' : 'text-soft')}>{m.icon}</span>
+                        <span className="flex-1 min-w-0">
+                          <span className="flex items-center gap-2 flex-wrap"><span className="font-semibold text-[14px]">{m.title}</span>{inUse ? <Badge tone="ok">{t('remote.anywhere.inUse')}</Badge> : <span className="text-[11px] text-dim">{m.tag}</span>}</span>
+                          <span className="block text-[13px] text-muted leading-snug mt-0.5">{m.desc}</span>
+                        </span>
+                        <ChevronRight size={18} className={cx('text-dim shrink-0 mt-0.5 transition-transform', selected && 'rotate-90')} />
+                      </button>
+                      {selected && (
+                        <div className="px-4 pb-5 min-[900px]:pl-[48px]">
+                          {m.k === 'cloudflare' && <CloudflareWizard sys={sys} onDone={(s) => { setSys(s); setPath(null); toast(t('remote.anywhere.tunnelCreated')); }} />}
+                          {m.k === 'tailscale' && (
+                            <div className="flex flex-col gap-3">
+                              {!sys.tools.tailscale && <div className="text-[13px] text-soft"><Trans t={t} i18nKey="remote.tailscale.install" components={[<a href="https://tailscale.com/download" target="_blank" rel="noreferrer" className="text-accent" />]} /></div>}
+                              <div className="text-[13px] text-muted"><Trans t={t} i18nKey="remote.tailscale.runs" values={{ port: sys.port }} components={[<span className="font-mono text-soft" />]} /></div>
+                              <Button variant="primary" className="self-start" disabled={!sys.tools.tailscale} loading={busy === 'ts'} onClick={() => run('ts', () => api.post<SystemResponse>('/api/remote/tailscale'), t('remote.tailscale.enabled')).then(() => setPath(null))}>{t('remote.tailscale.enable')}</Button>
+                            </div>
+                          )}
+                          {m.k === 'manual' && <ManualForm sys={sys} busy={busy === 'manual'} onSave={(url) => run('manual', () => api.post<SystemResponse>('/api/remote/manual', { publicUrl: url }), t('remote.manual.saved')).then(() => setPath(null))} />}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-            </>
-          )}
-
-          {(r.mode === 'none' || path) && (
-            <div className="flex flex-col gap-2">
-              {methods.map((m) => {
-                const selected = path === m.k;
-                const inUse = r.mode === m.k;
-                return (
-                  <div key={m.k} className={cx('rounded-xl border transition-colors', selected ? 'border-accent bg-accent-bg' : 'border-line bg-sunken hover:border-line3')}>
-                    <button type="button" aria-expanded={selected} onClick={() => setPath(selected ? null : m.k)}
-                      className="w-full text-left flex items-start gap-3 p-3.5 bg-transparent border-0 text-fg">
-                      <span className={cx('mt-0.5', selected || m.k === 'cloudflare' ? 'text-accent' : 'text-soft')}>{m.icon}</span>
-                      <span className="flex-1 min-w-0">
-                        <span className="flex items-center gap-2 flex-wrap"><span className="font-semibold">{m.title}</span>{inUse ? <Badge tone="ok">{t('remote.anywhere.inUse')}</Badge> : <span className="text-[11px] text-dim">{m.tag}</span>}</span>
-                        <span className="block text-[13px] text-muted leading-snug mt-0.5">{m.desc}</span>
-                      </span>
-                      <span className="max-[899px]:hidden text-[13px] text-soft whitespace-nowrap mt-0.5">{selected ? t('common:actions.close') : inUse ? t('common:actions.edit') : t('remote.anywhere.setUp')}</span>
-                      <ChevronRight size={18} className={cx('min-[900px]:hidden text-dim shrink-0 mt-0.5 transition-transform', selected && 'rotate-90')} />
-                    </button>
-                    {selected && (
-                      <div className="px-3.5 pb-4">
-                        {m.k === 'cloudflare' && <CloudflareWizard sys={sys} onDone={(s) => { setSys(s); setPath(null); toast(t('remote.anywhere.tunnelCreated')); }} />}
-                        {m.k === 'tailscale' && (
-                          <div className="flex flex-col gap-3">
-                            {!sys.tools.tailscale && <Notice icon={<Terminal size={16} />}><Trans t={t} i18nKey="remote.tailscale.install" components={[<a href="https://tailscale.com/download" target="_blank" rel="noreferrer" className="text-accent" />]} /></Notice>}
-                            <div className="text-[14px] text-soft"><Trans t={t} i18nKey="remote.tailscale.runs" values={{ port: sys.port }} components={[<span className="font-mono text-fg" />]} /></div>
-                            <Button variant="primary" className="self-start" disabled={!sys.tools.tailscale} loading={busy === 'ts'} onClick={() => run('ts', () => api.post<SystemResponse>('/api/remote/tailscale'), t('remote.tailscale.enabled')).then(() => setPath(null))}>{t('remote.tailscale.enable')}</Button>
-                          </div>
-                        )}
-                        {m.k === 'manual' && <ManualForm sys={sys} busy={busy === 'manual'} onSave={(url) => run('manual', () => api.post<SystemResponse>('/api/remote/manual', { publicUrl: url }), t('remote.manual.saved')).then(() => setPath(null))} />}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </Card>
+            )}
+          </div>
+        </RemoteBlock>
       </div>
       {error && <ErrorNote>{error}</ErrorNote>}
     </>
@@ -357,9 +366,7 @@ function CloudflareWizard({ sys, onDone }: { sys: SystemResponse; onDone: (s: Sy
 
   return (
     <div className="flex flex-col gap-4">
-      <Notice tone="accent" icon={<Globe size={16} className="text-accent" />}>
-        {t('remote.cloudflare.dnsNote')}
-      </Notice>
+      <div className="text-[13px] text-muted leading-relaxed">{t('remote.cloudflare.dnsNote')}</div>
       <ol className="list-none m-0 p-0 flex flex-col gap-3">
         <Step n={1} done={loggedIn} title={t('remote.cloudflare.step1')}>
           {!loggedIn && (

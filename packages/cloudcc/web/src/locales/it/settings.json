@@ -115,7 +115,8 @@
       "hostname": "Hostname",
       "createTunnel": "Crea tunnel",
       "createsTunnel": "Crea un tunnel chiamato cloudcc, aggiunge il record DNS e lo avvia con HTTPS."
-    }
+    },
+    "open": "Apri"
   },
   "security": {
     "password": "Password",

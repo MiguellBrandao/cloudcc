@@ -115,7 +115,8 @@
       "hostname": "主機名稱",
       "createTunnel": "建立通道",
       "createsTunnel": "建立名為 cloudcc 的通道，新增 DNS 記錄並以 HTTPS 啟動。"
-    }
+    },
+    "open": "開啟"
   },
   "security": {
     "password": "密碼",
