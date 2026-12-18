@@ -9,7 +9,14 @@ import { isMobileDevice } from './pwa';
  */
 export const DESKTOP_RELEASED = false;
 
-interface DesktopBridge { isDesktop: true; platform: string; focus(): void; action(name: string): void }
+export type DesktopPasskeyResult = { ok: true; code: string; verifier: string } | { ok: false; error: 'cancelled' | 'timeout' | 'browser' };
+interface DesktopBridge {
+  isDesktop: true; platform: string; focus(): void; action(name: string): void;
+  /** Newer apps only: a passkey sign-in in the system browser (apps/desktop/src/passkey.ts). */
+  passkeySignIn?(): Promise<DesktopPasskeyResult>;
+  cancelPasskeySignIn?(): void;
+  openInBrowser?(path: string): Promise<boolean>;
+}
 declare global { interface Window { cloudccDesktop?: DesktopBridge } }
 
 /** This page runs inside the CloudCC desktop app (its preload exposes window.cloudccDesktop). */

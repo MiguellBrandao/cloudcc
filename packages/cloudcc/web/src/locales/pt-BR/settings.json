@@ -159,7 +159,9 @@
     "rename": "Renomear {{name}}",
     "remove": "Remover {{name}}",
     "addAnother": "Adicionar outra chave de acesso",
-    "add": "Adicionar uma chave de acesso"
+    "add": "Adicionar uma chave de acesso",
+    "desktopNote": "O app não consegue criar chaves de acesso. Adicione uma no navegador em {{address}} e depois use aqui com Entrar com uma chave de acesso.",
+    "openInBrowser": "Abrir no navegador"
   },
   "profiles": {
     "title": "Perfis do Claude",

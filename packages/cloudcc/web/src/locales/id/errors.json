@@ -115,7 +115,9 @@
     "projectHasChats": "Proyek ini punya chat, jadi tetap ada di daftar.",
     "notSavedProject": "Proyek ini berasal dari chat Claude Code-mu, jadi tetap ada di daftar.",
     "gitMissing": "Git belum terpasang di komputer ini.",
-    "projectsDirInvalid": "Ketik path lengkap sebuah folder, seperti ~/Projects."
+    "projectsDirInvalid": "Ketik path lengkap sebuah folder, seperti ~/Projects.",
+    "desktopPasskeyRequest": "Permintaan tidak valid dari aplikasi CloudCC.",
+    "desktopPasskeyCode": "Proses masuk itu sudah kedaluwarsa atau sudah dipakai. Coba lagi dari aplikasi."
   },
   "chatGone": "Chat ini ditutup karena CloudCC dimulai ulang.",
   "network": "Tidak dapat menjangkau CloudCC. Periksa koneksimu."

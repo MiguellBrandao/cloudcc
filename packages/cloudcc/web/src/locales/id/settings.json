@@ -159,7 +159,9 @@
     "rename": "Ganti nama {{name}}",
     "remove": "Hapus {{name}}",
     "addAnother": "Tambah kunci sandi lain",
-    "add": "Tambah kunci sandi"
+    "add": "Tambah kunci sandi",
+    "desktopNote": "Aplikasi tidak dapat membuat kunci sandi. Tambahkan satu di browser pada {{address}}, lalu gunakan di sini dengan Masuk dengan kunci sandi.",
+    "openInBrowser": "Buka di browser"
   },
   "profiles": {
     "title": "Profil Claude",

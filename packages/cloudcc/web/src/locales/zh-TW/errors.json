@@ -115,7 +115,9 @@
     "projectHasChats": "這個專案有對話，所以會留在清單中。",
     "notSavedProject": "這個專案來自你的 Claude Code 對話，所以會留在清單中。",
     "gitMissing": "這台電腦沒有安裝 Git。",
-    "projectsDirInvalid": "請輸入資料夾的完整路徑，例如 ~/Projects。"
+    "projectsDirInvalid": "請輸入資料夾的完整路徑，例如 ~/Projects。",
+    "desktopPasskeyRequest": "來自 CloudCC App 的要求無效。",
+    "desktopPasskeyCode": "此登入已過期或已使用過。請從 App 再試一次。"
   },
   "chatGone": "此對話因 CloudCC 重新啟動而關閉。",
   "network": "無法連線到 CloudCC。請檢查你的網路連線。"

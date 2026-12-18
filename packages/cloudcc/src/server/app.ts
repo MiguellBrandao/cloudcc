@@ -205,6 +205,28 @@ export function createApp() {
     return c.json({ ok: true });
   });
 
+  // The desktop app signs in with a passkey through the system browser (see passkeys.ts). The browser's half: a
+  // passkey sign-in that returns a one-time code for the app instead of a session.
+  app.post('/api/auth/passkey/desktop/approve', async (c) => {
+    if (auth.loginLocked()) throw new HttpError(429, 'Too many failed attempts. Try again in 15 minutes.', 'loginLocked');
+    const body = await c.req.json<{ challengeId: string; response: AuthenticationResponseJSON; codeChallenge: string }>();
+    if (!passkeys.validCodeChallenge(body.codeChallenge)) throw new HttpError(400, 'Invalid request from the CloudCC app', 'desktopPasskeyRequest');
+    const ok = await passkeys.verifyLogin(c.req.header('origin'), body.challengeId ?? '', body.response);
+    if (!ok) { auth.recordFailedLogin(); throw new HttpError(401, 'That passkey is not registered for this account and address', 'passkeyUnknown'); }
+    auth.clearFailedLogins();
+    c.header('Cache-Control', 'no-store');
+    return c.json({ code: passkeys.desktopCode(body.codeChallenge) });
+  });
+  // The app's half: the code from the loopback plus the verifier only the app knows become the app's session.
+  app.post('/api/auth/passkey/desktop/exchange', async (c) => {
+    if (auth.loginLocked()) throw new HttpError(429, 'Too many failed attempts. Try again in 15 minutes.', 'loginLocked');
+    const body = await c.req.json<{ code: string; verifier: string }>();
+    if (!passkeys.takeDesktopCode(body.code, body.verifier)) throw new HttpError(400, 'That sign-in expired or was already used. Try again from the app.', 'desktopPasskeyCode');
+    const { cookie } = auth.createSession(auth.deviceLabel(c.req.header('user-agent')));
+    c.header('Set-Cookie', auth.cookieHeader(auth.COOKIE, cookie, 60 * 60 * 24 * 30, isSecure(c)));
+    return c.json({ ok: true });
+  });
+
   // ---- the CloudCC desktop app on this machine (token from CLOUDCC_HOME, loopback only; see desktop.ts) ----
   app.get('/api/desktop/status', (c) => {
     if (!desktopAllowed(c)) return c.json({ error: 'Not allowed' } satisfies ApiErrorBody, 403);

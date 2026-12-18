@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Fingerprint, KeyRound, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ExternalLink, Fingerprint, KeyRound, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { PasskeyInfo } from '@shared/api';
 import { api, errMsg } from '../lib/api';
 import { timeAgo } from '../lib/format';
-import { passkeySupport, registerPasskey } from '../lib/passkey';
+import { desktopPasskeys, passkeySupport, registerPasskey } from '../lib/passkey';
+import { isDesktopApp } from '../lib/desktop';
 import { Button, ErrorNote, Spinner } from './ui';
 import { useTranslation } from 'react-i18next';
 
@@ -66,7 +67,16 @@ export function Passkeys({ onChange, onRename, onConfirmDelete }: {
           ))}
         </ul>
       )}
-      {support.ok ? (
+      {isDesktopApp() ? (
+        // The desktop app cannot create passkeys (no WebAuthn prompt in Electron): add them in a browser, at this
+        // same address, and the app signs in with them through the browser.
+        <div className="flex flex-col gap-2 items-start">
+          <div className="text-[13px] text-muted">{t('passkeyList.desktopNote', { address: location.host })}</div>
+          {desktopPasskeys() && (
+            <Button variant="ghost" onClick={() => void window.cloudccDesktop?.openInBrowser?.('/settings/security')}><ExternalLink size={15} />{t('passkeyList.openInBrowser')}</Button>
+          )}
+        </div>
+      ) : support.ok ? (
         <Button variant={hasHere ? 'ghost' : 'primary'} className="self-start" loading={busy} onClick={add}>
           {hasHere ? <Plus size={15} /> : <Fingerprint size={15} />}{hasHere ? t('passkeyList.addAnother') : t('passkeyList.add')}
         </Button>

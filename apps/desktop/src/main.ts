@@ -20,6 +20,7 @@ import { initLang, startStrings, t } from './i18n';
 import { getOpenAtLogin, loginItemSupported, openedAtLogin, setOpenAtLogin } from './login-item';
 import { buildMenu } from './menu';
 import { getPrefs, setPrefs } from './prefs';
+import { setupPasskeys } from './passkey';
 import { checkForUpdatesNow, initUpdater } from './updater';
 import * as win from './window';
 
@@ -50,6 +51,7 @@ async function main() {
   initLang();
   buildMenu({ checkUpdates: () => void checkForUpdatesNow(), switchConnection: () => void switchConnection(), origin: () => win.currentOrigin() });
   win.setupSession();
+  setupPasskeys();
   win.onSplashAction((name) => void (name === 'resume' ? resume() : name === 'switch' ? switchConnection() : retry()));
   win.handleStart({
     init: async () => ({ strings: startStrings(), localRunning: await engine.health(), recent: conn.recentRemotes(), current: conn.savedConnection() }),
