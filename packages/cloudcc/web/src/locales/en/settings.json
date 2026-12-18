@@ -265,6 +265,15 @@
     "languageAuto": "Automatic (system language)",
     "reset": "Reset to defaults",
     "resetDone": "Appearance reset",
-    "savedNote": "Saved on this device. Sessions open on the view you used last (Chat or Terminal)."
+    "savedNote": "Saved on this device. Sessions open on the view you used last (Chat or Terminal).",
+    "dictation": "Dictation",
+    "dictationDesc": "What turns your voice into text when you tap the microphone in a chat.",
+    "dictationEngines": {
+      "claude": "Claude",
+      "browser": "Browser"
+    },
+    "dictationClaudeNote": "Uses Claude Code's own voice dictation with the chat account's Claude Code login, so your audio goes to Anthropic. This is not an official feature and may stop working. When it isn't available, your browser's dictation is used.",
+    "dictationBrowserNote": "Uses your browser's speech recognition (Chrome, Edge and Safari send the audio to Google or Apple). Firefox and the desktop app have none, so they use Claude.",
+    "dictationInsecure": "The microphone only works on a secure address (https) or on the computer that runs CloudCC. On this address, dictation is off."
   }
 }

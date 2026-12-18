@@ -297,7 +297,17 @@
       "start": "Detta",
       "stop": "Interrompi la dettatura",
       "denied": "L'accesso al microfono è bloccato. Consentilo per questo sito per dettare.",
-      "error": "La dettatura si è interrotta ({{error}})."
+      "error": "La dettatura si è interrotta ({{error}}).",
+      "finishing": "Sto concludendo la dettatura…",
+      "noMic": "Nessun microfono trovato.",
+      "fallback": "La dettatura di Claude non è disponibile ora, quindi viene usata quella del browser.",
+      "claude": {
+        "noLogin": "La dettatura di Claude richiede che questo account abbia l'accesso a Claude.ai in Claude Code.",
+        "denied": "Claude ha rifiutato la dettatura. Accedi di nuovo in Claude Code con /login.",
+        "unavailable": "Impossibile raggiungere la dettatura di Claude. Riprova tra poco.",
+        "failed": "La dettatura di Claude si è fermata. Riprova.",
+        "tooLong": "La dettatura si è fermata dopo 10 minuti."
+      }
     }
   },
   "panels": {

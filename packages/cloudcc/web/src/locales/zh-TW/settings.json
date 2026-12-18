@@ -265,6 +265,15 @@
     "languageAuto": "自動（系統語言）",
     "reset": "重設為預設值",
     "resetDone": "外觀已重設",
-    "savedNote": "儲存在此裝置上。工作階段會以你上次使用的檢視（對話或終端機）開啟。"
+    "savedNote": "儲存在此裝置上。工作階段會以你上次使用的檢視（對話或終端機）開啟。",
+    "dictation": "聽寫",
+    "dictationDesc": "在聊天中點按麥克風時，將你的聲音轉成文字的方式。",
+    "dictationEngines": {
+      "claude": "Claude",
+      "browser": "瀏覽器"
+    },
+    "dictationClaudeNote": "使用 Claude Code 本身的語音聽寫，並透過聊天帳號的 Claude Code 登入，因此你的音訊會傳送給 Anthropic。這不是官方功能，可能會停止運作。無法使用時，會改用瀏覽器的聽寫。",
+    "dictationBrowserNote": "使用瀏覽器的語音辨識（Chrome、Edge 和 Safari 會把音訊傳送給 Google 或 Apple）。Firefox 和桌面應用程式沒有此功能，因此會使用 Claude。",
+    "dictationInsecure": "麥克風只能在安全的網址（https）或執行 CloudCC 的電腦上使用。在這個網址上，聽寫已關閉。"
   }
 }

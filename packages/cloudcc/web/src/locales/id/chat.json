@@ -297,7 +297,17 @@
       "start": "Dikte",
       "stop": "Hentikan dikte",
       "denied": "Akses mikrofon diblokir. Izinkan untuk situs ini agar bisa mendikte.",
-      "error": "Dikte berhenti ({{error}})."
+      "error": "Dikte berhenti ({{error}}).",
+      "finishing": "Menyelesaikan dikte…",
+      "noMic": "Mikrofon tidak ditemukan.",
+      "fallback": "Dikte Claude sedang tidak tersedia, jadi dikte browser yang digunakan.",
+      "claude": {
+        "noLogin": "Dikte Claude memerlukan akun ini masuk ke Claude.ai di Claude Code.",
+        "denied": "Claude menolak dikte. Masuk lagi di Claude Code dengan /login.",
+        "unavailable": "Tidak dapat terhubung ke dikte Claude. Coba lagi sebentar lagi.",
+        "failed": "Dikte Claude berhenti. Coba lagi.",
+        "tooLong": "Dikte berhenti setelah 10 menit."
+      }
     }
   },
   "panels": {

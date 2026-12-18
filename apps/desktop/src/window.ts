@@ -246,10 +246,18 @@ export const showingStart = () => !!win && isStartUrl(win.webContents.getURL());
 
 export function setupSession() {
   const allowed = new Set(['notifications', 'clipboard-sanitized-write', 'clipboard-read', 'fullscreen']);
-  session.defaultSession.setPermissionRequestHandler((wc, permission, done) => {
+  // The microphone, for dictation in the message box: audio only (never the camera or the screen), and only for
+  // the CloudCC origin the window shows. macOS still asks the person once (NSMicrophoneUsageDescription).
+  const audioOnly = (types: readonly string[] | undefined) => !!types?.length && types.every((t) => t === 'audio');
+  session.defaultSession.setPermissionRequestHandler((wc, permission, done, details) => {
+    if (permission === 'media') return done(isEngineUrl(wc.getURL()) && audioOnly((details as { mediaTypes?: string[] }).mediaTypes));
     done(isEngineUrl(wc.getURL()) && allowed.has(permission));
   });
-  session.defaultSession.setPermissionCheckHandler((wc, permission) => !!wc && isEngineUrl(wc.getURL()) && allowed.has(permission));
+  session.defaultSession.setPermissionCheckHandler((wc, permission, _origin, details) => {
+    if (!wc || !isEngineUrl(wc.getURL())) return false;
+    if (permission === 'media') return (details as { mediaType?: string }).mediaType === 'audio';
+    return allowed.has(permission);
+  });
 
   ipcMain.on('cloudcc:focus', (e) => {
     if (isEngineUrl(e.senderFrame?.url ?? '')) showWindow();

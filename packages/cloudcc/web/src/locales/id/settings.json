@@ -265,6 +265,15 @@
     "languageAuto": "Otomatis (bahasa sistem)",
     "reset": "Kembalikan ke default",
     "resetDone": "Tampilan direset",
-    "savedNote": "Disimpan di perangkat ini. Sesi terbuka di tampilan terakhir yang kamu pakai (Chat atau Terminal)."
+    "savedNote": "Disimpan di perangkat ini. Sesi terbuka di tampilan terakhir yang kamu pakai (Chat atau Terminal).",
+    "dictation": "Dikte",
+    "dictationDesc": "Yang mengubah suaramu menjadi teks saat kamu mengetuk mikrofon di chat.",
+    "dictationEngines": {
+      "claude": "Claude",
+      "browser": "Browser"
+    },
+    "dictationClaudeNote": "Memakai dikte suara milik Claude Code dengan login Claude Code dari akun chat, jadi audiomu dikirim ke Anthropic. Ini bukan fitur resmi dan bisa berhenti berfungsi. Jika tidak tersedia, dikte browser yang digunakan.",
+    "dictationBrowserNote": "Memakai pengenalan suara browser (Chrome, Edge, dan Safari mengirim audio ke Google atau Apple). Firefox dan aplikasi desktop tidak memilikinya, jadi memakai Claude.",
+    "dictationInsecure": "Mikrofon hanya berfungsi di alamat aman (https) atau di komputer yang menjalankan CloudCC. Di alamat ini, dikte dimatikan."
   }
 }

@@ -297,7 +297,17 @@
       "start": "Dicter",
       "stop": "Arrêter la dictée",
       "denied": "L'accès au micro est bloqué. Autorisez-le pour ce site pour dicter.",
-      "error": "La dictée s’est arrêtée ({{error}})."
+      "error": "La dictée s’est arrêtée ({{error}}).",
+      "finishing": "Fin de la dictée…",
+      "noMic": "Aucun micro trouvé.",
+      "fallback": "La dictée de Claude n'est pas disponible pour le moment, celle du navigateur est utilisée.",
+      "claude": {
+        "noLogin": "La dictée de Claude a besoin que ce compte soit connecté à Claude.ai dans Claude Code.",
+        "denied": "Claude a refusé la dictée. Reconnectez-vous dans Claude Code avec /login.",
+        "unavailable": "Impossible de joindre la dictée de Claude. Réessayez dans un instant.",
+        "failed": "La dictée de Claude s'est arrêtée. Réessayez.",
+        "tooLong": "La dictée s'est arrêtée après 10 minutes."
+      }
     }
   },
   "panels": {

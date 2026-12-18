@@ -813,3 +813,24 @@ export type EventsClientMessage = {
   endpoint?: string;
 };
 export type EventsServerMessage = { type: 'notify'; notification: AppNotification };
+
+// ---------- dictation ----------
+
+/**
+ * GET /api/dictation?profileId= : whether "Claude" dictation (Claude Code's own speech to text, reached with the
+ * profile's claude.ai login) can be used for this profile. No token or credential ever reaches the browser.
+ */
+export interface DictationStatusResponse { claude: boolean }
+
+/**
+ * /ws/dictation?profileId=&lang= : the browser sends 16 kHz mono 16-bit little-endian PCM as binary frames, then
+ * `{ type: 'stop' }` to finish. The server answers with the text recognised so far (the whole text of this
+ * dictation each time), then `end` once the last words are in.
+ */
+export type DictationClientMessage = { type: 'stop' };
+export type DictationErrorCode = 'noLogin' | 'denied' | 'unavailable' | 'failed' | 'tooLong';
+export type DictationServerMessage =
+  | { type: 'ready' }
+  | { type: 'text'; text: string }
+  | { type: 'error'; code: DictationErrorCode }
+  | { type: 'end' };

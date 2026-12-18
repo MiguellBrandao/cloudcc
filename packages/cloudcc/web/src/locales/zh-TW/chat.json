@@ -297,7 +297,17 @@
       "start": "語音輸入",
       "stop": "停止語音輸入",
       "denied": "麥克風存取已被封鎖。請允許此網站使用麥克風以進行語音輸入。",
-      "error": "語音輸入已停止（{{error}}）。"
+      "error": "語音輸入已停止（{{error}}）。",
+      "finishing": "正在結束聽寫…",
+      "noMic": "找不到麥克風。",
+      "fallback": "目前無法使用 Claude 聽寫，因此改用瀏覽器的聽寫。",
+      "claude": {
+        "noLogin": "Claude 聽寫需要此帳號在 Claude Code 中登入 Claude.ai。",
+        "denied": "Claude 拒絕了這次聽寫。請在 Claude Code 中用 /login 重新登入。",
+        "unavailable": "無法連線到 Claude 聽寫，請稍後再試。",
+        "failed": "Claude 聽寫已停止，請再試一次。",
+        "tooLong": "聽寫在 10 分鐘後停止。"
+      }
     }
   },
   "panels": {

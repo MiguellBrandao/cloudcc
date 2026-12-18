@@ -24,7 +24,8 @@ import { timeAgo } from '../lib/format';
 import { useTranslation, Trans } from 'react-i18next';
 import { LANGUAGES, setLanguage, type LanguageCode } from '../i18n';
 import { detectLanguage } from '../i18n/languages';
-import { getLanguagePref } from '../lib/prefs';
+import { getDictationEngine, getLanguagePref, setDictationEngine, type DictationEngine } from '../lib/prefs';
+import { browserDictationSupported, micCaptureSupported } from '../lib/dictation';
 import { Badge, Button, Card, cx, ErrorNote, Modal, Notice, Spinner, Switch, TextInput, Toast, useDialog } from '../components/ui';
 
 // Labels and descriptions: settings:sections.<k> and settings:descriptions.<k>
@@ -690,10 +691,19 @@ function AppearanceSection({ toast }: { toast: (m: string) => void }) {
   const [lang, setLang] = useState(getLanguagePref);
   const set = (p: Partial<Appearance>) => setA(setAppearance(p));
   const pickLanguage = (code: string) => { setLang(code); void setLanguage(code as 'auto' | LanguageCode); };
+  const [dict, setDict] = useState<DictationEngine>(getDictationEngine);
+  const pickDictation = (e: DictationEngine) => { setDict(e); setDictationEngine(e); };
+  const noMic = !micCaptureSupported() && !browserDictationSupported();
   return (
     <Card className="p-4 min-[900px]:p-5 flex flex-col gap-5">
       <SettingRow title={t('appearance.language')} desc={t('appearance.languageDesc')}>
         <LanguagePicker value={lang} onChange={pickLanguage} label={t('appearance.language')} auto={t('appearance.languageAuto')} />
+      </SettingRow>
+
+      <SettingRow title={t('appearance.dictation')} desc={t('appearance.dictationDesc')}>
+        <Choice label={t('appearance.dictation')} value={dict} onChange={pickDictation}
+          options={(['claude', 'browser'] as const).map((value) => ({ value, label: t(`appearance.dictationEngines.${value}`) }))} />
+        <p className="text-[12.5px] text-muted m-0 max-w-[640px]">{noMic ? t('appearance.dictationInsecure') : t(dict === 'claude' ? 'appearance.dictationClaudeNote' : 'appearance.dictationBrowserNote')}</p>
       </SettingRow>
 
       <SettingRow title={t('appearance.theme')} desc={t('appearance.themeDesc')}>

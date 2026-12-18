@@ -297,7 +297,17 @@
       "start": "Dictar",
       "stop": "Detener el dictado",
       "denied": "El acceso al micrófono está bloqueado. Permítelo para este sitio para dictar.",
-      "error": "El dictado se detuvo ({{error}})."
+      "error": "El dictado se detuvo ({{error}}).",
+      "finishing": "Terminando el dictado…",
+      "noMic": "No se encontró ningún micrófono.",
+      "fallback": "El dictado de Claude no está disponible ahora, así que se usa el del navegador.",
+      "claude": {
+        "noLogin": "El dictado de Claude necesita esta cuenta con sesión iniciada en Claude.ai en Claude Code.",
+        "denied": "Claude rechazó el dictado. Vuelve a iniciar sesión en Claude Code con /login.",
+        "unavailable": "No se pudo conectar con el dictado de Claude. Inténtalo de nuevo en un momento.",
+        "failed": "El dictado de Claude se detuvo. Inténtalo de nuevo.",
+        "tooLong": "El dictado se detuvo tras 10 minutos."
+      }
     }
   },
   "panels": {

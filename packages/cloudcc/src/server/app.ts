@@ -38,6 +38,7 @@ import {
   syncProfiles,
 } from './indexer.js';
 import { readTranscript } from './transcript.js';
+import { dictationStatus, handleDictationSocket } from './dictation.js';
 import { sessionAgents } from './agents.js';
 import * as files from './files.js';
 import * as git from './git.js';
@@ -472,6 +473,7 @@ export function createApp() {
     if (!cwd || !fs.existsSync(cwd)) throw new HttpError(404, 'Folder not found', 'folderNotFound');
     return { profileId, cwd };
   };
+  app.get('/api/dictation', async (c) => c.json(await dictationStatus(c.req.query('profileId') ?? '')));
   app.get('/api/usage', async (c) => c.json(await insight.allUsage(c.req.query('fresh') === '1')));
   app.get('/api/mcp', async (c) => {
     const t = insightTarget(c);
@@ -844,7 +846,7 @@ export function createServer() {
     const cookies = auth.parseCookies(req.headers.cookie);
     const s = auth.sessionFromCookie(cookies[auth.COOKIE]);
     const okOrigin = originOk(req.headers.origin, req.headers.host, req.headers['x-forwarded-host'] as string | undefined);
-    if (!s || !okOrigin || !['/ws/chat', '/ws/terminal', '/ws/events'].includes(url.pathname)) {
+    if (!s || !okOrigin || !['/ws/chat', '/ws/terminal', '/ws/events', '/ws/dictation'].includes(url.pathname)) {
       socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
       socket.destroy();
       return;
@@ -852,6 +854,7 @@ export function createServer() {
     wss.handleUpgrade(req, socket, head, (ws) => {
       if (url.pathname === '/ws/chat') return handleChatSocket(ws);
       if (url.pathname === '/ws/events') return handleEventsSocket(ws, s.id);
+      if (url.pathname === '/ws/dictation') return handleDictationSocket(ws, s.id, url.searchParams.get('profileId') ?? '', url.searchParams.get('lang'));
       terminals.attachTerminal(ws, url.searchParams.get('id') ?? '');
     });
   });

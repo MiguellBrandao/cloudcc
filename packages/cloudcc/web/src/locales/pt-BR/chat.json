@@ -297,7 +297,17 @@
       "start": "Ditar",
       "stop": "Parar o ditado",
       "denied": "O acesso ao microfone está bloqueado. Permita para este site para ditar.",
-      "error": "O ditado parou ({{error}})."
+      "error": "O ditado parou ({{error}}).",
+      "finishing": "Finalizando o ditado…",
+      "noMic": "Nenhum microfone encontrado.",
+      "fallback": "O ditado do Claude não está disponível agora, então o do navegador é usado.",
+      "claude": {
+        "noLogin": "O ditado do Claude precisa que esta conta esteja conectada ao Claude.ai no Claude Code.",
+        "denied": "O Claude recusou o ditado. Entre de novo no Claude Code com /login.",
+        "unavailable": "Não foi possível conectar ao ditado do Claude. Tente de novo em instantes.",
+        "failed": "O ditado do Claude parou. Tente de novo.",
+        "tooLong": "O ditado parou depois de 10 minutos."
+      }
     }
   },
   "panels": {

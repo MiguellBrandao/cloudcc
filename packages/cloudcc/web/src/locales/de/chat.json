@@ -297,7 +297,17 @@
       "start": "Diktieren",
       "stop": "Diktat beenden",
       "denied": "Der Mikrofonzugriff ist blockiert. Erlaube ihn für diese Seite, um zu diktieren.",
-      "error": "Das Diktat wurde beendet ({{error}})."
+      "error": "Das Diktat wurde beendet ({{error}}).",
+      "finishing": "Diktat wird abgeschlossen…",
+      "noMic": "Kein Mikrofon gefunden.",
+      "fallback": "Das Diktat von Claude ist gerade nicht verfügbar, daher wird das des Browsers verwendet.",
+      "claude": {
+        "noLogin": "Das Diktat von Claude braucht dieses Konto in Claude Code bei Claude.ai angemeldet.",
+        "denied": "Claude hat das Diktat abgelehnt. Melde dich in Claude Code mit /login neu an.",
+        "unavailable": "Das Diktat von Claude ist nicht erreichbar. Versuch es gleich noch einmal.",
+        "failed": "Das Diktat von Claude wurde beendet. Versuch es noch einmal.",
+        "tooLong": "Das Diktat wurde nach 10 Minuten beendet."
+      }
     }
   },
   "panels": {

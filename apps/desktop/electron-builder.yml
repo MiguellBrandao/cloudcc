@@ -46,6 +46,7 @@ mac:
   entitlementsInherit: build/entitlements.mac.plist
   extendInfo:
     NSHumanReadableCopyright: Copyright © 2026 Miguel Brandão
+    NSMicrophoneUsageDescription: CloudCC uses the microphone only while you dictate a message.
 dmg:
   sign: false
 

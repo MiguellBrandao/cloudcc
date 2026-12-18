@@ -265,6 +265,15 @@
     "languageAuto": "自動 (システムの言語)",
     "reset": "デフォルトに戻す",
     "resetDone": "外観をリセットしました",
-    "savedNote": "このデバイスに保存されます。セッションは最後に使った表示 (チャットまたはターミナル) で開きます。"
+    "savedNote": "このデバイスに保存されます。セッションは最後に使った表示 (チャットまたはターミナル) で開きます。",
+    "dictation": "音声入力",
+    "dictationDesc": "チャットでマイクをタップしたときに、声をテキストに変換する方法。",
+    "dictationEngines": {
+      "claude": "Claude",
+      "browser": "ブラウザ"
+    },
+    "dictationClaudeNote": "Claude Code 自身の音声入力を、チャットのアカウントの Claude Code ログインで使います。音声は Anthropic に送られます。公式の機能ではないため、使えなくなることがあります。使えないときはブラウザの音声入力を使います。",
+    "dictationBrowserNote": "ブラウザの音声認識を使います（Chrome、Edge、Safari は音声を Google または Apple に送ります）。Firefox とデスクトップアプリにはないため、Claude を使います。",
+    "dictationInsecure": "マイクは安全なアドレス（https）か、CloudCC を実行しているコンピュータでのみ使えます。このアドレスでは音声入力はオフです。"
   }
 }

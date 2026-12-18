@@ -265,6 +265,15 @@
     "languageAuto": "Automatique (langue du système)",
     "reset": "Rétablir les valeurs par défaut",
     "resetDone": "Apparence réinitialisée",
-    "savedNote": "Enregistré sur cet appareil. Les sessions s'ouvrent sur la dernière vue utilisée (Chat ou Terminal)."
+    "savedNote": "Enregistré sur cet appareil. Les sessions s'ouvrent sur la dernière vue utilisée (Chat ou Terminal).",
+    "dictation": "Dictée",
+    "dictationDesc": "Ce qui transforme votre voix en texte quand vous touchez le micro dans un chat.",
+    "dictationEngines": {
+      "claude": "Claude",
+      "browser": "Navigateur"
+    },
+    "dictationClaudeNote": "Utilise la dictée vocale de Claude Code avec la connexion Claude Code du compte du chat : l'audio est envoyé à Anthropic. Ce n'est pas une fonction officielle et elle peut cesser de marcher. Quand elle n'est pas disponible, la dictée du navigateur est utilisée.",
+    "dictationBrowserNote": "Utilise la reconnaissance vocale du navigateur (Chrome, Edge et Safari envoient l'audio à Google ou Apple). Firefox et l'app de bureau n'en ont pas, ils utilisent donc Claude.",
+    "dictationInsecure": "Le micro ne fonctionne que sur une adresse sécurisée (https) ou sur l'ordinateur qui exécute CloudCC. Sur cette adresse, la dictée est désactivée."
   }
 }

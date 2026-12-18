@@ -265,6 +265,15 @@
     "languageAuto": "자동 (시스템 언어)",
     "reset": "기본값으로 재설정",
     "resetDone": "화면 표시 재설정됨",
-    "savedNote": "이 기기에 저장돼요. 세션은 마지막으로 사용한 보기(채팅 또는 터미널)로 열려요."
+    "savedNote": "이 기기에 저장돼요. 세션은 마지막으로 사용한 보기(채팅 또는 터미널)로 열려요.",
+    "dictation": "받아쓰기",
+    "dictationDesc": "채팅에서 마이크를 탭할 때 음성을 텍스트로 바꾸는 방식입니다.",
+    "dictationEngines": {
+      "claude": "Claude",
+      "browser": "브라우저"
+    },
+    "dictationClaudeNote": "채팅 계정의 Claude Code 로그인으로 Claude Code 자체의 음성 받아쓰기를 사용하므로 오디오가 Anthropic으로 전송됩니다. 공식 기능이 아니어서 작동하지 않게 될 수 있습니다. 사용할 수 없을 때는 브라우저의 받아쓰기를 사용합니다.",
+    "dictationBrowserNote": "브라우저의 음성 인식을 사용합니다(Chrome, Edge, Safari는 오디오를 Google 또는 Apple로 보냅니다). Firefox와 데스크톱 앱에는 없어서 Claude를 사용합니다.",
+    "dictationInsecure": "마이크는 보안 주소(https)나 CloudCC를 실행하는 컴퓨터에서만 작동합니다. 이 주소에서는 받아쓰기가 꺼져 있습니다."
   }
 }

@@ -20,6 +20,15 @@ export function setLanguagePref(code: string) {
   else localStorage.setItem('cloudcc.language', code);
 }
 
+// ---- dictation: 'claude' (Claude Code's speech to text, through the chat account's login) or 'browser' ----
+export type DictationEngine = 'claude' | 'browser';
+export function getDictationEngine(): DictationEngine {
+  return localStorage.getItem('cloudcc.dictation') === 'browser' ? 'browser' : 'claude';
+}
+export function setDictationEngine(e: DictationEngine) {
+  localStorage.setItem('cloudcc.dictation', e);
+}
+
 interface ChatPrefs { model?: string; effort?: string; effortChosen?: boolean; mode?: string; ultracode?: boolean }
 export const DEFAULT_EFFORT = 'medium';
 

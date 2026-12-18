@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowUp, Bot, Check, ChevronDown, File as FileIcon, Hand, Image as ImageIcon, ListTodo, Mic, Paperclip, Pencil, Square, SquareSlash, X, Zap,
+  ArrowUp, Bot, Check, ChevronDown, File as FileIcon, Hand, Image as ImageIcon, ListTodo, Loader2, Mic, Paperclip, Pencil, Square, SquareSlash, X, Zap,
 } from 'lucide-react';
 import type { Attachment, ChatMessage, CommandInfo, EffortLevel, FileEntry, MetaResponse, PermissionMode } from '@shared/api';
 import { api, qs } from '../../lib/api';
@@ -14,7 +14,7 @@ import { AgentMapPanel, useAgentActivity } from './AgentMap';
 import { InstructionsBox, McpBox, SlashCommandsBox, StatusBox, mergeCommands } from './Panels';
 import { EffortSlider, ModelMenu, effortLabel, modelLabelFor } from './ModelMenu';
 import { Trans, useTranslation } from 'react-i18next';
-import { dictationSupported, useDictation } from '../../lib/dictation';
+import { useDictation } from '../../lib/dictation';
 import i18n from '../../i18n';
 
 export const MODE_ORDER: PermissionMode[] = ['auto', 'plan', 'acceptEdits', 'default'];
@@ -163,8 +163,8 @@ export function Composer(p: ComposerProps) {
   };
 
   const cycle = () => p.onMode(MODE_ORDER[(MODE_ORDER.indexOf(p.mode) + 1) % MODE_ORDER.length]);
-  const dictation = useDictation(setText);
-  const canDictate = dictationSupported();
+  const dictation = useDictation(setText, p.profileId);
+  const canDictate = dictation.available;
   // A typed "/…" is replaced; text written before opening the menu with the button is kept.
   const dropSlash = () => { if (menuQ === null) setText(''); };
   const runLocal = (k: LocalAction) => {
@@ -324,16 +324,23 @@ export function Composer(p: ComposerProps) {
     </button>
   );
   const micBtn = canDictate && (
-    <button type="button" onClick={() => (dictation.listening ? dictation.stop() : dictation.start(text))} aria-pressed={dictation.listening}
-      aria-label={tr(dictation.listening ? 'composer.mic.stop' : 'composer.mic.start')} title={tr(dictation.listening ? 'composer.mic.stop' : 'composer.mic.start')}
+    <button type="button" onClick={() => (dictation.listening ? dictation.stop() : dictation.start(text))} aria-pressed={dictation.listening} disabled={dictation.finishing}
+      aria-label={tr(dictation.finishing ? 'composer.mic.finishing' : dictation.listening ? 'composer.mic.stop' : 'composer.mic.start')}
+      title={tr(dictation.finishing ? 'composer.mic.finishing' : dictation.listening ? 'composer.mic.stop' : 'composer.mic.start')}
       className={cx('shrink-0 inline-flex items-center justify-center border-0', mobile ? 'w-10 h-10 rounded-full' : 'w-9 h-9 rounded-lg',
-        dictation.listening ? 'bg-danger-bg text-danger animate-pulse' : 'bg-transparent text-soft hover:text-fg hover:bg-hover')}>
-      <Mic size={mobile ? 19 : 17} />
+        dictation.finishing ? 'bg-raised text-muted' : dictation.listening ? 'bg-danger-bg text-danger animate-pulse' : 'bg-transparent text-soft hover:text-fg hover:bg-hover')}>
+      {dictation.finishing ? <Loader2 size={mobile ? 18 : 16} className="animate-spin" /> : <Mic size={mobile ? 19 : 17} />}
     </button>
   );
-  const dictationNote = dictation.error && (
-    <div role="status" className="flex items-center gap-2 text-[12.5px] text-del">
-      <span className="flex-1">{dictation.error === 'not-allowed' || dictation.error === 'service-not-allowed' ? tr('composer.mic.denied') : tr('composer.mic.error', { error: dictation.error })}</span>
+  const dictationError = (e: string) => {
+    if (e === 'not-allowed' || e === 'service-not-allowed') return tr('composer.mic.denied');
+    if (e === 'no-mic') return tr('composer.mic.noMic');
+    if (e.startsWith('claude.')) return tr(`composer.mic.claude.${e.slice(7)}`, { defaultValue: tr('composer.mic.claude.failed') });
+    return tr('composer.mic.error', { error: e });
+  };
+  const dictationNote = (dictation.error || dictation.note) && (
+    <div role="status" className={cx('flex items-center gap-2 text-[12.5px]', dictation.error ? 'text-del' : 'text-muted')}>
+      <span className="flex-1">{dictation.error ? dictationError(dictation.error) : tr('composer.mic.fallback')}</span>
       <button type="button" onClick={dictation.clearError} className="border-0 bg-transparent text-muted hover:text-fg p-0"><X size={13} /></button>
     </div>
   );
