@@ -159,7 +159,9 @@
     "rename": "{{name}} 이름 바꾸기",
     "remove": "{{name}} 제거",
     "addAnother": "패스키 하나 더 추가",
-    "add": "패스키 추가"
+    "add": "패스키 추가",
+    "desktopNote": "앱에서는 패스키를 만들 수 없습니다. 브라우저에서 {{address}}에 패스키를 추가한 뒤, 여기서 패스키로 로그인을 사용하세요.",
+    "openInBrowser": "브라우저에서 열기"
   },
   "profiles": {
     "title": "Claude 프로필",

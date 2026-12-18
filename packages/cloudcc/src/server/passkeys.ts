@@ -161,3 +161,46 @@ export async function verifyLogin(origin: string | undefined, challengeId: strin
   });
   return true;
 }
+
+// ---- signing in to the desktop app with a passkey from the system browser ----
+//
+// Electron cannot use the system's passkeys (Touch ID / iCloud Keychain, Windows Hello, phones): it has no WebAuthn
+// UI, so navigator.credentials.get never settles. The desktop app hands the ceremony to the default browser instead,
+// as native apps do with OAuth (RFC 8252, loopback redirect with PKCE):
+//   1. The app keeps a random verifier and opens <origin>/desktop-passkey with sha256(verifier) (the code challenge),
+//      a state value and the port of a one-shot listener on 127.0.0.1.
+//   2. The browser signs in with a passkey there. The server returns a one-time code bound to the code challenge and
+//      the page sends it to http://127.0.0.1:<port> on the same computer. The browser gets no session.
+//   3. The app's page exchanges code + verifier for its own session cookie.
+// A code is single-use, lives two minutes and is useless without the verifier, which never leaves the app; a link
+// someone else crafted only sends the code to the loopback of the computer that opened it.
+
+const DESKTOP_CODE_TTL_MS = 2 * 60 * 1000;
+const desktopCodes = new Map<string, { challenge: string; expires: number }>();
+const B64URL_SHA256 = /^[A-Za-z0-9_-]{43}$/;
+
+export const validCodeChallenge = (c: unknown): c is string => typeof c === 'string' && B64URL_SHA256.test(c);
+
+/** After a verified passkey sign-in in the browser: a one-time code for the desktop app that made `codeChallenge`. */
+export function desktopCode(codeChallenge: string) {
+  if (!validCodeChallenge(codeChallenge)) throw new HttpError(400, 'Invalid request from the CloudCC app', 'desktopPasskeyRequest');
+  const now = Date.now();
+  for (const [k, v] of desktopCodes) if (v.expires < now) desktopCodes.delete(k);
+  const code = crypto.randomBytes(32).toString('base64url');
+  desktopCodes.set(hashCode(code), { challenge: codeChallenge, expires: now + DESKTOP_CODE_TTL_MS });
+  return code;
+}
+
+/** The app's half: true once, for a fresh code and the verifier whose hash made it. */
+export function takeDesktopCode(code: unknown, verifier: unknown): boolean {
+  if (typeof code !== 'string' || typeof verifier !== 'string' || code.length > 200 || verifier.length > 200) return false;
+  const key = hashCode(code);
+  const rec = desktopCodes.get(key);
+  desktopCodes.delete(key);
+  if (!rec || rec.expires < Date.now()) return false;
+  const got = Buffer.from(crypto.createHash('sha256').update(verifier).digest('base64url'));
+  const want = Buffer.from(rec.challenge);
+  return got.length === want.length && crypto.timingSafeEqual(got, want);
+}
+
+const hashCode = (code: string) => crypto.createHash('sha256').update(code).digest('base64url');

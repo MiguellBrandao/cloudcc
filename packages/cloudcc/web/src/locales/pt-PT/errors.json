@@ -115,7 +115,9 @@
     "projectHasChats": "Este projeto tem conversas, por isso fica na lista.",
     "notSavedProject": "Este projeto vem das tuas conversas do Claude Code, por isso fica na lista.",
     "gitMissing": "O Git não está instalado neste computador.",
-    "projectsDirInvalid": "Escreve o caminho completo de uma pasta, como ~/Projects."
+    "projectsDirInvalid": "Escreve o caminho completo de uma pasta, como ~/Projects.",
+    "desktopPasskeyRequest": "Pedido inválido da app CloudCC.",
+    "desktopPasskeyCode": "Este início de sessão expirou ou já foi usado. Tenta novamente a partir da app."
   },
   "chatGone": "Esta conversa foi fechada por um reinício do CloudCC.",
   "network": "Não foi possível contactar o CloudCC. Verifica a tua ligação."

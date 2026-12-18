@@ -159,7 +159,9 @@
     "rename": "重新命名 {{name}}",
     "remove": "移除 {{name}}",
     "addAnother": "新增另一個通行密鑰",
-    "add": "新增通行密鑰"
+    "add": "新增通行密鑰",
+    "desktopNote": "App 無法建立通行密鑰。請在瀏覽器中於 {{address}} 新增，然後在這裡用「使用通行密鑰登入」。",
+    "openInBrowser": "在瀏覽器中開啟"
   },
   "profiles": {
     "title": "Claude 設定檔",

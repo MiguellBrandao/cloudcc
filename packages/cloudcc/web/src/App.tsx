@@ -13,6 +13,7 @@ import { DesktopBanner } from './components/DesktopBanner';
 import { ErrorNote, Loading, LogoMark } from './components/ui';
 import { SetupPage } from './pages/Setup';
 import { LoginPage } from './pages/Login';
+import { DesktopPasskeyPage } from './pages/DesktopPasskey';
 import { HomePage } from './pages/Home';
 import { ChatsPage, ProjectsPage, RunningPage } from './pages/Lists';
 import { ProjectPage } from './pages/ProjectPage';
@@ -54,6 +55,8 @@ export function App() {
   if (!status) return <Loading label={t('status.connecting')} />;
 
   const path = location.pathname;
+  // Opened in the system browser by the desktop app; it works signed in or not.
+  if (path === '/desktop-passkey') return <DesktopPasskeyPage status={status} />;
   if (!status.setupComplete && !path.startsWith('/setup')) return <Navigate to={'/setup' + location.search} replace />;
   if (status.setupComplete && !status.authenticated && path !== '/login') return <Navigate to="/login" replace />;
 

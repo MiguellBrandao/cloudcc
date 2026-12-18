@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { Eye, EyeOff, Fingerprint, ShieldCheck } from 'lucide-react';
+import { ExternalLink, Eye, EyeOff, Fingerprint, ShieldCheck } from 'lucide-react';
 import type { LoginResponse } from '@shared/api';
 import { api, errMsg } from '../lib/api';
 import { Button, ErrorNote, Logo, TextInput } from '../components/ui';
-import { passkeySupport, signInWithPasskey } from '../lib/passkey';
+import { cancelDesktopSignIn, desktopPasskeys, PasskeyCancelled, passkeySupport, signInWithPasskey } from '../lib/passkey';
 import { useTranslation } from 'react-i18next';
 
 export function LoginPage({ onLoggedIn, passkey }: { onLoggedIn: () => Promise<void>; passkey: boolean }) {
-  const { t } = useTranslation('auth');
+  const { t } = useTranslation(['auth', 'common']);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
@@ -20,7 +20,7 @@ export function LoginPage({ onLoggedIn, passkey }: { onLoggedIn: () => Promise<v
 
   const passkeyLogin = async () => {
     setPkBusy(true); setError(null);
-    try { await signInWithPasskey(); await onLoggedIn(); } catch (err) { setError(errMsg(err)); } finally { setPkBusy(false); }
+    try { await signInWithPasskey(); await onLoggedIn(); } catch (err) { if (!(err instanceof PasskeyCancelled)) setError(errMsg(err)); } finally { setPkBusy(false); }
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -59,6 +59,13 @@ export function LoginPage({ onLoggedIn, passkey }: { onLoggedIn: () => Promise<v
           <>
             <div className="flex items-center gap-3 text-[12px] text-dim"><span className="flex-1 h-px bg-line" />{t('login.or')}<span className="flex-1 h-px bg-line" /></div>
             <Button variant="secondary" size="lg" loading={pkBusy} onClick={passkeyLogin}><Fingerprint size={17} />{t('login.passkey')}</Button>
+            {pkBusy && desktopPasskeys() && (
+              <div className="flex items-start gap-3 rounded-xl border border-line2 bg-surface px-4 py-3 text-[13.5px] text-muted" role="status">
+                <ExternalLink size={16} className="mt-0.5 shrink-0 text-accent" />
+                <span className="flex-1">{t('passkeyDesktop.waiting')}</span>
+                <button type="button" className="text-fg underline bg-transparent border-0 p-0 text-[13.5px]" onClick={cancelDesktopSignIn}>{t('common:actions.cancel')}</button>
+              </div>
+            )}
           </>
         )}
         {needTotp && <button type="button" className="text-muted text-[14px] underline bg-transparent border-0" onClick={() => { setNeedTotp(false); setCode(''); }}>{t('login.differentAccount')}</button>}

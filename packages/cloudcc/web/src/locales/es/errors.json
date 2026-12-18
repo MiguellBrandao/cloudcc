@@ -115,7 +115,9 @@
     "projectHasChats": "Este proyecto tiene chats, así que se queda en la lista.",
     "notSavedProject": "Este proyecto viene de tus chats de Claude Code, así que se queda en la lista.",
     "gitMissing": "Git no está instalado en este ordenador.",
-    "projectsDirInvalid": "Escribe la ruta completa de una carpeta, como ~/Projects."
+    "projectsDirInvalid": "Escribe la ruta completa de una carpeta, como ~/Projects.",
+    "desktopPasskeyRequest": "Solicitud no válida de la app CloudCC.",
+    "desktopPasskeyCode": "Ese inicio de sesión caducó o ya se usó. Inténtalo de nuevo desde la app."
   },
   "chatGone": "Este chat se cerró por un reinicio de CloudCC.",
   "network": "No se pudo conectar con CloudCC. Comprueba tu conexión."

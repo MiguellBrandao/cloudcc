@@ -159,7 +159,9 @@
     "rename": "{{name}} の名前を変更",
     "remove": "{{name}} を削除",
     "addAnother": "別のパスキーを追加",
-    "add": "パスキーを追加"
+    "add": "パスキーを追加",
+    "desktopNote": "アプリではパスキーを作成できません。ブラウザで {{address}} を開いて追加し、ここでは「パスキーでサインイン」で使ってください。",
+    "openInBrowser": "ブラウザで開く"
   },
   "profiles": {
     "title": "Claude プロファイル",

@@ -163,6 +163,7 @@ export type ErrorCode =
   | 'setupComplete' | 'setupLink' | 'usernameFormat' | 'passwordWeak' | 'loginLocked' | 'loginInvalid'
   | 'passkeyUnknown' | 'currentPasswordWrong' | 'newPasswordWeak' | 'totpWrong' | 'wrongPassword'
   | 'passkeyExpired' | 'passkeyHttps' | 'passkeyVerifyFailed' | 'passkeyNameNeeded' | 'passkeyNotFound' | 'noAccount'
+  | 'desktopPasskeyRequest' | 'desktopPasskeyCode'
   // profiles, projects, chats
   | 'unknownProfile' | 'keepOneProfile' | 'unknownProject' | 'sessionNotFound' | 'folderNotFound'
   | 'chatBusyInCli' | 'chooseFile' | 'fileTooLarge25' | 'imageTooLarge'

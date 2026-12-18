@@ -115,7 +115,9 @@
     "projectHasChats": "このプロジェクトにはチャットがあるため、一覧に残ります。",
     "notSavedProject": "このプロジェクトは Claude Code のチャットから来ているため、一覧に残ります。",
     "gitMissing": "このコンピュータに Git がインストールされていません。",
-    "projectsDirInvalid": "~/Projects のように、フォルダのフルパスを入力してください。"
+    "projectsDirInvalid": "~/Projects のように、フォルダのフルパスを入力してください。",
+    "desktopPasskeyRequest": "CloudCC アプリからのリクエストが無効です。",
+    "desktopPasskeyCode": "このサインインは期限切れか、すでに使用されています。アプリからもう一度お試しください。"
   },
   "chatGone": "このチャットは CloudCC の再起動で閉じられました。",
   "network": "CloudCC に接続できませんでした。接続を確認してください。"

@@ -1,7 +1,7 @@
 // The only bridge between the web app and the desktop app. It runs sandboxed, with context isolation, and exposes
-// two calls: bring the window forward (used when a notification is clicked) and the status screen's buttons. The
-// app's own start screen (a local file) also gets the calls that choose what to connect to; the main process checks
-// the sender of every call again.
+// a few calls: bring the window forward (used when a notification is clicked), the status screen's buttons, and
+// passkeys through the system browser. The app's own start screen (a local file) also gets the calls that choose
+// what to connect to; the main process checks the sender of every call again.
 import { contextBridge, ipcRenderer, webFrame } from 'electron';
 
 contextBridge.exposeInMainWorld('cloudccDesktop', {
@@ -9,6 +9,10 @@ contextBridge.exposeInMainWorld('cloudccDesktop', {
   platform: process.platform,
   focus: () => ipcRenderer.send('cloudcc:focus'),
   action: (name: string) => ipcRenderer.send('cloudcc:action', name),
+  // Passkeys run in the system browser (see passkey.ts): resolves with a one-time code and its verifier.
+  passkeySignIn: () => ipcRenderer.invoke('cloudcc:passkey:start'),
+  cancelPasskeySignIn: () => ipcRenderer.send('cloudcc:passkey:cancel'),
+  openInBrowser: (path: string) => ipcRenderer.invoke('cloudcc:open-in-browser', path),
 });
 
 if (location.protocol === 'file:') {

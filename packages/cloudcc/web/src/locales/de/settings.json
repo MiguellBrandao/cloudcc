@@ -159,7 +159,9 @@
     "rename": "{{name}} umbenennen",
     "remove": "{{name}} entfernen",
     "addAnother": "Weiteren Passkey hinzufügen",
-    "add": "Passkey hinzufügen"
+    "add": "Passkey hinzufügen",
+    "desktopNote": "Die App kann keine Passkeys erstellen. Füge einen in deinem Browser unter {{address}} hinzu und nutze ihn dann hier mit Mit Passkey anmelden.",
+    "openInBrowser": "Im Browser öffnen"
   },
   "profiles": {
     "title": "Claude-Profile",
