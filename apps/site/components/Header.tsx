@@ -23,7 +23,7 @@ export function Header({ locale, path, t }: { locale: Locale; path: string; t: D
   ];
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-ink/85 backdrop-blur">
-      <div className="mx-auto flex max-w-[1200px] items-center gap-6 px-6 py-3.5 max-md:gap-2.5 max-md:px-4">
+      <div className="mx-auto flex max-w-[1280px] items-center gap-6 px-6 py-3.5 max-md:gap-2.5 max-md:px-4">
         <Logo href={home} />
         <nav className="hidden flex-1 gap-6 text-sm md:flex" aria-label={t.main}>
           {links.map((l) => (

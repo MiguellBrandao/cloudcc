@@ -7,7 +7,7 @@ import { Logo } from './Logo';
 export function Footer({ locale, path, t }: { locale: Locale; path: string; t: Dict }) {
   return (
     <footer className="border-t border-line">
-      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-5 px-6 py-7 text-sm text-faint">
+      <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-5 px-6 py-7 text-sm text-faint">
         <div className="flex flex-wrap items-center gap-4">
           <Logo size={24} href={localePath(locale, '/')} />
           <span>{t.footer.legal}</span>

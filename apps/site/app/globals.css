@@ -72,3 +72,16 @@ html:lang(ja) body, html:lang(zh-TW) body { line-break: strict; }
 @media (prefers-reduced-motion: reduce) {
   .cc-flow { animation: none; left: calc(50% - 3px); }
 }
+
+/* Home page: sections rise in gently as they scroll into view (scroll-driven, no JS; skipped without support). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes cc-rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+    .cc-reveal { animation: cc-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
+  }
+}
+
+/* Very wide monitors (2560, 3440…): scale the whole site up a step, so the content keeps its proportions
+   instead of turning into a narrow column between two empty bands. */
+@media (min-width: 2200px) { html { zoom: 1.2; } }
+@media (min-width: 2900px) { html { zoom: 1.4; } }

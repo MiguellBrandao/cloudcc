@@ -1,78 +1,27 @@
 import Link from 'next/link';
-import { BookOpen, Folder, Lock, Star } from 'lucide-react';
+import { BookOpen, Star } from 'lucide-react';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
 import { DownloadButton } from '@/components/DownloadButton';
-import { HomeCta } from '@/components/HomeCta';
-import { HomeFeatures } from '@/components/HomeFeatures';
-import { HomeRemote } from '@/components/HomeRemote';
+import { HomeAccess } from '@/components/HomeAccess';
+import { HomeClosing } from '@/components/HomeClosing';
+import { HomeShowcase } from '@/components/HomeShowcase';
+import { HomeSteps } from '@/components/HomeSteps';
+import { HomeStory } from '@/components/HomeStory';
 import { InstallBox } from '@/components/InstallBox';
 import { GITHUB, type Locale, localePath } from '@/i18n/config';
 import { getDict } from '@/i18n';
 import { DESKTOP_RELEASED } from '@/lib/download';
 
-function Eyebrow({ children }: { children: React.ReactNode }) {
-  return <div className="font-mono text-[13px] text-accent">{children}</div>;
-}
-
-function H2({ children }: { children: React.ReactNode }) {
-  return <h2 className="m-0 font-display text-[clamp(34px,5vw,52px)] font-bold leading-[1.05] tracking-[-0.03em]">{children}</h2>;
-}
-
 export function HomePage({ locale }: { locale: Locale }) {
   const t = getDict(locale);
   const docsHref = localePath(locale, '/docs/');
-  const steps = [
-    {
-      title: t.how.run.title,
-      body: t.how.run.body,
-      term: (
-        <>
-          <span className="text-dim">$</span> <span className="text-fg">npx cloudcc</span>
-          <br />
-          <span className="text-ok">✓</span> {t.how.run.found}
-          <br />
-          <span className="text-ok">✓</span> {t.how.run.listening}
-          <br />
-          <span className="text-accent">→</span> {t.how.run.opening}
-        </>
-      ),
-    },
-    {
-      title: t.how.setup.title,
-      body: t.how.setup.body,
-      term: (
-        <>
-          localhost:4317/setup
-          <br />
-          <span className="text-ok">✓</span> {t.how.setup.account}
-          <br />
-          <span className="text-ok">✓</span> {t.how.setup.github}
-          <br />
-          <span className="text-faint">–</span> {t.how.setup.twoFactor}
-        </>
-      ),
-    },
-    {
-      title: t.how.always.title,
-      body: t.how.always.body,
-      term: (
-        <>
-          <span className="text-ok">✓</span> launchd · Task Scheduler · systemd
-          <br />
-          <span className="text-ok">✓</span> {t.how.always.login}
-          <br />
-          <span className="text-ok">✓</span> https://claude.yourdomain.com
-        </>
-      ),
-    },
-  ];
   return (
     <div className="min-h-screen bg-ink text-fg">
       <Header locale={locale} path="/" t={t.nav} />
 
       {/* HERO */}
-      <section className="mx-auto flex max-w-[1200px] flex-col items-center gap-7 px-6 pb-[72px] pt-[clamp(64px,10vw,104px)] text-center">
+      <section className="mx-auto flex max-w-[1200px] flex-col items-center gap-7 px-6 pb-[clamp(56px,7vw,80px)] pt-[clamp(64px,10vw,104px)] text-center">
         <div className="inline-flex items-center gap-2 rounded-full border border-[#26292e] px-3.5 py-1.5 font-mono text-[13px] text-muted">
           {t.hero.badge}
         </div>
@@ -103,90 +52,11 @@ export function HomePage({ locale }: { locale: Locale }) {
         </div>
       </section>
 
-      {/* PRODUCT SHOT */}
-      <section className="mx-auto max-w-[1200px] px-6 pb-28">
-        <div className="overflow-hidden rounded-2xl border border-[#26292e] bg-panel shadow-[0_40px_120px_rgba(240,136,62,0.10)]">
-          <div className="flex items-center gap-2 border-b border-line px-4 py-3.5">
-            <span className="h-[11px] w-[11px] rounded-full bg-[#33373d]" />
-            <span className="h-[11px] w-[11px] rounded-full bg-[#33373d]" />
-            <span className="h-[11px] w-[11px] rounded-full bg-[#33373d]" />
-            <span className="ml-3 inline-flex items-center gap-1.5 font-mono text-xs text-faint">
-              <Lock size={12} aria-hidden="true" /> claude.yourdomain.com
-            </span>
-          </div>
-          <div className="flex min-h-[440px] flex-wrap">
-            <div className="hidden flex-[0_0_240px] flex-col gap-1 border-r border-line p-4 text-[13px] md:flex">
-              <div className="px-2 py-1.5 text-[11px] uppercase tracking-[.08em] text-faint">{t.mock.projects}</div>
-              <div className="flex items-center gap-2 rounded-lg bg-raised px-2.5 py-2">
-                <Folder size={14} className="text-faint" aria-hidden="true" /> acme-store
-              </div>
-              <div className="flex items-center gap-2 px-2.5 py-2 text-muted">
-                <Folder size={14} className="text-faint" aria-hidden="true" /> pixel-blog
-              </div>
-              <div className="flex items-center gap-2 px-2.5 py-2 text-muted">
-                <Folder size={14} className="text-faint" aria-hidden="true" /> weather-api
-              </div>
-              <div className="px-2 pb-1.5 pt-3.5 text-[11px] uppercase tracking-[.08em] text-faint">{t.mock.running}</div>
-              <div className="flex items-center gap-2 px-2.5 py-2 text-muted">
-                <span className="h-2 w-2 rounded-full bg-ok" />
-                {t.mock.task}
-              </div>
-            </div>
-            <div className="flex flex-[999_1_320px] flex-col gap-4 p-6 text-left text-sm leading-relaxed">
-              <div className="max-w-[80%] self-end rounded-xl bg-raised px-4 py-3">
-                {t.mock.user}
-              </div>
-              <div className="max-w-[85%] text-[#c9cbcf]">{t.mock.claude}</div>
-              <div className="rounded-[10px] border border-line bg-card px-3.5 py-3 font-mono text-xs leading-[1.8] text-muted">
-                <span className="text-ok">✓ Edit</span> src/lib/payments.ts <span className="text-ok">+18</span> <span className="text-bad">−1</span>
-                <br />
-                <span className="text-ok">✓ Bash</span> pnpm test · {t.mock.passed}
-              </div>
-              <div className="mt-auto flex flex-wrap justify-between gap-2 rounded-xl border border-line-strong px-3.5 py-3 text-faint">
-                <span>{t.mock.composer}</span>
-                <span className="font-mono text-xs">Opus 5.5 · Auto · 38%</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* FEATURES */}
-      <section id="features" className="mx-auto flex max-w-[1200px] scroll-mt-20 flex-col gap-10 px-6 pb-28">
-        <div className="flex max-w-[720px] flex-col gap-3.5">
-          <Eyebrow>{t.features.eyebrow}</Eyebrow>
-          <H2>{t.features.title}</H2>
-          <p className="m-0 text-[17px] leading-relaxed text-muted">{t.features.lead}</p>
-        </div>
-        <HomeFeatures t={t} />
-      </section>
-
-      {/* HOW */}
-      <section id="how" className="mx-auto flex max-w-[1200px] scroll-mt-20 flex-col gap-10 px-6 pb-28">
-        <div className="flex max-w-[720px] flex-col gap-3.5">
-          <Eyebrow>{t.how.eyebrow}</Eyebrow>
-          <H2>{t.how.title}</H2>
-        </div>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-5">
-          {steps.map((s) => (
-            <div key={s.title} className="flex flex-col gap-3.5">
-              <div className="rounded-xl border border-line bg-card px-5 py-4 text-left font-mono text-[13px] leading-[1.8] text-muted">{s.term}</div>
-              <div className="text-[17px] font-semibold">{s.title}</div>
-              <div className="text-[15px] leading-relaxed text-muted">{s.body}</div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* REMOTE */}
-      <section id="remote" className="mx-auto max-w-[1200px] scroll-mt-20 px-6 pb-28">
-        <HomeRemote t={t.remote} />
-      </section>
-
-      {/* CTA */}
-      <section className="mx-auto max-w-[1200px] px-6 pb-28">
-        <HomeCta locale={locale} t={t} />
-      </section>
+      <HomeShowcase locale={locale} t={t} />
+      <HomeStory locale={locale} t={t} />
+      <HomeSteps t={t.how} />
+      <HomeAccess locale={locale} t={t.remote} alt={t.shots.remote} />
+      <HomeClosing locale={locale} t={t} />
 
       <Footer locale={locale} path="/" t={t} />
     </div>
