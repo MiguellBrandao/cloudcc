@@ -34,7 +34,8 @@
       "off": "オフ",
       "starting": "起動中…",
       "connected": "接続済み",
-      "error": "エラー"
+      "error": "エラー",
+      "verifying": "アドレスを確認中…"
     },
     "mode": {
       "none": "未設定",
@@ -79,7 +80,12 @@
       "changeMethod": "方法を変更",
       "inUse": "使用中",
       "setUp": "設定",
-      "tunnelConnected": "トンネル接続済み"
+      "tunnelConnected": "トンネル接続済み",
+      "verifying": "アドレスがインターネットで応答するのを待っています。新しい DNS レコードの反映には数分かかることがあります。",
+      "tunnelCreated": "トンネルを作成しました。アドレスを確認中…",
+      "scan": "スマートフォンでスキャン",
+      "qrPending": "開けるようになると表示",
+      "verifyingSlow": "{{min}} 分経ってもまだ確認中です。ドメインを Cloudflare に移したばかりの場合、最大 1 時間かかることがあります。開けるようになると QR コードが表示されます。"
     },
     "tailscale": {
       "install": "このコンピューターとスマートフォンに Tailscale をインストールし、同じアカウントでサインインしてください: <0>tailscale.com/download</0>。",

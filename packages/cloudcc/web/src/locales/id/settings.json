@@ -34,7 +34,8 @@
       "off": "Nonaktif",
       "starting": "Memulai…",
       "connected": "Terhubung",
-      "error": "Error"
+      "error": "Error",
+      "verifying": "Memeriksa alamat…"
     },
     "mode": {
       "none": "Belum diatur",
@@ -79,7 +80,12 @@
       "changeMethod": "Ganti metode",
       "inUse": "Dipakai",
       "setUp": "Atur",
-      "tunnelConnected": "Tunnel terhubung"
+      "tunnelConnected": "Tunnel terhubung",
+      "verifying": "Menunggu alamat merespons di internet: catatan DNS baru bisa memerlukan beberapa menit.",
+      "tunnelCreated": "Tunnel dibuat. Memeriksa alamat…",
+      "scan": "Pindai dengan ponsel",
+      "qrPending": "Tersedia setelah terbuka",
+      "verifyingSlow": "Masih memeriksa setelah {{min}} menit. Jika Anda baru memindahkan domain ke Cloudflare, bisa memerlukan hingga satu jam. Kode QR muncul setelah alamat terbuka."
     },
     "tailscale": {
       "install": "Instal Tailscale di komputer ini dan di ponselmu, lalu masuk ke akun yang sama: <0>tailscale.com/download</0>.",

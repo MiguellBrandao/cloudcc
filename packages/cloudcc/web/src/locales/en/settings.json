@@ -34,7 +34,8 @@
       "off": "Off",
       "starting": "Starting…",
       "connected": "Connected",
-      "error": "Error"
+      "error": "Error",
+      "verifying": "Checking address…"
     },
     "mode": {
       "none": "Not set up",
@@ -79,7 +80,12 @@
       "changeMethod": "Change method",
       "inUse": "In use",
       "setUp": "Set up",
-      "tunnelConnected": "Tunnel connected"
+      "tunnelConnected": "Tunnel connected",
+      "verifying": "Waiting for the address to answer on the internet: new DNS records can take a few minutes.",
+      "tunnelCreated": "Tunnel created. Checking the address…",
+      "scan": "Scan with your phone",
+      "qrPending": "Available once it opens",
+      "verifyingSlow": "Still checking after {{min}} min. If you just moved the domain to Cloudflare, it can take up to an hour. The QR code appears once it opens."
     },
     "tailscale": {
       "install": "Install Tailscale on this computer and on your phone, then sign in to the same account: <0>tailscale.com/download</0>.",

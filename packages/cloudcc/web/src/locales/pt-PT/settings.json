@@ -34,7 +34,8 @@
       "off": "Desligado",
       "starting": "A iniciar…",
       "connected": "Ligado",
-      "error": "Erro"
+      "error": "Erro",
+      "verifying": "A verificar endereço…"
     },
     "mode": {
       "none": "Não configurado",
@@ -79,7 +80,12 @@
       "changeMethod": "Mudar de método",
       "inUse": "Em uso",
       "setUp": "Configurar",
-      "tunnelConnected": "Túnel ligado"
+      "tunnelConnected": "Túnel ligado",
+      "verifying": "À espera que o endereço responda na internet: registos DNS novos podem demorar alguns minutos.",
+      "tunnelCreated": "Túnel criado. A verificar o endereço…",
+      "scan": "Lê com o telemóvel",
+      "qrPending": "Disponível quando abrir",
+      "verifyingSlow": "Ainda a verificar ao fim de {{min}} min. Se acabaste de passar o domínio para a Cloudflare, pode demorar até uma hora. O código QR aparece quando abrir."
     },
     "tailscale": {
       "install": "Instala o Tailscale neste computador e no telemóvel e entra na mesma conta: <0>tailscale.com/download</0>.",

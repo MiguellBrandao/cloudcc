@@ -431,8 +431,11 @@ export interface SystemResponse {
   remote: {
     mode: RemoteMode;
     publicUrl?: string;
-    status: 'off' | 'starting' | 'connected' | 'error';
+    /** verifying: the tunnel or proxy is up, but the public address does not answer yet (DNS or certificate still on the way). */
+    status: 'off' | 'starting' | 'verifying' | 'connected' | 'error';
     message?: string;
+    /** While verifying: when the check started (ms since epoch). */
+    verifyingSince?: number;
   };
   tools: { cloudflared: boolean; tailscale: boolean; gh: boolean };
 }

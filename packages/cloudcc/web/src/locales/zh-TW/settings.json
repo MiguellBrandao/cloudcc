@@ -34,7 +34,8 @@
       "off": "關閉",
       "starting": "啟動中…",
       "connected": "已連線",
-      "error": "錯誤"
+      "error": "錯誤",
+      "verifying": "正在檢查位址…"
     },
     "mode": {
       "none": "尚未設定",
@@ -79,7 +80,12 @@
       "changeMethod": "變更方式",
       "inUse": "使用中",
       "setUp": "設定",
-      "tunnelConnected": "通道已連線"
+      "tunnelConnected": "通道已連線",
+      "verifying": "正在等待位址在網際網路上回應：新的 DNS 記錄可能需要幾分鐘。",
+      "tunnelCreated": "通道已建立。正在檢查位址…",
+      "scan": "用手機掃描",
+      "qrPending": "可以開啟後顯示",
+      "verifyingSlow": "已檢查 {{min}} 分鐘。如果你剛把網域移到 Cloudflare，可能需要長達一小時。可以開啟後會顯示 QR 碼。"
     },
     "tailscale": {
       "install": "在這台電腦和手機上安裝 Tailscale，並登入同一個帳號：<0>tailscale.com/download</0>。",

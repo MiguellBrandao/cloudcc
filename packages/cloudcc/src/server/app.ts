@@ -139,6 +139,9 @@ export function createApp() {
   const setupToken = (c: Context) => c.req.query('token') || auth.parseCookies(c.req.header('cookie'))[auth.SETUP_COOKIE];
 
   // ---- public ----
+  // Answers the server's own reachability check through the public address.
+  app.get('/api/remote/probe', (c) => c.json({ probe: sys.probeToken() }));
+
   app.get('/api/status', (c) => {
     const cfg = getConfig();
     const s = session(c);

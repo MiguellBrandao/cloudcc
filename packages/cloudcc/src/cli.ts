@@ -121,7 +121,7 @@ async function start(opts: { port?: string; host?: string; open: boolean; dev?: 
   };
   hooks.onShutdown = () => shutdown(0);
 
-  sys.startTunnel();
+  sys.startRemote();
 
   const uiPort = opts.dev ? 5173 : port;
   const base = `http://localhost:${uiPort}`;

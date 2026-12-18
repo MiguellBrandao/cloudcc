@@ -1,5 +1,8 @@
 import { spawn, execFile, type ChildProcess } from 'node:child_process';
+import dns from 'node:dns';
 import fs from 'node:fs';
+import https from 'node:https';
+import { randomBytes } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -349,6 +352,79 @@ export async function qrDataUrl(text: string) {
 
 let remoteStatus: SystemResponse['remote']['status'] = 'off';
 let remoteMessage: string | undefined;
+let verifyingSince: number | undefined;
+let verifyTimer: NodeJS.Timeout | undefined;
+let verifyRun = 0;
+const PROBE = randomBytes(12).toString('hex');
+
+export function probeToken() {
+  return PROBE;
+}
+
+const publicResolver = new dns.promises.Resolver({ timeout: 4000, tries: 1 });
+publicResolver.setServers(['1.1.1.1', '8.8.8.8']);
+
+/** Looks a name up on public DNS first, so a stale cache on this computer does not hide an address that already works. */
+async function lookupHost(host: string): Promise<{ address: string; family: 4 | 6 } | undefined> {
+  try {
+    const [a] = await publicResolver.resolve4(host);
+    if (a) return { address: a, family: 4 };
+  } catch { /* try the system resolver */ }
+  try {
+    const r = await dns.promises.lookup(host);
+    return { address: r.address, family: r.family === 6 ? 6 : 4 };
+  } catch {
+    return undefined;
+  }
+}
+
+/** True when the public URL reaches this very server (it answers with this process's probe token). */
+async function publicUrlAnswers(publicUrl: string): Promise<boolean> {
+  let u: URL;
+  try { u = new URL('/api/remote/probe', publicUrl); } catch { return false; }
+  const ip = await lookupHost(u.hostname);
+  if (!ip) return false;
+  const mod = u.protocol === 'http:' ? await import('node:http') : https;
+  return new Promise((resolve) => {
+    const req = mod.get(u, {
+      timeout: 8000,
+      lookup: (_h: string, opts: { all?: boolean }, cb: (...a: unknown[]) => void) =>
+        opts?.all ? cb(null, [ip]) : cb(null, ip.address, ip.family),
+    } as https.RequestOptions, (res) => {
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', (d: string) => { if (body.length < 2000) body += d; });
+      res.on('end', () => resolve(res.statusCode === 200 && body.includes(PROBE)));
+    });
+    req.on('timeout', () => req.destroy());
+    req.on('error', () => resolve(false));
+  });
+}
+
+/** Moves the remote status to connected only once the public address answers; until then it stays "verifying". */
+function verifyPublic() {
+  const run = ++verifyRun;
+  clearTimeout(verifyTimer);
+  const url = getConfig().remote.publicUrl;
+  if (!url) { remoteStatus = 'connected'; return; }
+  remoteStatus = 'verifying';
+  verifyingSince = Date.now();
+  const attempt = async () => {
+    if (run !== verifyRun) return;
+    const ok = await publicUrlAnswers(url);
+    if (run !== verifyRun) return;
+    if (ok) { remoteStatus = 'connected'; verifyingSince = undefined; remoteMessage = undefined; return; }
+    // Every 4 s for the first two minutes, then every 15 s.
+    verifyTimer = setTimeout(() => void attempt(), Date.now() - (verifyingSince ?? 0) < 120_000 ? 4000 : 15_000);
+  };
+  void attempt();
+}
+
+function stopVerify() {
+  verifyRun++;
+  clearTimeout(verifyTimer);
+  verifyingSince = undefined;
+}
 let tunnelProc: ChildProcess | undefined;
 let loginProc: ChildProcess | undefined;
 const cloudflaredDir = path.join(home, '.cloudflared');
@@ -403,18 +479,26 @@ export async function cloudflareSetup(hostname: string) {
   startTunnel();
 }
 
+/** On start: bring the tunnel up, or check that a Tailscale or own-setup address answers. */
+export function startRemote() {
+  const mode = getConfig().remote.mode;
+  if (mode === 'cloudflare') startTunnel();
+  else if (mode === 'tailscale' || mode === 'manual') verifyPublic();
+}
+
 export function startTunnel() {
   const c = getConfig();
   if (c.remote.mode !== 'cloudflare') return;
   tunnelProc?.kill();
+  stopVerify();
   remoteStatus = 'starting';
   remoteMessage = undefined;
   const p = spawn('cloudflared', ['tunnel', '--no-autoupdate', 'run', '--url', `http://127.0.0.1:${c.port}`, 'cloudcc'], { stdio: ['ignore', 'pipe', 'pipe'] });
   tunnelProc = p;
   const onData = (b: Buffer) => {
     const s = b.toString();
-    if (/Registered tunnel connection|Connection [a-f0-9-]+ registered/i.test(s)) remoteStatus = 'connected';
-    if (/ERR/i.test(s) && remoteStatus !== 'connected') remoteMessage = s.trim().split('\n').pop();
+    if (/Registered tunnel connection|Connection [a-f0-9-]+ registered/i.test(s) && remoteStatus === 'starting') verifyPublic();
+    if (/ERR/i.test(s) && remoteStatus === 'starting') remoteMessage = s.trim().split('\n').pop();
   };
   p.stdout?.on('data', onData);
   p.stderr?.on('data', onData);
@@ -426,6 +510,7 @@ export function startTunnel() {
     if (tunnelProc !== p) return;
     tunnelProc = undefined;
     if (getConfig().remote.mode === 'cloudflare') {
+      stopVerify();
       remoteStatus = 'error';
       setTimeout(startTunnel, 10_000);
     }
@@ -447,7 +532,7 @@ export async function tailscaleEnable() {
   updateConfig((c) => {
     c.remote = { mode: 'tailscale', publicUrl };
   });
-  remoteStatus = 'connected';
+  verifyPublic();
 }
 
 export function setManual(publicUrl: string) {
@@ -460,7 +545,7 @@ export function setManual(publicUrl: string) {
   updateConfig((c) => {
     c.remote = { mode: 'manual', publicUrl: u.origin };
   });
-  remoteStatus = 'connected';
+  verifyPublic();
 }
 
 export async function disableRemote() {
@@ -474,6 +559,7 @@ export async function disableRemote() {
   updateConfig((c) => {
     c.remote = { mode: 'none' };
   });
+  stopVerify();
   remoteStatus = 'off';
   remoteMessage = undefined;
 }
@@ -497,7 +583,7 @@ export async function systemInfo(): Promise<SystemResponse> {
     service: await serviceStatus(),
     keepAwake: c.keepAwake,
     lan: { enabled: c.lan, urls: c.lan ? lanUrls(c.port) : [] },
-    remote: { mode, publicUrl: c.remote.publicUrl, status: mode === 'none' ? 'off' : remoteStatus, message: remoteMessage },
+    remote: { mode, publicUrl: c.remote.publicUrl, status: mode === 'none' ? 'off' : remoteStatus, message: remoteMessage, verifyingSince: remoteStatus === 'verifying' ? verifyingSince : undefined },
     tools: { cloudflared: await has('cloudflared'), tailscale: await has('tailscale'), gh: await has('gh') },
   };
 }
