@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Download, Menu, Star, X } from 'lucide-react';
 import { GITHUB, type Locale, localePath } from '@/i18n/config';
 import type { Dict } from '@/i18n/dict/en';
+import { DESKTOP_RELEASED } from '@/lib/download';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { Logo } from './Logo';
 
@@ -12,6 +13,8 @@ export function Header({ locale, path, t }: { locale: Locale; path: string; t: D
   const [open, setOpen] = useState(false);
   const home = localePath(locale, '/');
   const download = localePath(locale, '/download/');
+  // The header button starts the download for this computer; phones and unknown systems land on /download/.
+  const start = DESKTOP_RELEASED ? localePath(locale, '/download/start/') : download;
   const links = [
     { href: `${home}#features`, label: t.features },
     { href: `${home}#how`, label: t.how },
@@ -36,7 +39,7 @@ export function Header({ locale, path, t }: { locale: Locale; path: string; t: D
           </a>
           <LanguageSwitcher locale={locale} path={path} label={t.language} className="hidden md:block" />
           <Link
-            href={download}
+            href={start}
             aria-current={path === '/download/' ? 'page' : undefined}
             className="inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-[10px] bg-accent px-4 text-sm font-semibold text-ink shadow-[0_6px_24px_rgba(240,136,62,0.22)] hover:bg-[#f59a55] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-md:px-3"
           >

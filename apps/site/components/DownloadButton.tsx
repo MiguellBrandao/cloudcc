@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ArrowRight, Download, Smartphone } from 'lucide-react';
 import { type Locale, localePath } from '@/i18n/config';
 import type { Dict } from '@/i18n/dict/en';
-import { DESKTOP_RELEASED, type Detected, OS_SHORT, buildUrl, detectPlatform, getBuild } from '@/lib/download';
+import { DESKTOP_RELEASED, type Detected, OS_SHORT, detectPlatform, getBuild, startPath } from '@/lib/download';
 import { OsIcon } from './OsIcon';
 
 export const PRIMARY =
@@ -23,12 +23,14 @@ export function useDetected() {
 }
 
 /**
- * The home page's download button, for the computer the page is open on. Anything it cannot match goes to the
- * download page. Before the first release it leads to the download page with an honest "coming soon".
+ * The home page's download button, for the computer the page is open on: it opens the "Downloading" page for that
+ * build. Phones and anything it cannot match go to the download page. Before the first release it leads to the
+ * download page with an honest "coming soon".
  */
 export function DownloadButton({ locale, t }: { locale: Locale; t: Dict['download'] }) {
   const d = useDetected();
   const downloadPage = localePath(locale, '/download/');
+  const start = localePath(locale, '/download/start/');
 
   if (!DESKTOP_RELEASED) {
     return (
@@ -41,7 +43,7 @@ export function DownloadButton({ locale, t }: { locale: Locale; t: Dict['downloa
   if (!d || d.kind !== 'desktop') {
     return (
       <div className="flex flex-col items-center gap-3">
-        <Link href={downloadPage} className={PRIMARY}>
+        <Link href={d?.kind === 'mobile' ? downloadPage : start} className={PRIMARY}>
           <Download size={19} aria-hidden="true" /> {t.download}
         </Link>
         {d?.kind === 'mobile' && (
@@ -57,9 +59,9 @@ export function DownloadButton({ locale, t }: { locale: Locale; t: Dict['downloa
   const other = d.os === 'mac' ? getBuild(d.build === 'mac-arm64' ? 'mac-x64' : 'mac-arm64') : null;
   return (
     <div className="flex flex-col items-center gap-3">
-      <a href={buildUrl(build)} className={PRIMARY} data-build={build.id}>
+      <Link href={startPath(start, build.id)} className={PRIMARY} data-build={build.id}>
         <OsIcon os={d.os} size={20} /> {t.downloadFor.replace('{os}', OS_SHORT[d.os])}
-      </a>
+      </Link>
       <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[13px] text-faint">
         <span>{t.builds[build.id]} · {build.ext}</span>
         <span aria-hidden="true">·</span>
@@ -68,9 +70,9 @@ export function DownloadButton({ locale, t }: { locale: Locale; t: Dict['downloa
       {other && (
         <div className="text-[13px] text-faint">
           {other.id === 'mac-x64' ? t.macIntel : t.macArm}{' '}
-          <a href={buildUrl(other)} className="text-muted underline underline-offset-4 hover:text-accent">
+          <Link href={startPath(start, other.id)} className="text-muted underline underline-offset-4 hover:text-accent">
             {other.id === 'mac-x64' ? t.getIntel : t.getArm}
-          </a>
+          </Link>
         </div>
       )}
     </div>

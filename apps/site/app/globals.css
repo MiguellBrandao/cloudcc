@@ -56,6 +56,12 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 html:lang(ja) body, html:lang(zh-TW) body { line-break: strict; }
 
 
-/* Download page: the indeterminate bar under "Downloading CloudCC". */
+/* Download pages: the indeterminate bar, the spinning ring around the app icon and its soft pulse. */
 @keyframes cc-slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(310%); } }
-@media (prefers-reduced-motion: reduce) { .animate-\[cc-slide_1\.4s_ease-in-out_infinite\], .animate-bounce, .animate-ping { animation: none; } }
+@keyframes cc-spin { to { transform: rotate(360deg); } }
+@keyframes cc-breathe { 0%, 100% { opacity: 0.55; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1.04); } }
+.cc-ring { animation: cc-spin 1.1s linear infinite; }
+.cc-breathe { animation: cc-breathe 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-\[cc-slide_1\.4s_ease-in-out_infinite\], .animate-bounce, .animate-ping, .cc-ring, .cc-breathe { animation: none; }
+}

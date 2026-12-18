@@ -102,3 +102,16 @@ export async function latestDesktopRelease(): Promise<DesktopRelease | null> {
     return null;
   }
 }
+
+/** The page that starts a download: `/download/start/`, or with `?build=` to start that build instead of the detected one. */
+export function startPath(downloadStart: string, build?: BuildId): string {
+  return build ? `${downloadStart}?build=${build}` : downloadStart;
+}
+
+export const isBuildId = (v: string | null): v is BuildId => !!v && BUILDS.some((b) => b.id === v);
+
+/** Crawlers, previews and automated browsers: they see the page but never trigger a download. */
+export function isAutomated(): boolean {
+  const ua = navigator.userAgent || '';
+  return navigator.webdriver === true || /bot|crawl|spider|slurp|preview|facebookexternalhit|lighthouse|headless|prerender/i.test(ua);
+}
