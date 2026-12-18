@@ -385,7 +385,7 @@ export function cloudflareLoggedIn() {
 
 async function ensureTunnel(): Promise<string> {
   const { stdout } = await run('cloudflared', ['tunnel', 'list', '--output', 'json']);
-  const list = JSON.parse(stdout || '[]') as { id: string; name: string }[];
+  const list = (JSON.parse(stdout.trim() || 'null') ?? []) as { id: string; name: string }[];
   const found = list.find((t) => t.name === 'cloudcc');
   if (found) return found.id;
   const created = await run('cloudflared', ['tunnel', 'create', '--output', 'json', 'cloudcc']);
