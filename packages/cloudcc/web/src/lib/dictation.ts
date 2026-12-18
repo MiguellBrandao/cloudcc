@@ -58,6 +58,12 @@ function speechLang() {
 
 const joinText = (prefix: string, words: string) => (prefix + words).trimStart();
 const prefixFor = (base: string) => (base && !/\s$/.test(base) ? base + ' ' : base);
+/** Puts the dictated text before `after` (the text that followed the cursor), with one space between them. */
+const withAfter = (before: string, body: string, words: string, after: string) => {
+  if (!after) return body;
+  if (!words.trim()) return before + after;
+  return body.replace(/\s+$/, '') + (/^\s/.test(after) ? '' : ' ') + after;
+};
 
 // ---- microphone to 16 kHz mono s16le ----
 
@@ -148,6 +154,7 @@ export function useDictation(onText: (text: string) => void, profileId?: string)
   const cb = useRef(onText);
   cb.current = onText;
   const [liveFrom, setLiveFrom] = useState(0);
+  const [liveTail, setLiveTail] = useState(0);
 
   useEffect(() => {
     setClaudeOk(undefined);
@@ -168,7 +175,7 @@ export function useDictation(onText: (text: string) => void, profileId?: string)
 
   const done = () => { setListening(false); setFinishing(false); stopRef.current = null; abortRef.current = null; };
 
-  const startBrowser = (base: string) => {
+  const startBrowser = (base: string, after: string) => {
     const C = ctor();
     if (!C) return;
     const r = new C();
@@ -184,7 +191,7 @@ export function useDictation(onText: (text: string) => void, profileId?: string)
         if (res.isFinal) finals += res[0].transcript;
         else interim += res[0].transcript;
       }
-      cb.current(joinText(prefix, finals + interim).replace(/\s+$/, interim ? '' : ' '));
+      cb.current(withAfter(base, joinText(prefix, finals + interim).replace(/\s+$/, interim ? '' : ' '), finals + interim, after));
     };
     r.onerror = (e) => { if (e.error !== 'aborted' && e.error !== 'no-speech') setError(e.error); };
     r.onend = done;
@@ -199,7 +206,7 @@ export function useDictation(onText: (text: string) => void, profileId?: string)
     }
   };
 
-  const startClaude = (base: string) => {
+  const startClaude = (base: string, after: string) => {
     if (!profileId) return;
     const prefix = prefixFor(base);
     let gotText = false;
@@ -227,7 +234,7 @@ export function useDictation(onText: (text: string) => void, profileId?: string)
       if (!gotText && browserOk && err !== 'tooLong') {
         // Claude dictation failed before any words: carry on with the browser's.
         setNote('fallback');
-        startBrowser(base);
+        startBrowser(base, after);
         return;
       }
       setError(`claude.${err}`);
@@ -238,7 +245,7 @@ export function useDictation(onText: (text: string) => void, profileId?: string)
       if (typeof e.data !== 'string') return;
       let m: DictationServerMessage;
       try { m = JSON.parse(e.data); } catch { return; }
-      if (m.type === 'text') { gotText = true; cb.current(joinText(prefix, m.text) + ' '); }
+      if (m.type === 'text') { gotText = true; cb.current(withAfter(base, joinText(prefix, m.text) + ' ', m.text, after)); }
       else if (m.type === 'error') finish(m.code);
       else if (m.type === 'end') finish();
     };
@@ -266,13 +273,15 @@ export function useDictation(onText: (text: string) => void, profileId?: string)
     });
   };
 
-  const start = (base: string) => {
+  /** Dictates between `base` (the text before the cursor) and `after` (the text after it). */
+  const start = (base: string, after = '') => {
     if (listening || !engine) return;
     setLiveFrom(prefixFor(base).trimStart().length);
+    setLiveTail(after.length);
     setError(null);
     setNote(null);
-    if (engine === 'claude') startClaude(base);
-    else startBrowser(base);
+    if (engine === 'claude') startClaude(base, after);
+    else startBrowser(base, after);
   };
   const stop = () => stopRef.current?.();
   return {
@@ -282,6 +291,8 @@ export function useDictation(onText: (text: string) => void, profileId?: string)
     finishing,
     /** Where the words being dictated start in the text, while the microphone is on or finishing. */
     liveFrom: listening || finishing ? liveFrom : null,
+    /** How many characters at the end of the text came after the cursor, untouched by dictation. */
+    liveTail,
     error,
     note,
     start,

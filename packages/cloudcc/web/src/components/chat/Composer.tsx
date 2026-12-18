@@ -166,8 +166,34 @@ export function Composer(p: ComposerProps) {
   const dictation = useDictation(setText, p.profileId);
   const canDictate = dictation.available;
   const liveFrom = dictation.liveFrom ?? 0;
-  const live = dictation.liveFrom !== null && text.length > liveFrom;
+  const liveTo = text.length - dictation.liveTail;
+  const live = dictation.liveFrom !== null && liveTo > liveFrom;
   const mirrorRef = useRef<HTMLDivElement>(null);
+  // Where the cursor was when the mic was pressed: dictation goes there. Null (field not in use) means the end.
+  const caretRef = useRef<{ start: number; end: number } | null>(null);
+  const rememberCaret = () => {
+    const ta = taRef.current;
+    caretRef.current = ta && document.activeElement === ta ? { start: ta.selectionStart, end: ta.selectionEnd } : null;
+  };
+  const startOrStopDictation = () => {
+    if (dictation.listening) { dictation.stop(); return; }
+    const c = caretRef.current;
+    caretRef.current = null;
+    if (!c || c.start >= text.length) dictation.start(text);
+    else dictation.start(text.slice(0, c.start), text.slice(c.end));
+  };
+  // When dictation ends, leave the cursor right after the dictated words.
+  const wasLive = useRef(false);
+  useEffect(() => {
+    const on = dictation.liveFrom !== null;
+    if (wasLive.current && !on && dictation.liveTail > 0) {
+      const ta = taRef.current;
+      const at = text.length - dictation.liveTail;
+      if (ta) { ta.focus(); ta.setSelectionRange(at, at); }
+    }
+    wasLive.current = on;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dictation.liveFrom]);
   // A typed "/…" is replaced; text written before opening the menu with the button is kept.
   const dropSlash = () => { if (menuQ === null) setText(''); };
   const runLocal = (k: LocalAction) => {
@@ -327,7 +353,7 @@ export function Composer(p: ComposerProps) {
     </button>
   );
   const micBtn = canDictate && (
-    <button type="button" onClick={() => (dictation.listening ? dictation.stop() : dictation.start(text))} aria-pressed={dictation.listening} disabled={dictation.finishing}
+    <button type="button" onPointerDown={rememberCaret} onClick={startOrStopDictation} aria-pressed={dictation.listening} disabled={dictation.finishing}
       aria-label={tr(dictation.finishing ? 'composer.mic.finishing' : dictation.listening ? 'composer.mic.stop' : 'composer.mic.start')}
       title={tr(dictation.finishing ? 'composer.mic.finishing' : dictation.listening ? 'composer.mic.stop' : 'composer.mic.start')}
       className={cx('shrink-0 inline-flex items-center justify-center border-0', mobile ? 'w-10 h-10 rounded-full' : 'w-9 h-9 rounded-lg',
@@ -376,7 +402,7 @@ export function Composer(p: ComposerProps) {
       <div className={cx('relative min-w-0', mobile ? 'flex-1 flex' : 'flex flex-col')}>
         {live && (
           <div ref={mirrorRef} aria-hidden className={cx('absolute inset-0 overflow-hidden pointer-events-none whitespace-pre-wrap break-words text-fg', mobile ? 'text-[16px] leading-normal py-2' : 'text-[15px] leading-relaxed')}>
-            {text.slice(0, liveFrom)}<span className="text-muted">{text.slice(liveFrom)}</span>{'\u200b'}
+            {text.slice(0, liveFrom)}<span className="text-muted">{text.slice(liveFrom, liveTo)}</span>{text.slice(liveTo)}{'\u200b'}
           </div>
         )}
         <textarea id="composer" ref={taRef} rows={mobile ? 1 : 2} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown}
