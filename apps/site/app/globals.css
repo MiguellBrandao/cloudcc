@@ -40,6 +40,15 @@ body { background: var(--color-ink); color: var(--color-fg); }
 .prose-docs th, .prose-docs td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--color-line); vertical-align: top; color: var(--color-muted); }
 .prose-docs th { background: var(--color-card); color: var(--color-fg); font-weight: 500; }
 .prose-docs tbody tr:last-child td { border-bottom: 0; }
+.prose-docs h4 { font-weight: 600; font-size: 1rem; color: var(--color-fg); margin: 1.5rem 0 0.5rem; }
+.prose-docs .docs-toc a { color: var(--color-muted); }
+.prose-docs .docs-toc a:hover { color: var(--color-fg); }
+.prose-docs .docs-toc summary::marker { color: var(--color-faint); }
+.prose-docs td code { overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .prose-docs table { display: block; overflow-x: auto; }
+  .prose-docs th, .prose-docs td { padding: 8px 10px; }
+}
 
 /* CJK: native system fonts after the Latin ones, and looser display type (tight tracking only suits Latin). */
 html:lang(ja) { --font-cjk: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", "Noto Sans JP", "Noto Sans CJK JP"; }
