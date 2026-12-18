@@ -85,7 +85,8 @@
       "tunnelCreated": "通道已建立。正在檢查位址…",
       "scan": "用手機掃描",
       "qrPending": "可以開啟後顯示",
-      "verifyingSlow": "已檢查 {{min}} 分鐘。如果你剛把網域移到 Cloudflare，可能需要長達一小時。可以開啟後會顯示 QR 碼。"
+      "verifyingSlow": "已檢查 {{min}} 分鐘。如果你剛把網域移到 Cloudflare，可能需要長達一小時。可以開啟後會顯示 QR 碼。",
+      "desc": "在外面、任何網路上開啟 CloudCC。"
     },
     "tailscale": {
       "install": "在這台電腦和手機上安裝 Tailscale，並登入同一個帳號：<0>tailscale.com/download</0>。",
@@ -116,7 +117,16 @@
       "createTunnel": "建立通道",
       "createsTunnel": "建立名為 cloudcc 的通道，新增 DNS 記錄並以 HTTPS 啟動。"
     },
-    "open": "開啟"
+    "open": "開啟",
+    "hero": {
+      "public": "可從任何地方存取",
+      "pending": "正在檢查位址…",
+      "lan": "可在此網路存取",
+      "local": "僅限此電腦",
+      "publicDesc": "透過 {{mode}}。在任何瀏覽器開啟，或用手機掃描代碼。",
+      "lanDesc": "同一 Wi-Fi 上的任何裝置都能開啟。若要在外面開啟 CloudCC，請在「從任何地方存取」選擇方式。",
+      "localDesc": "開啟區域網路或設定從任何地方存取，就能在其他裝置開啟 CloudCC。"
+    }
   },
   "security": {
     "password": "密碼",

@@ -85,7 +85,8 @@
       "tunnelCreated": "Túnel criado. A verificar o endereço…",
       "scan": "Lê com o telemóvel",
       "qrPending": "Disponível quando abrir",
-      "verifyingSlow": "Ainda a verificar ao fim de {{min}} min. Se acabaste de passar o domínio para a Cloudflare, pode demorar até uma hora. O código QR aparece quando abrir."
+      "verifyingSlow": "Ainda a verificar ao fim de {{min}} min. Se acabaste de passar o domínio para a Cloudflare, pode demorar até uma hora. O código QR aparece quando abrir.",
+      "desc": "Abre o CloudCC fora de casa, em qualquer rede."
     },
     "tailscale": {
       "install": "Instala o Tailscale neste computador e no telemóvel e entra na mesma conta: <0>tailscale.com/download</0>.",
@@ -116,7 +117,16 @@
       "createTunnel": "Criar túnel",
       "createsTunnel": "Cria um túnel chamado cloudcc, adiciona o registo DNS e inicia-o com HTTPS."
     },
-    "open": "Abrir"
+    "open": "Abrir",
+    "hero": {
+      "public": "Acessível de qualquer lado",
+      "pending": "A verificar endereço…",
+      "lan": "Acessível nesta rede",
+      "local": "Só neste computador",
+      "publicDesc": "Através de {{mode}}. Abre-o em qualquer browser ou lê o código com o telemóvel.",
+      "lanDesc": "Qualquer dispositivo no mesmo Wi-Fi o pode abrir. Para abrir o CloudCC fora de casa, escolhe um método em Acesso a partir de qualquer lado.",
+      "localDesc": "Liga a rede local ou configura o acesso a partir de qualquer lado para abrir o CloudCC noutros dispositivos."
+    }
   },
   "security": {
     "password": "Palavra-passe",

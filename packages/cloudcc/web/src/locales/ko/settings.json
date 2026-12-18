@@ -85,7 +85,8 @@
       "tunnelCreated": "터널을 만들었습니다. 주소 확인 중…",
       "scan": "휴대폰으로 스캔",
       "qrPending": "열리면 표시됩니다",
-      "verifyingSlow": "{{min}}분째 확인 중입니다. 도메인을 Cloudflare로 막 옮겼다면 최대 1시간이 걸릴 수 있습니다. 열리면 QR 코드가 나타납니다."
+      "verifyingSlow": "{{min}}분째 확인 중입니다. 도메인을 Cloudflare로 막 옮겼다면 최대 1시간이 걸릴 수 있습니다. 열리면 QR 코드가 나타납니다.",
+      "desc": "밖에서도, 어떤 네트워크에서든 CloudCC를 여세요."
     },
     "tailscale": {
       "install": "이 컴퓨터와 휴대폰에 Tailscale을 설치하고 같은 계정으로 로그인하세요: <0>tailscale.com/download</0>.",
@@ -116,7 +117,16 @@
       "createTunnel": "터널 만들기",
       "createsTunnel": "cloudcc라는 터널을 만들고, DNS 레코드를 추가한 뒤 HTTPS로 시작해요."
     },
-    "open": "열기"
+    "open": "열기",
+    "hero": {
+      "public": "어디서나 접속 가능",
+      "pending": "주소 확인 중…",
+      "lan": "이 네트워크에서 접속 가능",
+      "local": "이 컴퓨터에서만",
+      "publicDesc": "{{mode}}를 통해 연결됩니다. 아무 브라우저에서 열거나 휴대폰으로 코드를 스캔하세요.",
+      "lanDesc": "같은 Wi-Fi의 기기에서 열 수 있습니다. 밖에서 CloudCC를 열려면 어디서나 액세스에서 방법을 고르세요.",
+      "localDesc": "로컬 네트워크를 켜거나 어디서나 액세스를 설정하면 다른 기기에서 CloudCC를 열 수 있습니다."
+    }
   },
   "security": {
     "password": "비밀번호",

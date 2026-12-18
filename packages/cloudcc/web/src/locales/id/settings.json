@@ -85,7 +85,8 @@
       "tunnelCreated": "Tunnel dibuat. Memeriksa alamat…",
       "scan": "Pindai dengan ponsel",
       "qrPending": "Tersedia setelah terbuka",
-      "verifyingSlow": "Masih memeriksa setelah {{min}} menit. Jika Anda baru memindahkan domain ke Cloudflare, bisa memerlukan hingga satu jam. Kode QR muncul setelah alamat terbuka."
+      "verifyingSlow": "Masih memeriksa setelah {{min}} menit. Jika Anda baru memindahkan domain ke Cloudflare, bisa memerlukan hingga satu jam. Kode QR muncul setelah alamat terbuka.",
+      "desc": "Buka CloudCC di luar rumah, di jaringan apa pun."
     },
     "tailscale": {
       "install": "Instal Tailscale di komputer ini dan di ponselmu, lalu masuk ke akun yang sama: <0>tailscale.com/download</0>.",
@@ -116,7 +117,16 @@
       "createTunnel": "Buat tunnel",
       "createsTunnel": "Membuat tunnel bernama cloudcc, menambahkan record DNS, dan menjalankannya dengan HTTPS."
     },
-    "open": "Buka"
+    "open": "Buka",
+    "hero": {
+      "public": "Bisa diakses dari mana saja",
+      "pending": "Memeriksa alamat…",
+      "lan": "Bisa diakses di jaringan ini",
+      "local": "Hanya di komputer ini",
+      "publicDesc": "Melalui {{mode}}. Buka di browser apa pun, atau pindai kode dengan ponsel.",
+      "lanDesc": "Perangkat apa pun di Wi-Fi yang sama bisa membukanya. Untuk membuka CloudCC di luar rumah, pilih metode di Akses dari mana saja.",
+      "localDesc": "Nyalakan jaringan lokal atau atur akses dari mana saja untuk membuka CloudCC di perangkat lain."
+    }
   },
   "security": {
     "password": "Kata sandi",
