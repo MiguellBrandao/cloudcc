@@ -24,7 +24,7 @@ const NEUTRAL_CHIP = 'bg-transparent border-line2 text-soft';
 // label and hint: chat.json mode.<key>.label / .hint
 const MODE_UI: Record<string, { key: 'auto' | 'plan' | 'acceptEdits' | 'default' | 'bypassPermissions'; icon: React.ReactNode; desk: string; chip: string; send: string }> = {
   auto: { key: 'auto', icon: <Zap size={15} />, desk: NEUTRAL_DESK, chip: NEUTRAL_CHIP, send: 'bg-accent text-white' },
-  plan: { key: 'plan', icon: <ListTodo size={15} />, desk: NEUTRAL_DESK, chip: NEUTRAL_CHIP, send: 'bg-[#2f81f7] text-white' },
+  plan: { key: 'plan', icon: <ListTodo size={15} />, desk: NEUTRAL_DESK, chip: NEUTRAL_CHIP, send: 'bg-[#2563eb] text-white' },
   acceptEdits: { key: 'acceptEdits', icon: <Pencil size={15} />, desk: NEUTRAL_DESK, chip: NEUTRAL_CHIP, send: 'bg-white text-black' },
   default: { key: 'default', icon: <Hand size={15} />, desk: NEUTRAL_DESK, chip: NEUTRAL_CHIP, send: 'bg-accent text-white' },
   bypassPermissions: { key: 'bypassPermissions', icon: <Zap size={15} />, desk: NEUTRAL_DESK, chip: NEUTRAL_CHIP, send: 'bg-accent text-white' },
