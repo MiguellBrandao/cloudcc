@@ -17,7 +17,7 @@ from your phone, your laptop or your own domain.
 
 [Website](https://cloudcc.dev) · [Docs](https://cloudcc.dev/docs/) · [Download](https://cloudcc.dev/download/) · [Releases](https://github.com/MiguellBrandao/cloudcc/releases)
 
-<img src="https://raw.githubusercontent.com/MiguellBrandao/cloudcc/main/apps/site/public/screenshots/hero-chat.webp" alt="A CloudCC chat: Claude edits files, runs the tests and reports back" width="100%">
+<img src="https://raw.githubusercontent.com/MiguellBrandao/cloudcc/main/apps/site/public/media/install.gif" alt="Run npx cloudcc, create your account in the browser and see every Claude Code project on your computer" width="100%">
 
 </div>
 
@@ -59,7 +59,11 @@ CloudCC is a small server that runs next to Claude Code on your own machine. It 
 
 Your code and your conversations stay on your computer. There is no CloudCC account and no CloudCC server in the middle.
 
+<img src="https://raw.githubusercontent.com/MiguellBrandao/cloudcc/main/apps/site/public/media/architecture.webp" alt="How CloudCC works: a service on your computer, reached from your phone, laptop or the desktop app over your Wi-Fi, Tailscale or your own domain. Claude Code talks to Anthropic directly." width="100%">
+
 ## Features
+
+<img src="https://raw.githubusercontent.com/MiguellBrandao/cloudcc/main/apps/site/public/screenshots/hero-chat.webp" alt="A CloudCC chat: Claude edits files, runs the tests and reports back" width="100%">
 
 | | |
 |---|---|

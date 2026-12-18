@@ -9,7 +9,8 @@ import { HomeShowcase } from '@/components/HomeShowcase';
 import { HomeSteps } from '@/components/HomeSteps';
 import { HomeStory } from '@/components/HomeStory';
 import { InstallBox } from '@/components/InstallBox';
-import { GITHUB, type Locale, localePath } from '@/i18n/config';
+import { TourVideo } from '@/components/TourVideo';
+import { GITHUB, SITE, type Locale, localePath } from '@/i18n/config';
 import { getDict } from '@/i18n';
 import { DESKTOP_RELEASED } from '@/lib/download';
 
@@ -18,6 +19,29 @@ export function HomePage({ locale }: { locale: Locale }) {
   const docsHref = localePath(locale, '/docs/');
   return (
     <div className="min-h-screen bg-ink text-fg">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'SoftwareApplication',
+            name: 'CloudCC',
+            description: t.meta.description,
+            url: `${SITE}${localePath(locale, '/')}`,
+            image: `${SITE}/og/${locale}.jpg`,
+            inLanguage: locale,
+            applicationCategory: 'DeveloperApplication',
+            operatingSystem: 'macOS, Windows, Linux',
+            downloadUrl: `${SITE}${localePath(locale, '/download/')}`,
+            installUrl: 'https://www.npmjs.com/package/cloudcc',
+            softwareHelp: `${SITE}${localePath(locale, '/docs/')}`,
+            license: 'https://opensource.org/licenses/MIT',
+            isAccessibleForFree: true,
+            offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+            sameAs: [GITHUB, 'https://www.npmjs.com/package/cloudcc'],
+          }),
+        }}
+      />
       <Header locale={locale} path="/" t={t.nav} />
 
       {/* HERO */}
@@ -46,6 +70,7 @@ export function HomePage({ locale }: { locale: Locale }) {
           <Link href={docsHref} className="inline-flex items-center gap-2 text-muted hover:text-accent">
             <BookOpen size={16} aria-hidden="true" /> {t.hero.docs}
           </Link>
+          <TourVideo label={t.hero.tour} close={t.hero.tourClose} />
           <a href={GITHUB} className="inline-flex items-center gap-2 text-muted hover:text-accent">
             <Star size={16} aria-hidden="true" /> GitHub
           </a>

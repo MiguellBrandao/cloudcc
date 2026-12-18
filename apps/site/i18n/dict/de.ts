@@ -35,6 +35,8 @@ const dict: Dict = {
     title2: 'für Claude Code.',
     lead: 'Läuft auf deinem Computer. Öffne deine Projekte, Chats und Live-Sessions vom Handy, Laptop oder über deine eigene Domain.',
     docs: 'Zur Doku',
+    tour: 'Rundgang ansehen (50 s)',
+    tourClose: 'Schließen',
   },
   shots: {
     hero: "CloudCC-Chat: Claude bearbeitet Dateien, führt die Tests aus und fasst im Projekt acme-store zusammen",

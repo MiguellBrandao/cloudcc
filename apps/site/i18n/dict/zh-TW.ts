@@ -35,6 +35,8 @@ const dict: Dict = {
     title2: 'Claude Code 雲端。',
     lead: '在你的電腦上執行。用手機、筆電或你自己的網域，開啟專案、對話和執行中的工作階段。',
     docs: '閱讀文件',
+    tour: '觀看導覽影片(50 秒)',
+    tourClose: '關閉',
   },
   shots: {
     hero: "CloudCC 對話：Claude 在 acme-store 專案中編輯檔案、執行測試並回報結果",

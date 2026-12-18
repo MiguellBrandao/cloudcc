@@ -32,8 +32,9 @@ export function pageMetadata(locale: Locale, path: PagePath, page?: { title: str
       description,
       locale: ogLocales[locale],
       alternateLocale: locales.filter((l) => l !== locale).map((l) => ogLocales[l]),
+      images: [{ url: `/og/${locale}.jpg`, width: 1200, height: 630, alt: d.meta.title, type: 'image/jpeg' }],
     },
-    twitter: { card: 'summary_large_image', title: fullTitle, description },
+    twitter: { card: 'summary_large_image', title: fullTitle, description, images: [`/og/${locale}.jpg`] },
     robots: { index: true, follow: true },
   };
 }

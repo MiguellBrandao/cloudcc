@@ -33,6 +33,8 @@ const en = {
     title2: 'for Claude Code.',
     lead: 'Runs on your computer. Open your projects, chats and live sessions from your phone, laptop or your own domain.',
     docs: 'Read the docs',
+    tour: 'Watch the tour (50 s)',
+    tourClose: 'Close',
   },
   shots: {
     hero: "CloudCC chat: Claude edits files, runs the tests and reports back in the acme-store project",

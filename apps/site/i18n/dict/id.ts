@@ -35,6 +35,8 @@ const dict: Dict = {
     title2: 'untuk Claude Code.',
     lead: 'Berjalan di komputermu. Buka proyek, chat, dan sesi live dari ponsel, laptop, atau domain milikmu sendiri.',
     docs: 'Baca dokumentasi',
+    tour: 'Tonton tur (50 dtk)',
+    tourClose: 'Tutup',
   },
   shots: {
     hero: "Chat CloudCC: Claude mengedit file, menjalankan tes, lalu melapor di proyek acme-store",

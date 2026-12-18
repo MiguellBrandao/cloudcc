@@ -35,6 +35,8 @@ const dict: Dict = {
     title2: '나만의 클라우드.',
     lead: '내 컴퓨터에서 실행됩니다. 프로젝트, 채팅, 실행 중인 세션을 휴대폰, 노트북 또는 내 도메인에서 여세요.',
     docs: '문서 읽기',
+    tour: '소개 영상 보기 (50초)',
+    tourClose: '닫기',
   },
   shots: {
     hero: "CloudCC 채팅: acme-store 프로젝트에서 Claude가 파일을 수정하고 테스트를 실행한 뒤 결과를 알려 줍니다",
