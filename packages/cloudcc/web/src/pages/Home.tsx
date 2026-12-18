@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { HomeSkeleton } from '../components/Skeletons';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { Activity, Bell, FolderOpen, MessagesSquare } from 'lucide-react';
 import type { Project, SessionSummary } from '@shared/api';
 import { useApp } from '../lib/appContext';
 import { greeting, timeAgo, tintFor } from '../lib/format';
-import { cx, EmptyState, Loading } from '../components/ui';
+import { cx, EmptyState } from '../components/ui';
 import { UsageStrip } from '../components/UsageWidgets';
 import { InstallCard } from '../components/InstallGuide';
 import {
@@ -35,7 +36,7 @@ export function HomePage() {
     return { projects, chats, running };
   }, [overview, q, profileFilter]);
 
-  if (!overview || !data) return <Loading />;
+  if (!overview || !data) return <HomeSkeleton />;
   const waiting = data.running.filter((r) => r.status === 'waiting').length;
   const badge = (id: string) => (multiProfile ? profileLabel(id) : undefined);
   const searching = !!q.trim();

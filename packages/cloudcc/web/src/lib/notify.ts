@@ -6,6 +6,7 @@ import type {
 } from '@shared/api';
 import i18n from '../i18n';
 import { api } from './api';
+import { checkLink, onReconnect } from './connection';
 import { isMobileDevice, secureContext, swRegistration } from './pwa';
 
 export const NOTIFY_KINDS: NotifyKind[] = ['approval', 'question', 'finished', 'error', 'agent', 'terminal', 'usage'];
@@ -122,6 +123,7 @@ class EventsSocket {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private beat: ReturnType<typeof setInterval> | null = null;
   private listeners = new Set<Listener>();
+  private open = false;
   /** what the page shows: the chat open, if any */
   viewing: { profileId?: string; sessionId?: string } = {};
 
@@ -129,7 +131,7 @@ class EventsSocket {
     if (this.ws) return;
     const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/events`);
     this.ws = ws;
-    ws.onopen = () => { this.retry = 0; this.report(); };
+    ws.onopen = () => { this.retry = 0; this.open = true; this.report(); };
     ws.onmessage = (e) => {
       let m: EventsServerMessage;
       try { m = JSON.parse(String(e.data)); } catch { return; }
@@ -137,12 +139,24 @@ class EventsSocket {
     };
     ws.onclose = () => {
       this.ws = null;
+      const wasOpen = this.open;
+      this.open = false;
       if (!this.listeners.size) return;
+      if (wasOpen) checkLink();
       if (this.timer) clearTimeout(this.timer);
       this.timer = setTimeout(() => this.start(), Math.min(15000, 1000 * 2 ** this.retry++));
     };
     ws.onerror = () => { try { ws.close(); } catch { /* ignore */ } };
     if (!this.beat) this.beat = setInterval(() => this.report(), 20_000);
+  }
+
+  /** The server answers again: reconnect now instead of waiting out the backoff. */
+  reconnectNow() {
+    if (this.ws || !this.listeners.size) return;
+    this.retry = 0;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    this.start();
   }
 
   /** Tells the server what this page shows, so it can skip what the user already sees. */
@@ -167,6 +181,7 @@ class EventsSocket {
 }
 
 export const eventsSocket = new EventsSocket();
+onReconnect(() => eventsSocket.reconnectNow());
 
 // ---------- unread badge: tab title and favicon ----------
 

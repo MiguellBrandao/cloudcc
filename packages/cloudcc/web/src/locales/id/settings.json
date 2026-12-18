@@ -65,7 +65,9 @@
       "noAddress": "Alamat jaringan tidak ditemukan. Pastikan komputer ini terhubung ke jaringan.",
       "passkeysNote": "Kunci sandi tidak berfungsi di alamat http:// ini (browser hanya mengizinkannya di https:// dan localhost). Masuk dengan kata sandi.",
       "qrAlt": "Kode QR untuk alamat jaringan lokal",
-      "off": "Nonaktif. Hanya komputer ini yang bisa membuka CloudCC, di <0>http://localhost:{{port}}</0>."
+      "off": "Nonaktif. Hanya komputer ini yang bisa membuka CloudCC, di <0>http://localhost:{{port}}</0>.",
+      "offConfirmTitle": "Matikan jaringan lokal?",
+      "offConfirmBody": "Perangkat ini terhubung lewat jaringan lokal, jadi koneksinya akan terputus. Untuk membuka CloudCC lagi, gunakan <0>{{url}}</0> di komputer yang menjalankannya."
     },
     "anywhere": {
       "title": "Akses dari mana saja",

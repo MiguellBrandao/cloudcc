@@ -122,6 +122,8 @@ export function applyAppearance(a: Appearance = getAppearance()) {
   root.style.setProperty('--ui-zoom', String(resolvedScale(a)));
   root.style.setProperty('--chat-width', a.chatWidth === 'comfortable' ? '820px' : a.chatWidth === 'full' ? '100%' : 'clamp(820px, 72%, 1320px)');
   root.dataset.theme = base.dark ? 'dark' : 'light';
+  // index.html paints the boot screen in these colours before any script loads.
+  try { localStorage.setItem('cloudcc.boot', JSON.stringify({ bg: pal.bg, line: pal.line, muted: pal.muted, accent, dark: base.dark })); } catch { /* storage full or blocked */ }
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', pal.bg);
 }
 

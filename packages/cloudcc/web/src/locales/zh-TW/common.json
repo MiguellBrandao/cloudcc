@@ -40,7 +40,10 @@
     "off": "關閉",
     "none": "無",
     "unknown": "未知",
-    "error": "錯誤"
+    "error": "錯誤",
+    "reconnecting": "正在重新連線…",
+    "reconnected": "已重新連線",
+    "waitingForServer": "正在等待 CloudCC 啟動…"
   },
   "time": {
     "now": "剛剛",

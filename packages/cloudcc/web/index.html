@@ -15,9 +15,34 @@
 <meta name="application-name" content="CloudCC">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* The boot screen: painted before any script runs, then kept by React (components/Skeletons.tsx, BootScreen) until the
+   app is ready. It fades in after 200ms, so a fast start shows no flash. */
+.boot { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--boot-bg, #0C0D0F); }
+.boot-inner { display: flex; flex-direction: column; align-items: center; gap: 18px; opacity: 0; animation: boot-in .35s ease both; animation-delay: calc(200ms + var(--boot-t, 0ms)); }
+.boot-mark { width: 52px; height: 52px; border-radius: 15px; display: inline-flex; align-items: center; justify-content: center; background: var(--boot-accent, #F0883E); color: var(--boot-bg, #0C0D0F); box-shadow: 0 0 0 0 var(--boot-accent, #F0883E); animation: boot-pulse 2.4s ease-in-out infinite; animation-delay: var(--boot-t, 0ms); }
+.boot-bar { position: relative; width: 112px; height: 3px; border-radius: 3px; overflow: hidden; background: var(--boot-line, #26292E); }
+.boot-bar > span { position: absolute; top: 0; bottom: 0; width: 40%; border-radius: 3px; background: var(--boot-accent, #F0883E); animation: boot-slide 1.3s cubic-bezier(.45,.05,.35,1) infinite; animation-delay: var(--boot-t, 0ms); }
+.boot-label { font: 500 13px/1 Inter, system-ui, sans-serif; color: var(--boot-muted, #9A9DA3); min-height: 13px; }
+@keyframes boot-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes boot-slide { from { left: -40%; } to { left: 100%; } }
+@keyframes boot-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { .boot-bar > span { animation-duration: 3s; } .boot-mark { animation: none; } }
+</style>
+<script>
+  // The boot screen in the theme picked in Settings > Appearance (lib/prefs.ts saves these colours).
+  try {
+    var b = JSON.parse(localStorage.getItem('cloudcc.boot') || 'null');
+    if (b) {
+      var r = document.documentElement.style;
+      r.setProperty('--boot-bg', b.bg); r.setProperty('--boot-line', b.line); r.setProperty('--boot-muted', b.muted); r.setProperty('--boot-accent', b.accent);
+      r.background = b.bg; r.colorScheme = b.dark ? 'dark' : 'light';
+    }
+  } catch (e) {}
+</script>
 </head>
 <body>
-<div id="root"></div>
+<div id="root"><div class="boot" role="status"><div class="boot-inner"><span class="boot-mark"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg></span><span class="boot-bar"><span></span></span><span class="boot-label"></span></div></div></div>
 <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

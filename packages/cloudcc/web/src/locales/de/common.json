@@ -40,7 +40,10 @@
     "off": "Aus",
     "none": "Keine",
     "unknown": "Unbekannt",
-    "error": "Fehler"
+    "error": "Fehler",
+    "reconnecting": "Verbinde neu…",
+    "reconnected": "Wieder verbunden",
+    "waitingForServer": "Warte, bis CloudCC startet…"
   },
   "time": {
     "now": "jetzt",

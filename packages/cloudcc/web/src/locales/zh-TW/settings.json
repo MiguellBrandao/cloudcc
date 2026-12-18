@@ -65,7 +65,9 @@
       "noAddress": "找不到網路位址。請確認這台電腦已連上網路。",
       "passkeysNote": "通行密鑰無法在這些 http:// 網址上使用（瀏覽器只允許在 https:// 與 localhost 上使用）。請使用密碼登入。",
       "qrAlt": "區域網路網址的 QR 碼",
-      "off": "已關閉。只有這台電腦能透過 <0>http://localhost:{{port}}</0> 開啟 CloudCC。"
+      "off": "已關閉。只有這台電腦能透過 <0>http://localhost:{{port}}</0> 開啟 CloudCC。",
+      "offConfirmTitle": "要關閉區域網路嗎？",
+      "offConfirmBody": "此裝置是透過區域網路連線，因此會中斷連線。若要再次開啟 CloudCC，請在執行它的電腦上使用 <0>{{url}}</0>。"
     },
     "anywhere": {
       "title": "從任何地方存取",

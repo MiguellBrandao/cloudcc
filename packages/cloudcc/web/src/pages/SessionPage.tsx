@@ -1,4 +1,5 @@
 import { setToolBaseDir } from '../components/chat/Transcript';
+import { ChatSkeleton } from '../components/Skeletons';
 import { AddProjectButton } from '../components/AddProject';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -14,7 +15,7 @@ import { SessionBar, type SessionTab } from '../components/SessionBar';
 import { ChatView } from '../components/chat/ChatView';
 import { FilesView, TerminalView } from '../components/lazy';
 import { GitView } from '../components/GitView';
-import { ErrorNote, Loading, useDialog } from '../components/ui';
+import { ErrorNote, useDialog } from '../components/ui';
 import { useTranslation } from 'react-i18next';
 
 export function SessionPage() {
@@ -145,9 +146,9 @@ export function SessionPage() {
   }, [live.pending.length, live.state, live.liveId, session?.status, external, isNew, tr]);
 
   if (error && !transcript) return <div className="p-6"><ErrorNote>{error}</ErrorNote></div>;
-  if (!isNew && !transcript) return <Loading label={tr('session.loading')} />;
-  if (isNew && !overview) return <Loading />;
-  if (isNew && qProject && !project) return <Loading label={tr('session.openingProject')} />;
+  if (!isNew && !transcript) return <ChatSkeleton />;
+  if (isNew && !overview) return <ChatSkeleton />;
+  if (isNew && qProject && !project) return <ChatSkeleton />;
   if (isNew && !cwd) return <NewSessionPicker />;
 
   const title = session?.title || (isNew ? tr('session.newTitle') : tr('session.untitled'));

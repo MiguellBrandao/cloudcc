@@ -65,7 +65,9 @@
       "noAddress": "Nenhum endereço de rede encontrado. Verifique se este computador está conectado a uma rede.",
       "passkeysNote": "Chaves de acesso não funcionam nesses endereços http:// (os navegadores só permitem em https:// e localhost). Entre com sua senha.",
       "qrAlt": "QR code do endereço da rede local",
-      "off": "Desativado. Só este computador pode abrir o CloudCC, em <0>http://localhost:{{port}}</0>."
+      "off": "Desativado. Só este computador pode abrir o CloudCC, em <0>http://localhost:{{port}}</0>.",
+      "offConfirmTitle": "Desativar a rede local?",
+      "offConfirmBody": "Este dispositivo está conectado pela rede local, então ele vai ser desconectado. Para abrir o CloudCC de novo, use <0>{{url}}</0> no computador que o executa."
     },
     "anywhere": {
       "title": "Acesso de qualquer lugar",

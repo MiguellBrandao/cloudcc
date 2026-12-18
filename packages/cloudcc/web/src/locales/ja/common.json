@@ -40,7 +40,10 @@
     "off": "オフ",
     "none": "なし",
     "unknown": "不明",
-    "error": "エラー"
+    "error": "エラー",
+    "reconnecting": "再接続しています…",
+    "reconnected": "再接続しました",
+    "waitingForServer": "CloudCC の起動を待っています…"
   },
   "time": {
     "now": "たった今",

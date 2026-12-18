@@ -2,6 +2,7 @@ import { setHomeDir } from './format';
 import type { ApiErrorBody, ErrorCode, MessageParams, StatusResponse } from '@shared/api';
 import i18n from '../i18n';
 import { serverError } from '../i18n/server';
+import { isNetworkError, reportLinkLost } from './connection';
 
 /** A failed request. `message` is already in the user's language when the server sent a code it knows. */
 export class ApiError extends Error {
@@ -18,7 +19,15 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
     (init.headers as Record<string, string>)['Content-Type'] = 'application/json';
     init.body = JSON.stringify(body);
   }
-  const res = await fetch(url, init);
+  let res: Response;
+  try {
+    res = await fetch(url, init);
+  } catch (e) {
+    // The server is out of reach (restarting, or the network changed): say so in words, and start reconnecting.
+    if (!isNetworkError(e)) throw e;
+    reportLinkLost();
+    throw new ApiError(0, i18n.t('errors:network'));
+  }
   if (!res.ok) {
     let msg = res.statusText || i18n.t('errors:requestFailed', { status: res.status });
     let body: ApiErrorBody | undefined;
@@ -54,5 +63,6 @@ export function qs(params: Record<string, string | number | boolean | undefined 
 }
 
 export function errMsg(e: unknown): string {
+  if (isNetworkError(e)) return i18n.t('errors:network');
   return e instanceof Error ? e.message : String(e);
 }

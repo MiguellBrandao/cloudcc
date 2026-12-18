@@ -1,5 +1,6 @@
 // Settings › Notifications: this device's permission, which events to send, the phones with push, a test.
 import { useEffect, useState } from 'react';
+import { SettingsSkeleton } from './Skeletons';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Bell, BellOff, Lock, Send, Smartphone } from 'lucide-react';
@@ -11,7 +12,7 @@ import {
   type NotifyPermission,
 } from '../lib/notify';
 import { installPlatform, isMobileDevice, isStandalone, secureContext } from '../lib/pwa';
-import { Badge, Button, Card, ErrorNote, Loading, Notice, Switch } from './ui';
+import { Badge, Button, Card, ErrorNote, Notice, Switch } from './ui';
 import { InstallModal } from './InstallGuide';
 import { isDesktopApp } from '../lib/desktop';
 
@@ -33,7 +34,7 @@ export function NotificationsSection({ toast }: { toast: (m: string) => void }) 
   };
   useEffect(() => { void load(); }, []);
 
-  if (!data) return error ? <ErrorNote>{error}</ErrorNote> : <Loading />;
+  if (!data) return error ? <ErrorNote>{error}</ErrorNote> : <SettingsSkeleton />;
 
   const ios = installPlatform().startsWith('ios');
   const mobile = isMobileDevice();

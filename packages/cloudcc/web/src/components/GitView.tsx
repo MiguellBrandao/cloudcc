@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { BlockSkeleton } from './Skeletons';
 import {
   ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, FileCode, GitBranch, GitCommitHorizontal, GitPullRequest, Minus, Plus, RefreshCw, Sparkles, Undo2,
 } from 'lucide-react';
@@ -79,7 +80,7 @@ export function GitView({ root, onChange }: { root: string; onChange?: () => voi
     try { await fn(); if (okMsg) setToast(okMsg); await refresh(); } catch (e) { setError(errMsg(e)); } finally { setBusy(null); }
   };
 
-  if (!status) return <div className="p-6"><Spinner /></div>;
+  if (!status) return <BlockSkeleton rows={6} />;
   if (!status.isRepo) return <div className="p-6 w-full"><EmptyState icon={<GitBranch size={26} />} title={t('notRepo.title')}><Trans t={t} i18nKey="notRepo.body" components={{ mono: <span className="font-mono text-fg" /> }} /></EmptyState></div>;
 
   const staged = status.files.filter((f) => f.staged);

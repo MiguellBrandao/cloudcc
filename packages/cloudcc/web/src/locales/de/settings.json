@@ -65,7 +65,9 @@
       "noAddress": "Keine Netzwerkadresse gefunden. Prüfe, ob dieser Computer mit einem Netzwerk verbunden ist.",
       "passkeysNote": "Passkeys funktionieren nicht unter diesen http://-Adressen (Browser erlauben sie nur unter https:// und localhost). Melde dich mit deinem Passwort an.",
       "qrAlt": "QR-Code für die Adresse im lokalen Netzwerk",
-      "off": "Aus. Nur dieser Computer kann CloudCC öffnen, unter <0>http://localhost:{{port}}</0>."
+      "off": "Aus. Nur dieser Computer kann CloudCC öffnen, unter <0>http://localhost:{{port}}</0>.",
+      "offConfirmTitle": "Lokales Netzwerk ausschalten?",
+      "offConfirmBody": "Dieses Gerät ist über das lokale Netzwerk verbunden und wird getrennt. Um CloudCC wieder zu öffnen, nutze <0>{{url}}</0> auf dem Computer, auf dem es läuft."
     },
     "anywhere": {
       "title": "Zugriff von überall",
