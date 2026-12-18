@@ -84,11 +84,11 @@ export function HomeStory({ locale, t }: { locale: Locale; t: Dict }) {
         <Row
           words={<Words c={f.code} />}
           media={
-            <Stage className="pb-[24%]!">
+            <Stage className="pb-[22%]">
               <Window className="w-[80%]">
                 <Shot locale={locale} name="files" alt={s.files} sizes={MEDIA_SIZES} />
               </Window>
-              <Window className="absolute bottom-[5%] right-[5%] w-[58%]">
+              <Window className="absolute bottom-0 right-0 w-[58%]">
                 <Shot locale={locale} name="git" alt={s.git} sizes="(min-width: 1280px) 540px, 64vw" />
               </Window>
             </Stage>
@@ -101,7 +101,7 @@ export function HomeStory({ locale, t }: { locale: Locale; t: Dict }) {
           media={
             <Stage>
               <Window url="" className="w-full">
-                <div className="aspect-[1800/1230] overflow-hidden">
+                <div className="aspect-[1800/1190] overflow-hidden">
                   <Shot locale={locale} name="plugins" alt={s.plugins} sizes={MEDIA_SIZES} />
                 </div>
               </Window>

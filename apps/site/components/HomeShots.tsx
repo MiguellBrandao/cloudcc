@@ -54,7 +54,7 @@ export function Phone({ children, className = '' }: { children: React.ReactNode;
   );
 }
 
-/** The plain card a feature screenshot sits in: a subtle border, no glow, nothing cropped. */
+/** Where a feature screenshot sits: just the image, no backdrop. */
 export function Stage({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  return <div className={`relative rounded-[24px] border border-white/[0.07] bg-[#111316] p-[5%] ${className}`}>{children}</div>;
+  return <div className={`relative ${className}`}>{children}</div>;
 }
