@@ -65,7 +65,9 @@
       "noAddress": "No network address found. Check that this computer is on a network.",
       "passkeysNote": "Passkeys don't work on these http:// addresses (browsers only allow them on https:// and localhost). Sign in with your password.",
       "qrAlt": "QR code for the local network address",
-      "off": "Off. Only this computer can open CloudCC, at <0>http://localhost:{{port}}</0>."
+      "off": "Off. Only this computer can open CloudCC, at <0>http://localhost:{{port}}</0>.",
+      "offConfirmTitle": "Turn off the local network?",
+      "offConfirmBody": "This device is connected through the local network, so it will be disconnected. To open CloudCC again, use <0>{{url}}</0> on the computer that runs it."
     },
     "anywhere": {
       "title": "Access from anywhere",

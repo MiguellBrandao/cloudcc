@@ -3,6 +3,7 @@ import type {
   Attachment, ChatClientMessage, ChatEvent, ChatMessage, ChatServerMessage, EffortLevel, PermissionMode,
 } from '@shared/api';
 import i18n from '../i18n';
+import { checkLink, onReconnect } from './connection';
 
 type Listener = (msg: ChatServerMessage) => void;
 
@@ -40,9 +41,12 @@ class ChatSocket {
       for (const l of this.listeners) l(msg);
     };
     ws.onclose = () => {
+      const wasOpen = this.connected;
       this.setConnected(false);
       this.ws = null;
       if (this.listeners.size === 0) return;
+      // A dropped socket may mean the server restarted: let the page check, so it shows "Reconnecting" if so.
+      if (wasOpen) checkLink();
       const delay = Math.min(10000, 500 * 2 ** this.retry++);
       if (this.timer) clearTimeout(this.timer);
       this.timer = setTimeout(() => this.ensure(), delay);
@@ -53,6 +57,15 @@ class ChatSocket {
   private setConnected(c: boolean) {
     this.connected = c;
     for (const l of this.statusListeners) l(c);
+  }
+
+  /** The server answers again: reconnect now instead of waiting out the backoff. */
+  reconnectNow() {
+    if (this.connected || this.listeners.size === 0) return;
+    this.retry = 0;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    this.ensure();
   }
 
   onStatus(fn: (c: boolean) => void) { this.statusListeners.add(fn); return () => { this.statusListeners.delete(fn); }; }
@@ -77,6 +90,7 @@ class ChatSocket {
 }
 
 export const chatSocket = new ChatSocket();
+onReconnect(() => chatSocket.reconnectNow());
 
 export interface PendingPermission { requestId: string; toolName: string; input: Record<string, unknown>; reason?: string; always?: string }
 

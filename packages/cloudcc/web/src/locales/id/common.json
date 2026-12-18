@@ -40,7 +40,10 @@
     "off": "Nonaktif",
     "none": "Tidak ada",
     "unknown": "Tidak diketahui",
-    "error": "Error"
+    "error": "Error",
+    "reconnecting": "Menghubungkan ulang…",
+    "reconnected": "Terhubung lagi",
+    "waitingForServer": "Menunggu CloudCC dimulai…"
   },
   "time": {
     "now": "baru saja",

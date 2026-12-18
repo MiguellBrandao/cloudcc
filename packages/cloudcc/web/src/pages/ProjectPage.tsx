@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ProjectSkeleton } from '../components/Skeletons';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Activity, Clock, Eye, FileText, Folder, GitBranch, MessageSquare, Pencil, Plus, Trash2, Users } from 'lucide-react';
@@ -11,7 +12,7 @@ import { Markdown } from '../lib/markdown';
 import { ProjectHeader } from '../components/ProjectHeader';
 import { FilesView, TerminalView } from '../components/lazy';
 import { GitView } from '../components/GitView';
-import { Badge, Button, cx, EmptyState, ErrorNote, Loading, Modal, useDialog } from '../components/ui';
+import { Badge, Button, cx, EmptyState, ErrorNote, Modal, useDialog } from '../components/ui';
 import { StatusDot } from '../components/lists';
 
 type Filter = 'all' | 'running' | 'idle';
@@ -31,7 +32,7 @@ export function ProjectPage({ tab }: { tab: 'chats' | 'terminal' | 'files' | 'gi
   const [mdOpen, setMdOpen] = useState(false);
 
   if (detail.error && !detail.data) return <div className="p-6"><ErrorNote>{detail.error}</ErrorNote></div>;
-  if (!detail.data) return <Loading />;
+  if (!detail.data) return <ProjectSkeleton />;
   const { project, sessions, claudeMd } = detail.data;
   const changes = git.data?.isRepo ? git.data.files.length : undefined;
   // a folder added with "Add project" that has no chats can leave the list (its files stay)

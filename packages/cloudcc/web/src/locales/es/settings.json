@@ -65,7 +65,9 @@
       "noAddress": "No se encontró ninguna dirección de red. Comprueba que este equipo esté conectado a una red.",
       "passkeysNote": "Las passkeys no funcionan en estas direcciones http:// (los navegadores solo las permiten en https:// y localhost). Inicia sesión con tu contraseña.",
       "qrAlt": "Código QR de la dirección de red local",
-      "off": "Desactivado. Solo este equipo puede abrir CloudCC, en <0>http://localhost:{{port}}</0>."
+      "off": "Desactivado. Solo este equipo puede abrir CloudCC, en <0>http://localhost:{{port}}</0>.",
+      "offConfirmTitle": "¿Desactivar la red local?",
+      "offConfirmBody": "Este dispositivo está conectado a través de la red local, así que se desconectará. Para volver a abrir CloudCC, usa <0>{{url}}</0> en el ordenador donde se ejecuta."
     },
     "anywhere": {
       "title": "Acceso desde cualquier lugar",

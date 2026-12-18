@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
+import { ListSkeleton } from '../components/Skeletons';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Activity, FolderKanban, MessagesSquare, Plus } from 'lucide-react';
 import { useApp } from '../lib/appContext';
-import { cx, EmptyState, Loading } from '../components/ui';
+import { cx, EmptyState } from '../components/ui';
 import { AddProjectButton } from '../components/AddProject';
 import { Page, PageHeader, ProjectCard, ProjectGrid, RunningCard, RunningGrid, SearchBox, SessionRows, TerminalCard } from '../components/lists';
 
@@ -42,7 +43,7 @@ export function ProjectsPage() {
     return (overview?.projects ?? []).filter((p) => inFilter(p.profileIds) && (!ql || p.name.toLowerCase().includes(ql) || p.path.toLowerCase().includes(ql)))
       .sort((a, b) => Number(b.pinned) - Number(a.pinned) || (sort === 'name' ? a.name.localeCompare(b.name) : b.lastActivity - a.lastActivity));
   }, [overview, q, sort, inFilter]);
-  if (!overview) return <Loading />;
+  if (!overview) return <ListSkeleton kind="cards" />;
   return (
     <Page>
       <PageHeader icon={<FolderKanban size={26} className="text-muted" />} title={t('projects.title')} subtitle={t('projects.subtitle', { count: list.length })}
@@ -73,7 +74,7 @@ export function ChatsPage() {
     return (overview?.chats ?? []).filter((s) => inFilter([s.profileId]) && (!ql || [s.title, s.cwd, s.lastPreview].some((x) => x?.toLowerCase().includes(ql))))
       .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.lastActivity - a.lastActivity);
   }, [overview, q, inFilter]);
-  if (!overview) return <Loading />;
+  if (!overview) return <ListSkeleton />;
   return (
     <Page>
       <PageHeader icon={<MessagesSquare size={26} className="text-muted" />} title={t('chats.title')} subtitle={t('chats.subtitle', { count: list.length })}
@@ -96,7 +97,7 @@ export function RunningPage() {
   const { overview } = useApp();
   const { t: tr } = useTranslation('lists');
   const inFilter = useFilter();
-  if (!overview) return <Loading />;
+  if (!overview) return <ListSkeleton />;
   const list = overview.running.filter((s) => inFilter([s.profileId]))
     .sort((a, b) => Number(b.status === 'waiting') - Number(a.status === 'waiting') || b.lastActivity - a.lastActivity);
   const waiting = list.filter((s) => s.status === 'waiting');

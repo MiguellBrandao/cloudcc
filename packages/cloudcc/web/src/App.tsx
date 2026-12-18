@@ -2,7 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router';
 import type { MetaResponse, OverviewResponse, StatusResponse } from '@shared/api';
-import { api, setUnauthorizedHandler } from './lib/api';
+import { api, ApiError, errMsg, setUnauthorizedHandler } from './lib/api';
+import { onReconnect } from './lib/connection';
+import { BootScreen } from './components/Skeletons';
+import { ConnectionStatus } from './components/ConnectionStatus';
 import { AppContext } from './lib/appContext';
 import { Sidebar } from './components/Sidebar';
 import { BottomNav, MobileFab, MobileTopBar } from './components/MobileNav';
@@ -10,7 +13,7 @@ import { CommandPalette } from './components/CommandPalette';
 import { LocalFileHost } from './components/LocalFile';
 import { NotificationHost } from './components/Notifications';
 import { DesktopBanner } from './components/DesktopBanner';
-import { ErrorNote, Loading, LogoMark } from './components/ui';
+import { ErrorNote, LogoMark } from './components/ui';
 import { SetupPage } from './pages/Setup';
 import { LoginPage } from './pages/Login';
 import { HomePage } from './pages/Home';
@@ -24,16 +27,28 @@ import { PluginsPage } from './pages/PluginsPage';
 export function App() {
   const [status, setStatus] = useState<StatusResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The server did not answer at all (still starting, or restarting): keep the boot screen and try again.
+  const [unreachable, setUnreachable] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   // Re-renders the whole app when the language changes, so helpers like timeAgo() update too.
   const { t } = useTranslation();
 
   const loadStatus = useCallback(async () => {
-    try { setStatus(await api.status()); setError(null); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    try { setStatus(await api.status()); setError(null); setUnreachable(false); } catch (e) {
+      if (e instanceof ApiError && e.status === 0) setUnreachable(true);
+      else setError(errMsg(e));
+    }
   }, []);
 
   useEffect(() => { void loadStatus(); }, [loadStatus]);
+  useEffect(() => {
+    if (!unreachable || status) return;
+    const id = setTimeout(() => void loadStatus(), 1500);
+    return () => clearTimeout(id);
+  }, [unreachable, status, loadStatus]);
+  // Back after a restart or a network change: the session may have ended meanwhile.
+  useEffect(() => onReconnect(() => void loadStatus()), [loadStatus]);
   useEffect(() => {
     setUnauthorizedHandler(() => {
       void api.status().then((s) => { setStatus(s); if (!s.authenticated) navigate(s.setupComplete ? '/login' : '/setup' + location.search); });
@@ -51,13 +66,15 @@ export function App() {
       </div>
     );
   }
-  if (!status) return <Loading label={t('status.connecting')} />;
+  if (!status) return <BootScreen label={unreachable ? t('status.waitingForServer') : ''} />;
 
   const path = location.pathname;
   if (!status.setupComplete && !path.startsWith('/setup')) return <Navigate to={'/setup' + location.search} replace />;
   if (status.setupComplete && !status.authenticated && path !== '/login') return <Navigate to="/login" replace />;
 
   return (
+    <>
+    <ConnectionStatus />
     <Routes>
       <Route path="/setup" element={status.setupComplete ? <Navigate to="/" replace /> : <SetupPage status={status} onStatus={loadStatus} />} />
       <Route path="/login" element={status.authenticated ? <Navigate to="/" replace /> : <LoginPage passkey={!!status.passkeyLogin} onLoggedIn={loadStatus} />} />
@@ -79,6 +96,7 @@ export function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
+    </>
   );
 }
 
@@ -103,7 +121,12 @@ function Shell({ status }: { status: StatusResponse }) {
     void refreshOverview();
     void api.get<MetaResponse>('/api/meta').then(setMeta).catch(() => undefined);
     const t = setInterval(() => { if (!document.hidden) void refreshOverview(); }, 8000);
-    return () => clearInterval(t);
+    // Back after the server was out of reach: refresh what the sidebar and pages show.
+    const off = onReconnect(() => {
+      void refreshOverview();
+      void api.get<MetaResponse>('/api/meta').then(setMeta).catch(() => undefined);
+    });
+    return () => { clearInterval(t); off(); };
   }, [refreshOverview]);
 
   const enabledProfiles = overview?.profiles.filter((p) => p.enabled) ?? [];

@@ -1,4 +1,5 @@
 import { Passkeys } from '../components/Passkeys';
+import { SettingsSkeleton } from '../components/Skeletons';
 import { ProjectsFolderCard } from '../components/AddProject';
 import { NotificationsSection } from '../components/NotificationSettings';
 import { InstallRow } from '../components/InstallGuide';
@@ -14,6 +15,8 @@ import type {
 } from '@shared/api';
 import { api, errMsg, qs } from '../lib/api';
 import { useApp } from '../lib/appContext';
+import { openedOverLan, refreshSystem, setSystem, useSystemInfo } from '../lib/system';
+import { isDesktopApp } from '../lib/desktop';
 import {
   ACCENTS, BASES, DEFAULT_APPEARANCE, SCALES, getAppearance, setAppearance, type AccentName, type Appearance, type BaseTheme,
 } from '../lib/prefs';
@@ -22,7 +25,7 @@ import { useTranslation, Trans } from 'react-i18next';
 import { LANGUAGES, setLanguage, type LanguageCode } from '../i18n';
 import { detectLanguage } from '../i18n/languages';
 import { getLanguagePref } from '../lib/prefs';
-import { Badge, Button, Card, cx, ErrorNote, Loading, Modal, Notice, Spinner, Switch, TextInput, Toast, useDialog } from '../components/ui';
+import { Badge, Button, Card, cx, ErrorNote, Modal, Notice, Spinner, Switch, TextInput, Toast, useDialog } from '../components/ui';
 
 // Labels and descriptions: settings:sections.<k> and settings:descriptions.<k>
 const SECTIONS = [
@@ -102,12 +105,13 @@ export function SettingsPage() {
   );
 }
 
+/** The service's state, shared with the sidebar's address chip: a change here shows there at once. */
 function useSystem() {
-  const [sys, setSys] = useState<SystemResponse | null>(null);
+  const sys = useSystemInfo();
   const [error, setError] = useState<string | null>(null);
-  const reload = async () => { try { setSys(await api.get<SystemResponse>('/api/system')); } catch (e) { setError(errMsg(e)); } };
+  const reload = async () => { try { await refreshSystem(); } catch (e) { setError(errMsg(e)); } };
   useEffect(() => { void reload(); }, []);
-  return { sys, setSys, error, setError, reload };
+  return { sys, setSys: setSystem, error, setError, reload };
 }
 
 function useQr(url?: string) {
@@ -153,6 +157,7 @@ type RemotePath = 'cloudflare' | 'tailscale' | 'manual';
 function RemoteSection({ toast }: { toast: (m: string) => void }) {
   const { t } = useTranslation(['settings', 'common']);
   const { sys, setSys, error, setError, reload } = useSystem();
+  const dialog = useDialog();
   const [path, setPath] = useState<RemotePath | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const lanQr = useQr(sys?.lan.enabled ? sys.lan.urls[0] : undefined);
@@ -165,10 +170,21 @@ function RemoteSection({ toast }: { toast: (m: string) => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sys?.remote.status]);
 
-  if (!sys) return error ? <ErrorNote>{error}</ErrorNote> : <Loading />;
+  if (!sys) return error ? <ErrorNote>{error}</ErrorNote> : <SettingsSkeleton />;
   const run = async (name: string, fn: () => Promise<SystemResponse>, ok?: string) => {
     setBusy(name); setError(null);
     try { setSys(await fn()); if (ok) toast(ok); } catch (e) { setError(errMsg(e)); } finally { setBusy(null); }
+  };
+  const setLan = async (on: boolean) => {
+    // This page came through the local network: turning it off cuts this device off, so ask first.
+    if (!on && !isDesktopApp() && openedOverLan(sys)) {
+      const ok = await dialog.confirm(t('remote.lan.offConfirmTitle'), <Trans t={t} i18nKey="remote.lan.offConfirmBody" values={{ url: `http://localhost:${sys.port}` }} components={[<span className="font-mono text-fg" />]} />,
+        { confirmLabel: t('common:actions.turnOff'), danger: true });
+      if (!ok) return;
+    }
+    await run('lan', () => api.post<SystemResponse>('/api/system/settings', { lan: on }), on ? t('remote.lan.toastOn') : t('remote.lan.toastOff'));
+    // The server opens or closes the network listener just after it answers: read the addresses again once it has.
+    setTimeout(() => void refreshSystem().catch(() => undefined), 1200);
   };
   const r = sys.remote;
   const statusTone = r.status === 'connected' ? 'ok' : r.status === 'error' ? 'danger' : r.status === 'starting' ? 'accent' : 'neutral';
@@ -184,6 +200,7 @@ function RemoteSection({ toast }: { toast: (m: string) => void }) {
 
   return (
     <>
+      {dialog.element}
       <div className="grid gap-4 min-[1300px]:grid-cols-2 items-start">
         {/* Local network first: it is the quickest way to open CloudCC on a phone. */}
         <Card className="p-4 min-[900px]:p-5 flex flex-col gap-4">
@@ -194,7 +211,7 @@ function RemoteSection({ toast }: { toast: (m: string) => void }) {
               <div className="text-[13px] text-muted mt-0.5">{t('remote.lan.desc')}</div>
             </div>
             <Switch label={t('remote.lan.switch')} checked={sys.lan.enabled} disabled={busy === 'lan'}
-              onChange={(v) => run('lan', () => api.post<SystemResponse>('/api/system/settings', { lan: v }), v ? t('remote.lan.toastOn') : t('remote.lan.toastOff'))} />
+              onChange={(v) => void setLan(v)} />
           </div>
           {sys.lan.enabled ? (
             <div className="flex flex-wrap gap-4 items-center">
@@ -571,7 +588,7 @@ function GitSection() {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { api.get<GitAccountResponse>('/api/git/account').then(setAcc).catch((e) => setError(errMsg(e))); }, []);
   if (error) return <ErrorNote>{error}</ErrorNote>;
-  if (!acc) return <Loading />;
+  if (!acc) return <SettingsSkeleton />;
   const Row = ({ icon, name, cli, user, cmd }: { icon: React.ReactNode; name: string; cli: boolean; user?: string; cmd: string }) => (
     <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
       {icon}<div className="flex-[1_1_220px]"><div className="font-medium">{name}</div>
@@ -599,7 +616,7 @@ function ServiceSection({ toast }: { toast: (m: string) => void }) {
   const { t } = useTranslation(['settings', 'common']);
   const { sys, setSys, error, setError } = useSystem();
   const [busy, setBusy] = useState<string | null>(null);
-  if (!sys) return error ? <ErrorNote>{error}</ErrorNote> : <Loading />;
+  if (!sys) return error ? <ErrorNote>{error}</ErrorNote> : <SettingsSkeleton />;
   const act = async (name: string, body: object, ok: string, url = '/api/system/service') => {
     setBusy(name); setError(null);
     try { setSys(await api.post<SystemResponse>(url, body)); toast(ok); } catch (e) { setError(errMsg(e)); } finally { setBusy(null); }

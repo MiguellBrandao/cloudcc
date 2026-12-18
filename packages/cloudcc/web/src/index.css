@@ -78,3 +78,18 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .ui-unzoom { zoom: calc(1 / var(--ui-zoom, 1)); }
 .chat-col { width: 100%; max-width: var(--chat-width, 820px); margin-left: auto; margin-right: auto; }
 @media (hover: none) { .touch-show { display: inline-flex !important; } }
+
+/* Skeletons (components/Skeletons.tsx): grey blocks with a soft sheen, shown only when a load takes over 200ms. */
+.skel { position: relative; overflow: hidden; background: var(--color-raised); border-radius: 6px; max-width: 100%; }
+.skel::after {
+  content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-fg) 6%, transparent), transparent);
+  animation: skel-sheen 1.6s ease-in-out infinite;
+}
+.skel-in { animation: skel-in .3s ease .2s both; }
+@keyframes skel-sheen { to { transform: translateX(100%); } }
+@keyframes skel-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .skel::after { animation: none; } }
+/* The "Reconnecting" pill waits a moment before it shows, so a blip does not flash it. */
+.link-pill { animation: skel-in .25s ease .7s both; }
+.link-pill-now { animation: skel-in .2s ease both; }

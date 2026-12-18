@@ -40,7 +40,10 @@
     "off": "Désactivé",
     "none": "Aucun",
     "unknown": "Inconnu",
-    "error": "Erreur"
+    "error": "Erreur",
+    "reconnecting": "Reconnexion…",
+    "reconnected": "De nouveau connecté",
+    "waitingForServer": "En attente du démarrage de CloudCC…"
   },
   "time": {
     "now": "maintenant",

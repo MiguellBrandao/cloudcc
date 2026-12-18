@@ -89,28 +89,32 @@ async function start(opts: { port?: string; host?: string; open: boolean; dev?: 
   const token = ensureSetupToken();
   const { server } = createServer();
 
-  const bindHost = () => opts.host || (getConfig().lan ? '0.0.0.0' : '127.0.0.1');
-  const listen = () =>
-    new Promise<void>((resolve, reject) => {
+  // --host keeps a single listener on that address. Otherwise the server always listens on 127.0.0.1 and the local
+  // network gets its own listener, opened and closed with the setting, so localhost pages never lose their connection.
+  const { createLanListener } = await import('./server/listeners.js');
+  const lan = opts.host ? null : createLanListener(server, port);
+  const syncLan = async () => {
+    if (!lan) return;
+    if (getConfig().lan) await lan.open();
+    else lan.close();
+  };
+
+  try {
+    await new Promise<void>((resolve, reject) => {
       server.once('error', reject);
-      server.listen(port, bindHost(), () => {
+      server.listen(port, opts.host || '127.0.0.1', () => {
         server.off('error', reject);
         resolve();
       });
     });
-
-  try {
-    await listen();
+    await syncLan();
   } catch (e) {
     const err = e as NodeJS.ErrnoException;
     console.error(pc.red(err.code === 'EADDRINUSE' ? t('start.portInUse', { port, cmd: 'cloudcc start --port 4318' }) : err.message));
     process.exit(1);
   }
 
-  hooks.onNetworkChange = () => {
-    server.close(() => void listen().catch((e) => console.error(pc.red((e as Error).message))));
-    server.closeAllConnections?.();
-  };
+  hooks.onNetworkChange = () => void syncLan().catch((e) => console.error(pc.red((e as Error).message)));
   hooks.onHandoff = () => {
     console.log(`\n  ${pc.green('✓')} ${t('start.handoff')}\n    ${t('start.canClose')}\n`);
     shutdown(0);
@@ -151,6 +155,7 @@ async function start(opts: { port?: string; host?: string; open: boolean; dev?: 
     closeProbes();
     killAllPtys();
     sys.stopRemoteProcesses();
+    lan?.close();
     server.close();
     setTimeout(() => process.exit(code), 300).unref();
   }

@@ -65,7 +65,9 @@
       "noAddress": "Aucune adresse réseau trouvée. Vérifiez que cet ordinateur est connecté à un réseau.",
       "passkeysNote": "Les passkeys ne fonctionnent pas sur ces adresses http:// (les navigateurs ne les autorisent que sur https:// et localhost). Connectez-vous avec votre mot de passe.",
       "qrAlt": "QR code de l'adresse du réseau local",
-      "off": "Désactivé. Seul cet ordinateur peut ouvrir CloudCC, à l'adresse <0>http://localhost:{{port}}</0>."
+      "off": "Désactivé. Seul cet ordinateur peut ouvrir CloudCC, à l'adresse <0>http://localhost:{{port}}</0>.",
+      "offConfirmTitle": "Désactiver le réseau local ?",
+      "offConfirmBody": "Cet appareil est connecté via le réseau local, il sera donc déconnecté. Pour rouvrir CloudCC, utilisez <0>{{url}}</0> sur l'ordinateur qui l'exécute."
     },
     "anywhere": {
       "title": "Accès de n'importe où",

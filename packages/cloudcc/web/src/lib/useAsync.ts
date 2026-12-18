@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { errMsg } from './api';
+import { onReconnect } from './connection';
 
 export function useAsync<T>(fn: () => Promise<T>, deps: unknown[], opts: { intervalMs?: number } = {}) {
   const [data, setData] = useState<T | undefined>(undefined);
@@ -13,7 +15,7 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[], opts: { inter
       const d = await fnRef.current();
       if (alive.current) { setData(d); setError(undefined); }
     } catch (e) {
-      if (alive.current) setError(e instanceof Error ? e.message : String(e));
+      if (alive.current) setError(errMsg(e));
     } finally {
       if (alive.current) setLoading(false);
     }
@@ -25,7 +27,9 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[], opts: { inter
     void reload();
     let t: ReturnType<typeof setInterval> | undefined;
     if (opts.intervalMs) t = setInterval(() => { if (!document.hidden) void reload(); }, opts.intervalMs);
-    return () => { alive.current = false; if (t) clearInterval(t); };
+    // Back after the server was out of reach (a restart, a network change): load again.
+    const off = onReconnect(() => void reload());
+    return () => { alive.current = false; off(); if (t) clearInterval(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 

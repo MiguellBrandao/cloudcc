@@ -40,7 +40,10 @@
     "off": "꺼짐",
     "none": "없음",
     "unknown": "알 수 없음",
-    "error": "오류"
+    "error": "오류",
+    "reconnecting": "다시 연결하는 중…",
+    "reconnected": "다시 연결됨",
+    "waitingForServer": "CloudCC가 시작되기를 기다리는 중…"
   },
   "time": {
     "now": "방금",
