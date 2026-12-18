@@ -296,7 +296,7 @@
     "mic": {
       "start": "Dictate",
       "stop": "Stop dictation",
-      "denied": "Microphone access is blocked. Allow it for this site to dictate.",
+      "denied": "The microphone is blocked for this site. Click the icon left of the address and allow the microphone, then try again.",
       "error": "Dictation stopped ({{error}}).",
       "finishing": "Finishing dictation…",
       "noMic": "No microphone found.",
@@ -307,7 +307,9 @@
         "unavailable": "Couldn't reach Claude dictation. Try again in a moment.",
         "failed": "Claude dictation stopped. Try again.",
         "tooLong": "Dictation stopped after 10 minutes."
-      }
+      },
+      "insecure": "The browser only allows the microphone on https:// or localhost addresses, so it blocked it here without asking. Use Tailscale or Cloudflare (Settings › Remote access) on other devices.",
+      "openLocal": "Open on this computer (localhost)"
     }
   },
   "panels": {

@@ -296,7 +296,7 @@
     "mic": {
       "start": "Dicter",
       "stop": "Arrêter la dictée",
-      "denied": "L'accès au micro est bloqué. Autorisez-le pour ce site pour dicter.",
+      "denied": "Le micro est bloqué pour ce site. Cliquez sur l’icône à gauche de l’adresse, autorisez le micro et réessayez.",
       "error": "La dictée s’est arrêtée ({{error}}).",
       "finishing": "Fin de la dictée…",
       "noMic": "Aucun micro trouvé.",
@@ -307,7 +307,9 @@
         "unavailable": "Impossible de joindre la dictée de Claude. Réessayez dans un instant.",
         "failed": "La dictée de Claude s'est arrêtée. Réessayez.",
         "tooLong": "La dictée s'est arrêtée après 10 minutes."
-      }
+      },
+      "insecure": "Le navigateur n’autorise le micro que sur des adresses https:// ou localhost, il l’a donc bloqué ici sans demander. Sur les autres appareils, utilisez Tailscale ou Cloudflare (Réglages › Accès à distance).",
+      "openLocal": "Ouvrir sur cet ordinateur (localhost)"
     }
   },
   "panels": {

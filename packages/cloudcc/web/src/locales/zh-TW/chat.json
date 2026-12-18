@@ -296,7 +296,7 @@
     "mic": {
       "start": "語音輸入",
       "stop": "停止語音輸入",
-      "denied": "麥克風存取已被封鎖。請允許此網站使用麥克風以進行語音輸入。",
+      "denied": "此網站的麥克風已被封鎖。請點選網址左側的圖示，允許使用麥克風後再試一次。",
       "error": "語音輸入已停止（{{error}}）。",
       "finishing": "正在結束聽寫…",
       "noMic": "找不到麥克風。",
@@ -307,7 +307,9 @@
         "unavailable": "無法連線到 Claude 聽寫，請稍後再試。",
         "failed": "Claude 聽寫已停止，請再試一次。",
         "tooLong": "聽寫在 10 分鐘後停止。"
-      }
+      },
+      "insecure": "瀏覽器只允許在 https:// 或 localhost 位址使用麥克風，因此在這裡未經詢問就封鎖了。在其他裝置上，請使用 Tailscale 或 Cloudflare（設定 › 遠端存取）。",
+      "openLocal": "在這台電腦上開啟（localhost）"
     }
   },
   "panels": {

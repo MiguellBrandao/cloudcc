@@ -296,7 +296,7 @@
     "mic": {
       "start": "Diktieren",
       "stop": "Diktat beenden",
-      "denied": "Der Mikrofonzugriff ist blockiert. Erlaube ihn für diese Seite, um zu diktieren.",
+      "denied": "Das Mikrofon ist für diese Seite blockiert. Klicke auf das Symbol links neben der Adresse, erlaube das Mikrofon und versuche es erneut.",
       "error": "Das Diktat wurde beendet ({{error}}).",
       "finishing": "Diktat wird abgeschlossen…",
       "noMic": "Kein Mikrofon gefunden.",
@@ -307,7 +307,9 @@
         "unavailable": "Das Diktat von Claude ist nicht erreichbar. Versuch es gleich noch einmal.",
         "failed": "Das Diktat von Claude wurde beendet. Versuch es noch einmal.",
         "tooLong": "Das Diktat wurde nach 10 Minuten beendet."
-      }
+      },
+      "insecure": "Der Browser erlaubt das Mikrofon nur unter https:// oder localhost und hat es hier ohne Nachfrage blockiert. Nutze auf anderen Geräten Tailscale oder Cloudflare (Einstellungen › Fernzugriff).",
+      "openLocal": "Auf diesem Computer öffnen (localhost)"
     }
   },
   "panels": {

@@ -333,14 +333,20 @@ export function Composer(p: ComposerProps) {
     </button>
   );
   const dictationError = (e: string) => {
+    if ((e === 'not-allowed' || e === 'service-not-allowed') && !window.isSecureContext) return tr('composer.mic.insecure');
     if (e === 'not-allowed' || e === 'service-not-allowed') return tr('composer.mic.denied');
     if (e === 'no-mic') return tr('composer.mic.noMic');
     if (e.startsWith('claude.')) return tr(`composer.mic.claude.${e.slice(7)}`, { defaultValue: tr('composer.mic.claude.failed') });
     return tr('composer.mic.error', { error: e });
   };
+  const insecureMic = !!dictation.error && /not-allowed/.test(dictation.error) && !window.isSecureContext;
   const dictationNote = (dictation.error || dictation.note) && (
     <div role="status" className={cx('flex items-center gap-2 text-[12.5px]', dictation.error ? 'text-del' : 'text-muted')}>
-      <span className="flex-1">{dictation.error ? dictationError(dictation.error) : tr('composer.mic.fallback')}</span>
+      <span className="flex-1">
+        {dictation.error ? dictationError(dictation.error) : tr('composer.mic.fallback')}
+        {/* on a plain http:// address the browser refuses the microphone without asking: offer this PC's localhost */}
+        {insecureMic && <> <a href={`http://localhost:${location.port}${location.pathname}${location.search}`} className="underline text-fg">{tr('composer.mic.openLocal')}</a></>}
+      </span>
       <button type="button" onClick={dictation.clearError} className="border-0 bg-transparent text-muted hover:text-fg p-0"><X size={13} /></button>
     </div>
   );

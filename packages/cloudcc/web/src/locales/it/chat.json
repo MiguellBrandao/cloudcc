@@ -296,7 +296,7 @@
     "mic": {
       "start": "Detta",
       "stop": "Interrompi la dettatura",
-      "denied": "L'accesso al microfono è bloccato. Consentilo per questo sito per dettare.",
+      "denied": "Il microfono è bloccato per questo sito. Fai clic sull’icona a sinistra dell’indirizzo, consenti il microfono e riprova.",
       "error": "La dettatura si è interrotta ({{error}}).",
       "finishing": "Sto concludendo la dettatura…",
       "noMic": "Nessun microfono trovato.",
@@ -307,7 +307,9 @@
         "unavailable": "Impossibile raggiungere la dettatura di Claude. Riprova tra poco.",
         "failed": "La dettatura di Claude si è fermata. Riprova.",
         "tooLong": "La dettatura si è fermata dopo 10 minuti."
-      }
+      },
+      "insecure": "Il browser consente il microfono solo su indirizzi https:// o localhost, quindi qui l’ha bloccato senza chiedere. Sugli altri dispositivi usa Tailscale o Cloudflare (Impostazioni › Accesso remoto).",
+      "openLocal": "Apri su questo computer (localhost)"
     }
   },
   "panels": {

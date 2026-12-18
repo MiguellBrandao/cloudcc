@@ -296,7 +296,7 @@
     "mic": {
       "start": "Ditar",
       "stop": "Parar o ditado",
-      "denied": "O acesso ao microfone está bloqueado. Permite-o para este site para ditares.",
+      "denied": "O microfone está bloqueado para este site. Clica no ícone à esquerda do endereço, permite o microfone e tenta de novo.",
       "error": "O ditado parou ({{error}}).",
       "finishing": "A terminar o ditado…",
       "noMic": "Não foi encontrado nenhum microfone.",
@@ -307,7 +307,9 @@
         "unavailable": "Não foi possível ligar ao ditado do Claude. Tenta outra vez daqui a pouco.",
         "failed": "O ditado do Claude parou. Tenta outra vez.",
         "tooLong": "O ditado parou ao fim de 10 minutos."
-      }
+      },
+      "insecure": "O browser só permite o microfone em endereços https:// ou localhost, por isso bloqueou-o aqui sem perguntar. Noutros aparelhos, usa o Tailscale ou o Cloudflare (Definições › Acesso remoto).",
+      "openLocal": "Abrir neste computador (localhost)"
     }
   },
   "panels": {

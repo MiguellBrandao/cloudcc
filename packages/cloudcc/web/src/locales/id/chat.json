@@ -296,7 +296,7 @@
     "mic": {
       "start": "Dikte",
       "stop": "Hentikan dikte",
-      "denied": "Akses mikrofon diblokir. Izinkan untuk situs ini agar bisa mendikte.",
+      "denied": "Mikrofon diblokir untuk situs ini. Klik ikon di kiri alamat, izinkan mikrofon, lalu coba lagi.",
       "error": "Dikte berhenti ({{error}}).",
       "finishing": "Menyelesaikan dikte…",
       "noMic": "Mikrofon tidak ditemukan.",
@@ -307,7 +307,9 @@
         "unavailable": "Tidak dapat terhubung ke dikte Claude. Coba lagi sebentar lagi.",
         "failed": "Dikte Claude berhenti. Coba lagi.",
         "tooLong": "Dikte berhenti setelah 10 menit."
-      }
+      },
+      "insecure": "Browser hanya mengizinkan mikrofon di alamat https:// atau localhost, jadi di sini diblokir tanpa bertanya. Di perangkat lain, gunakan Tailscale atau Cloudflare (Pengaturan › Akses jarak jauh).",
+      "openLocal": "Buka di komputer ini (localhost)"
     }
   },
   "panels": {
